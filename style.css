@@ -657,42 +657,38 @@ body::before {
     backdrop-filter: blur(10px);
     
  }
-/* --- Styl rysowanego robota powitalnego --- */
-.robot-box {
-    display: inline-flex;
+/* --- Styl centralnego robota na środku --- */
+.centralny-robot-box {
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 12px;
-    background: rgba(15, 23, 42, 0.9);
-    border: 1px solid var(--accent-blue);
-    padding: 10px 18px;
-    border-radius: 50px;
-    margin: 1.5rem auto;
-    box-shadow: 0 0 20px rgba(56, 189, 248, 0.3);
+    justify-content: center;
+    text-align: center;
+    margin: 3rem auto;
+    padding: 1.5rem;
+}
+
+.duzy-robot {
+    font-size: 4.5rem;
+    animation: lewitacjaRobota 4s ease-in-out infinite;
+    filter: drop-shadow(0 0 15px rgba(56, 189, 248, 0.7));
+    margin-bottom: 0.5rem;
+}
+
+.robot-napis {
+    color: #ffffff;
+    font-size: 1.8rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-shadow: 0 0 10px var(--accent-blue), 0 0 20px rgba(56, 189, 248, 0.5);
     animation: wjazdRobota 1s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
 }
 
-.robot-art {
-    font-size: 2.2rem;
-    animation: lewitacjaRobota 3s ease-in-out infinite;
-    filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.8));
-}
-
-.robot-dymek {
-    color: #f8fafc;
-    font-weight: 600;
-    font-size: 1.05rem;
-    letter-spacing: 0.5px;
-    background: rgba(56, 189, 248, 0.15);
-    padding: 6px 14px;
-    border-radius: 20px;
-    border: 1px solid rgba(56, 189, 248, 0.3);
-}
-
-/* Płynny wjazd z boku przy ładowaniu */
 @keyframes wjazdRobota {
     0% {
         opacity: 0;
-        transform: translateY(-20px) scale(0.8);
+        transform: translateY(20px) scale(0.9);
     }
     100% {
         opacity: 1;
