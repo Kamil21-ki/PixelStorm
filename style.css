@@ -605,3 +605,38 @@ h1:hover, h2:hover {
     animation: lewitacjaRobota 4s ease-in-out infinite;
     filter: drop-shadow(0 0 15px rgba(56, 189, 248, 0.4));
 }
+/* --- Styl osi czasu / timeline --- */
+.timeline {
+    position: relative;
+    max-width: 800px;
+    margin: 2rem auto;
+    padding-left: 2rem;
+    border-left: 2px solid var(--accent-blue);
+}
+
+.timeline-item {
+    position: relative;
+    margin-bottom: 2rem;
+    background: rgba(30, 41, 59, 0.5);
+    padding: 1rem 1.5rem;
+    border-radius: 8px;
+    border: 1px solid rgba(56, 189, 248, 0.2);
+    transition: transform 0.3s ease, border-color 0.3s ease;
+}
+
+.timeline-item:hover {
+    transform: translateX(5px);
+    border-color: var(--accent-blue);
+}
+
+.timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -2.4rem;
+    top: 1.2rem;
+    width: 12px;
+    height: 12px;
+    background: var(--accent-blue);
+    border-radius: 50%;
+    box-shadow: 0 0 10px var(--accent-blue);
+}
