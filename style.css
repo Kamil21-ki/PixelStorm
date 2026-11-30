@@ -642,15 +642,53 @@ body::before {
     background-size: 100% 2px, 3px 100%;
     pointer-events: none;
 }
-.logo:hover, h1:hover {
-    animation: glitchEffect 0.3s cubic-bezier(.25, .46, .45, .94) both;
+/* --- STYL I ANIMACJA ROBOTA POWITALNEGO --- */
+.robot-powitanie {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: rgba(30, 41, 59, 0.85);
+    border: 1px solid var(--accent-blue);
+    padding: 1rem 1.5rem;
+    border-radius: 16px;
+    max-width: 400px;
+    margin: 2rem auto;
+    box-shadow: 0 0 25px rgba(56, 189, 248, 0.25);
+    backdrop-filter: blur(10px);
+    
+    /* Animacja wjazdu przy ładowaniu strony */
+    animation: wjazdRobota 1.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
 }
 
-@keyframes glitchEffect {
-    0% { transform: translate(0) }
-    20% { transform: translate(-3px, 3px); color: #ff0055; }
-    40% { transform: translate(-3px, -3px); color: #00f0ff; }
-    60% { transform: translate(3px, 3px); }
-    80% { transform: translate(3px, -3px); }
-    100% { transform: translate(0) }
+.robot-ikona {
+    font-size: 2.8rem;
+    animation: lewitacjaRobota 4s ease-in-out infinite;
+    filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.6));
+}
+
+.robot-dymek .robot-tytul {
+    color: var(--accent-blue);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.robot-dymek p {
+    color: #f8fafc;
+    margin: 3px 0 0 0;
+    font-size: 0.95rem;
+}
+
+/* Ruch wjeżdżania z lewej strony */
+@keyframes wjazdRobota {
+    0% {
+        opacity: 0;
+        transform: translateX(-100px) scale(0.8);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+}
 }
