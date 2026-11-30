@@ -642,3 +642,15 @@ body::before {
     background-size: 100% 2px, 3px 100%;
     pointer-events: none;
 }
+.logo:hover, h1:hover {
+    animation: glitchEffect 0.3s cubic-bezier(.25, .46, .45, .94) both;
+}
+
+@keyframes glitchEffect {
+    0% { transform: translate(0) }
+    20% { transform: translate(-3px, 3px); color: #ff0055; }
+    40% { transform: translate(-3px, -3px); color: #00f0ff; }
+    60% { transform: translate(3px, 3px); }
+    80% { transform: translate(3px, -3px); }
+    100% { transform: translate(0) }
+}
