@@ -657,41 +657,68 @@ body::before {
     backdrop-filter: blur(10px);
     
  }
-/* --- Styl centralnego robota na środku --- */
-.centralny-robot-box {
+/* --- Styl dla sekcji powitalnej z robotem --- */
+.powitanie-robot-container {
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    text-align: center;
+    gap: 2rem;
+    background: rgba(30, 41, 59, 0.6);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    padding: 2rem;
+    border-radius: 20px;
+    max-width: 700px;
     margin: 3rem auto;
-    padding: 1.5rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(56, 189, 248, 0.15);
+    backdrop-filter: blur(10px);
 }
 
-.duzy-robot {
-    font-size: 4.5rem;
-    animation: lewitacjaRobota 4s ease-in-out infinite;
-    filter: drop-shadow(0 0 15px rgba(56, 189, 248, 0.7));
-    margin-bottom: 0.5rem;
+.robot-obrazek-wrapper {
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2px solid var(--accent-blue);
+    box-shadow: 0 0 15px rgba(56, 189, 248, 0.5);
+    flex-shrink: 0;
 }
 
-.robot-napis {
+.robot-zdjecie {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+}
+
+.robot-obrazek-wrapper:hover .robot-zdjecie {
+    transform: scale(1.1);
+}
+
+.robot-tekst-box {
+    text-align: left;
+}
+
+.robot-tytul {
     color: #ffffff;
-    font-size: 1.8rem;
+    font-size: 2.2rem;
     font-weight: 700;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    text-shadow: 0 0 10px var(--accent-blue), 0 0 20px rgba(56, 189, 248, 0.5);
-    animation: wjazdRobota 1s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    margin: 0 0 5px 0;
+    text-shadow: 0 0 10px var(--accent-blue);
 }
 
-@keyframes wjazdRobota {
-    0% {
-        opacity: 0;
-        transform: translateY(20px) scale(0.9);
+.robot-podpis {
+    color: #94a3b8;
+    font-size: 1rem;
+    margin: 0;
+}
+
+/* Wersja na mniejsze ekrany (telefon/laptop) */
+@media (max-width: 600px) {
+    .powitanie-robot-container {
+        flex-direction: column;
+        text-align: center;
     }
-    100% {
-        opacity: 1;
-        transform: translateY(0) scale(1);
+    .robot-tekst-box {
+        text-align: center;
     }
 }
