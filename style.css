@@ -629,14 +629,16 @@ h1:hover, h2:hover {
     border-color: var(--accent-blue);
 }
 
-.timeline-item::before {
-    content: '';
-    position: absolute;
-    left: -2.4rem;
-    top: 1.2rem;
-    width: 12px;
-    height: 12px;
-    background: var(--accent-blue);
-    border-radius: 50%;
-    box-shadow: 0 0 10px var(--accent-blue);
+dow: 0 0 10px var(--accent-blue);
+}
+/* Subtelny cyfrowy efekt skanowania ekranu (CRT scanlines) */
+body::before {
+    content: " ";
+    display: block;
+    position: fixed;
+    top: 0; left: 0; bottom: 0; right: 0;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+    z-index: 99999;
+    background-size: 100% 2px, 3px 100%;
+    pointer-events: none;
 }
