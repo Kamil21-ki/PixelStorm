@@ -7,14 +7,108 @@
     <title>Świat AI – Przyszłość Technologii</title>
     <link rel="stylesheet" href="style.css">
 </head>
-<body><div class="robot-obrazek-wrapper" style="text-align: center; margin: 2rem 0;">
-    <img src="robot-nexus.png" alt="Robot Nexus.AI" style="max-width: 100%; width: 300px; height: auto; filter: drop-shadow(0 0 20px rgba(56, 189, 248, 0.4)); border-radius: 15px;">
+<!-- INTERAKTYWNY ROBOT 3D (HOLOGRAM) -->
+<div class="robot-3d-wrapper">
+    <div class="robot-3d-card" id="robot-card">
+        <div class="robot-glow"></div>
+        <!-- Upewnij się, że plik na GitHubie nazywa się dokładnie tak samo: -->
+        <img src="robot-3D-model_Z.jpg" alt="Nexus AI Robot 3D" class="robot-3d-img">
+        <div class="robot-hud">
+            <span class="hud-dot"></span> JEDNOSTKA NEXUS-01 // RUCH 3D AKTYWNY
+        </div>
+    </div>
 </div>
-<!-- Główny, gigantyczny baner powitalny z efektem cyberpunk -->
-<div class="hero-efekt-wejscia">
-    <div class="cyber-badge">SYSTEM ONLINE // SECURE_AI</div>
-    <h1 class="glowny-tytul-3d">NEXUS<span class="neon-dot">.</span>AI</h1>
-    <p class="podtytul-wejscie">Przyszłość sztucznej inteligencji zaczyna się tutaj.</p>
+
+<style>
+    .robot-3d-wrapper {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 3rem 1rem;
+        perspective: 1000px; /* Kluczowe dla głębi 3D */
+    }
+
+    .robot-3d-card {
+        position: relative;
+        width: 320px;
+        background: radial-gradient(circle at center, rgba(56, 189, 248, 0.15) 0%, rgba(15, 23, 42, 0.9) 75%);
+        border: 1px solid rgba(56, 189, 248, 0.4);
+        border-radius: 24px;
+        padding: 20px;
+        text-align: center;
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6), 0 0 25px rgba(56, 189, 248, 0.25);
+        transform-style: preserve-3d;
+        transition: transform 0.15s ease-out, box-shadow 0.3s ease;
+        cursor: pointer;
+    }
+
+    .robot-3d-card:hover {
+        box-shadow: 0 20px 45px rgba(0, 0, 0, 0.8), 0 0 40px rgba(56, 189, 248, 0.6);
+        border-color: #38bdf8;
+    }
+
+    .robot-3d-img {
+        width: 100%;
+        height: auto;
+        border-radius: 16px;
+        display: block;
+        /* Wypycha robota "do przodu" w przestrzeni 3D */
+        transform: translateZ(40px);
+        filter: drop-shadow(0 10px 20px rgba(56, 189, 248, 0.45));
+        pointer-events: none;
+    }
+
+    .robot-hud {
+        margin-top: 15px;
+        background: rgba(2, 6, 23, 0.85);
+        border: 1px solid rgba(56, 189, 248, 0.5);
+        color: #38bdf8;
+        font-family: monospace;
+        font-size: 0.75rem;
+        font-weight: bold;
+        padding: 6px 12px;
+        border-radius: 12px;
+        transform: translateZ(25px);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .hud-dot {
+        width: 8px;
+        height: 8px;
+        background: #10b981;
+        border-radius: 50%;
+        box-shadow: 0 0 8px #10b981;
+    }
+</style>
+
+<script>
+    const card = document.getElementById('robot-card');
+    const wrapper = document.querySelector('.robot-3d-wrapper');
+
+    // Interaktywny obrót 3D za kursorem myszki
+    wrapper.addEventListener('mousemove', (e) => {
+        const rect = wrapper.getBoundingClientRect();
+        const x = e.clientX - rect.left - rect.width / 2;
+        const y = e.clientY - rect.top - rect.height / 2;
+
+        // Obliczanie kąta obrotu w osi X i Y
+        const rotateX = (-y / 12).toFixed(2);
+        const rotateY = (x / 12).toFixed(2);
+
+        card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.03)`;
+    });
+
+    // Powrót do pozycji wyjściowej po zjechaniu myszką
+    wrapper.addEventListener('mouseleave', () => {
+        card.style.transition = 'transform 0.5s ease';
+        card.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
+        setTimeout(() => {
+            card.style.transition = 'transform 0.15s ease-out';
+        }, 500);
+    });
+</script>
 </div>
 </div>
     <!-- Poruszające się elementy w tle -->
