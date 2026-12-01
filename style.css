@@ -657,3 +657,22 @@ body::before {
     backdrop-filter: blur(10px);
     
  }
+@keyframes pulsowanieNeonu {
+    0% { box-shadow: 0 0 10px rgba(56, 189, 248, 0.2); }
+    50% { box-shadow: 0 0 30px rgba(56, 189, 248, 0.6), inset 0 0 15px rgba(56, 189, 248, 0.1); }
+    100% { box-shadow: 0 0 10px rgba(56, 189, 248, 0.2); }
+}
+
+/* Dodaj tę klasę do dowolnego boksu lub karty na stronie */
+.neon-pulse {
+    animation: pulsowanieNeonu 4s ease-in-out infinite;
+}@keyframes lewitacjaKarty {
+    0% { transform: translateY(0px); }
+    50% { transform: translateY(-6px); }
+    100% { transform: translateY(0px); }
+}
+
+/* Automatycznie ożywia każdą kartę/boks po najechaniu lub na stałe */
+.game-box, .timeline-item {
+    animation: lewitacjaKarty 5s ease-in-out infinite;
+}
