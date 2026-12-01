@@ -676,3 +676,61 @@ body::before {
 .game-box, .timeline-item {
     animation: lewitacjaKarty 5s ease-in-out infinite;
 }
+/* --- GIGANTYCZNY EFEKT POWITALNY OD RAZU PO WEJŚCIU --- */
+.hero-efekt-wejscia {
+    text-align: center;
+    padding: 4rem 1rem 2rem 1rem;
+    animation: wjazdGry 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.cyber-badge {
+    display: inline-block;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid var(--accent-blue);
+    color: var(--accent-blue);
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 0 15px rgba(56, 189, 248, 0.3);
+    animation: pulsowanieNeonu 3s infinite;
+}
+
+.glowny-tytul-3d {
+    font-size: clamp(3.5rem, 8vw, 6rem);
+    font-weight: 900;
+    color: #ffffff;
+    letter-spacing: 3px;
+    margin: 0;
+    text-shadow: 
+        0 0 10px rgba(56, 189, 248, 0.8),
+        0 0 30px rgba(56, 189, 248, 0.5),
+        0 0 60px rgba(56, 189, 248, 0.3);
+    animation: lewitacjaKarty 6s ease-in-out infinite;
+}
+
+.neon-dot {
+    color: var(--accent-blue);
+    text-shadow: 0 0 20px var(--accent-blue), 0 0 40px var(--accent-blue);
+}
+
+.podtytul-wejscie {
+    color: #94a3b8;
+    font-size: clamp(1rem, 2vw, 1.3rem);
+    margin-top: 1rem;
+    letter-spacing: 1px;
+}
+
+@keyframes wjazdGry {
+    0% {
+        opacity: 0;
+        transform: translateY(-30px) scale(0.95);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
