@@ -112,3 +112,10 @@
             </div>
         </div>
     </div>
+<script>
+    window.onscroll = () => {
+        let winScroll = document.documentElement.scrollTop || document.body.scrollTop;
+        let height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        document.getElementById('reading-progress').style.width = (winScroll / height) * 100 + '%';
+    };
+</script>
