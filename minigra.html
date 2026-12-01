@@ -1,164 +1,223 @@
-<!DOCTYPE html>
-<html lang="pl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Salon Gier AI – PixelStorm</title>
-    <style>
-        body {
-            background-color: #0b0f19;
-            color: #ffffff;
-            font-family: Arial, sans-serif;
-            text-align: center;
-            padding: 1rem;
-            margin: 0;
-        }
-        nav {
-            background: rgba(15, 23, 42, 0.9);
-            padding: 1rem;
-            border-radius: 12px;
-            margin-bottom: 1.5rem;
-        }
-        nav a {
-            color: #38bdf8;
-            text-decoration: none;
-            margin: 0 15px;
-            font-weight: bold;
-        }
-        .grid-gier {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-            gap: 20px;
-            max-width: 1000px;
-            margin: 0 auto;
-        }
-        .karta-gry {
-            background: rgba(30, 41, 59, 0.85);
-            border: 2px solid #38bdf8;
-            border-radius: 16px;
-            padding: 1.5rem;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
-        }
-        .plansza {
-            background: #000000;
-            border: 2px solid #0ea5e9;
-            border-radius: 10px;
-            height: 180px;
-            position: relative;
-            overflow: hidden;
-            margin: 1rem 0;
-        }
-        /* Elementy w grach */
-        .obiekt {
-            position: absolute;
-            font-size: 1.6rem;
-        }
-        .sterowanie {
-            display: flex;
-            justify-content: center;
-            gap: 10px;
-            margin-bottom: 0.8rem;
-        }
-        .btn {
-            background: #38bdf8;
-            color: #0b0f19;
-            border: none;
-            padding: 10px 20px;
-            font-size: 1rem;
-            font-weight: bold;
-            border-radius: 8px;
-            cursor: pointer;
-            user-select: none;
-        }
-        .btn:active {
-            background: #0ea5e9;
-            transform: scale(0.95);
-        }
-        .btn-start {
-            background: #4ade80;
-            width: 100%;
-            padding: 10px;
-            font-size: 1rem;
-            font-weight: bold;
-            border-radius: 8px;
-            border: none;
-            cursor: pointer;
-        }
-        .wynik {
-            font-size: 1.1rem;
-            margin-top: 0.8rem;
-            color: #4ade80;
-            font-weight: bold;
-        }
-    </style>
-</head>
-<body>
+<!-- MINI-GRA: NEON BLOCK BLAST -->
+<div class="block-blast-container">
+    <h2 style="color: #fff; text-shadow: 0 0 10px var(--accent-blue); margin-bottom: 5px;">🟦 NEON BLOCK BLAST</h2>
+    <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 15px;">Kliknij klocek na dole, a potem kliknij pole na planszy, żeby go położyć. Zapełnij linię, by zdobyć punkty!</p>
+    
+    <div style="display: flex; justify-content: space-between; max-width: 320px; margin: 0 auto 15px auto; font-weight: bold; color: var(--accent-blue); font-size: 1.1rem;">
+        <span>WYNIK: <span id="bb-score" style="color: #fff;">0</span></span>
+        <button onclick="resetBlockBlast()" style="background: rgba(56, 189, 248, 0.15); border: 1px solid var(--accent-blue); color: #fff; padding: 3px 12px; border-radius: 8px; cursor: pointer;">Reset</button>
+    </div>
 
-    <nav>
-        <a href="index.html">Start</a>
-        <a href="co-robi-ai.html">Co robi AI?</a>
-        <a href="w-czym-pomaga.html">W czym pomaga?</a>
-        <a href="minigra.html" style="color: #4ade80;">Salon Gier</a>
-    </nav>
+    <!-- Plansza 8x8 -->
+    <div id="bb-board" class="bb-grid"></div>
 
-    <main>
-        <h1 style="color: #38bdf8; margin-bottom: 0.5rem;">🎮 Salon Gier Arcade</h1>
-        <p style="color: #94a3b8; margin-bottom: 2rem;">Wybierz grę, steruj przyciskami i pobijaj swoje rekordy!</p>
+    <!-- Klocki do wyboru -->
+    <div id="bb-pieces" class="bb-pieces-dock"></div>
+    <p id="bb-msg" style="color: #f43f5e; font-weight: bold; margin-top: 10px; min-height: 24px;"></p>
+</div>
 
-        <div class="grid-gier">
+<style>
+    .block-blast-container {
+        background: rgba(15, 23, 42, 0.85);
+        border: 1px solid var(--accent-blue);
+        border-radius: 20px;
+        padding: 25px 15px;
+        max-width: 420px;
+        margin: 2rem auto;
+        text-align: center;
+        box-shadow: 0 0 25px rgba(56, 189, 248, 0.25);
+        backdrop-filter: blur(10px);
+    }
+    .bb-grid {
+        display: grid;
+        grid-template-columns: repeat(8, 36px);
+        grid-template-rows: repeat(8, 36px);
+        gap: 4px;
+        justify-content: center;
+        background: rgba(2, 6, 23, 0.9);
+        padding: 8px;
+        border-radius: 12px;
+        border: 1px solid rgba(56, 189, 248, 0.3);
+        margin: 0 auto;
+        width: fit-content;
+    }
+    .bb-cell {
+        width: 36px;
+        height: 36px;
+        background: rgba(30, 41, 59, 0.6);
+        border-radius: 6px;
+        cursor: pointer;
+        transition: 0.15s;
+    }
+    .bb-cell:hover {
+        background: rgba(56, 189, 248, 0.25);
+    }
+    .bb-cell.filled {
+        background: var(--accent-blue);
+        box-shadow: 0 0 10px var(--accent-blue), inset 0 0 6px #ffffff;
+    }
+    .bb-pieces-dock {
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+        margin-top: 20px;
+        min-height: 85px;
+        align-items: center;
+    }
+    .bb-piece {
+        display: grid;
+        gap: 3px;
+        padding: 8px;
+        background: rgba(30, 41, 59, 0.7);
+        border: 2px solid transparent;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+    .bb-piece.selected {
+        border-color: #38bdf8;
+        box-shadow: 0 0 15px rgba(56, 189, 248, 0.6);
+        transform: scale(1.08);
+    }
+    .bb-p-cell {
+        width: 18px;
+        height: 18px;
+        border-radius: 4px;
+    }
+    .bb-p-cell.active {
+        background: #38bdf8;
+        box-shadow: 0 0 6px #38bdf8;
+    }
+</style>
+
+<script>
+    const SHAPES = [
+        [[1,1],[1,1]], // Kwadrat 2x2
+        [[1,1,1]], // Linia 3 pozioma
+        [[1],[1],[1]], // Linia 3 pionowa
+        [[1,0],[1,0],[1,1]], // Litera L
+        [[1,1,1],[0,1,0]], // Litera T
+        [[1,1]], // Klocek 2
+        [[1]], // Pojedynczy punkt
+        [[1,1,1,1]] // Długa linia 4
+    ];
+
+    let board = Array(8).fill().map(() => Array(8).fill(0));
+    let currentPieces = [];
+    let selectedIdx = null;
+    let score = 0;
+
+    function initBoard() {
+        const boardEl = document.getElementById('bb-board');
+        boardEl.innerHTML = '';
+        for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+                const cell = document.createElement('div');
+                cell.className = 'bb-cell' + (board[r][c] ? ' filled' : '');
+                cell.onclick = () => placePiece(r, c);
+                boardEl.appendChild(cell);
+            }
+        }
+    }
+
+    function spawnPieces() {
+        currentPieces = [];
+        for (let i = 0; i < 3; i++) {
+            currentPieces.push(SHAPES[Math.floor(Math.random() * SHAPES.length)]);
+        }
+        selectedIdx = 0;
+        renderPieces();
+    }
+
+    function renderPieces() {
+        const dock = document.getElementById('bb-pieces');
+        dock.innerHTML = '';
+        currentPieces.forEach((shape, idx) => {
+            if (!shape) return;
+            const pDiv = document.createElement('div');
+            pDiv.className = 'bb-piece' + (selectedIdx === idx ? ' selected' : '');
+            pDiv.style.gridTemplateColumns = `repeat(${shape[0].length}, 18px)`;
+            pDiv.onclick = () => { selectedIdx = idx; renderPieces(); };
             
-            <!-- GRA 1: HYPER-DRIVE -->
-            <div class="karta-gry">
-                <h3 style="color: #38bdf8; margin-top: 0;">🚀 Hyper-Drive</h3>
-                <p style="font-size: 0.85rem; color: #94a3b8;">Omijaj spadające wirusy statkiem!</p>
-                
-                <div class="plansza" id="plansza-1">
-                    <div id="statek" class="obiekt" style="bottom: 10px; left: 50%;">🚀</div>
-                    <div id="wirus" class="obiekt" style="top: -30px; left: 50%;">⚠️</div>
-                </div>
+            shape.forEach(row => {
+                row.forEach(val => {
+                    const c = document.createElement('div');
+                    c.className = 'bb-p-cell' + (val ? ' active' : '');
+                    pDiv.appendChild(c);
+                });
+            });
+            dock.appendChild(pDiv);
+        });
+    }
 
-                <div class="sterowanie">
-                    <button class="btn" onclick="statekLewo()">◀</button>
-                    <button class="btn" onclick="statekPrawo()">▶</button>
-                </div>
-                <button class="btn-start" onclick="startHyper()">START GRY</button>
-                <div id="wynik-1" class="wynik">Wynik: 0 pkt</div>
-            </div>
+    function placePiece(startR, startC) {
+        if (selectedIdx === null || !currentPieces[selectedIdx]) return;
+        const shape = currentPieces[selectedIdx];
+        document.getElementById('bb-msg').innerText = '';
 
-            <!-- GRA 2: SZYBKI KLIKER -->
-            <div class="karta-gry">
-                <h3 style="color: #c084fc; margin-top: 0;">💥 Awaria Reaktora</h3>
-                <p style="font-size: 0.85rem; color: #94a3b8;">Klikaj w bota najszybciej przez 10s!</p>
-                
-                <div class="plansza" style="display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer;" onclick="klikBot()">
-                    <div id="bot-emoji" style="font-size: 3rem;">🤖</div>
-                    <div id="reaktor-info" style="font-size: 0.85rem; color: #c084fc; margin-top: 5px;">Kliknij robota!</div>
-                </div>
+        for (let r = 0; r < shape.length; r++) {
+            for (let c = 0; c < shape[0].length; c++) {
+                if (shape[r][c]) {
+                    if (startR + r >= 8 || startC + c >= 8 || board[startR + r][startC + c] === 1) {
+                        document.getElementById('bb-msg').innerText = '⚠️ Brak miejsca w tym punkcie!';
+                        return;
+                    }
+                }
+            }
+        }
 
-                <button class="btn-start" style="background: #c084fc;" onclick="startKlikera()">START (10s) ⏱️</button>
-                <div id="wynik-2" class="wynik" style="color: #c084fc;">Kliknięcia: 0</div>
-            </div>
+        let placedBlocks = 0;
+        for (let r = 0; r < shape.length; r++) {
+            for (let c = 0; c < shape[0].length; c++) {
+                if (shape[r][c]) {
+                    board[startR + r][startC + c] = 1;
+                    placedBlocks++;
+                }
+            }
+        }
+        score += placedBlocks * 10;
+        currentPieces[selectedIdx] = null;
+        selectedIdx = currentPieces.findIndex(p => p !== null);
 
-            <!-- GRA 3: ŁAPACZ KLUCZY -->
-            <div class="karta-gry">
-                <h3 style="color: #4ade80; margin-top: 0;">💎 Krypto-Klucze</h3>
-                <p style="font-size: 0.85rem; color: #94a3b8;">Łap spadające klucze koszykiem!</p>
-                
-                <div class="plansza" id="plansza-3">
-                    <div id="klucz" class="obiekt" style="top: -30px; left: 30%;">🔑</div>
-                    <div id="koszyk" class="obiekt" style="bottom: 5px; left: 40%; background: rgba(255,255,255,0.1); padding: 0 10px; border-radius: 6px;">🧺</div>
-                </div>
+        checkLines();
+        if (currentPieces.every(p => p === null)) spawnPieces();
+        
+        document.getElementById('bb-score').innerText = score;
+        initBoard();
+        renderPieces();
+    }
 
-                <div class="sterowanie">
-                    <button class="btn" onclick="koszykLewo()">◀</button>
-                    <button class="btn" onclick="koszykPrawo()">▶</button>
-                </div>
-                <button class="btn-start" onclick="startKrypto()">START GRY</button>
-                <div id="wynik-3" class="wynik">Klucze: 0 pkt</div>
-            </div>
+    function checkLines() {
+        let rowsToClear = [];
+        let colsToClear = [];
 
-        </div>
-    </main>
+        for (let r = 0; r < 8; r++) {
+            if (board[r].every(val => val === 1)) rowsToClear.push(r);
+        }
+        for (let c = 0; c < 8; c++) {
+            if (board.every(row => row[c] === 1)) colsToClear.push(c);
+        }
 
-    <script>
-        /* --- GRA 1
+        rowsToClear.forEach(r => board[r].fill(0));
+        colsToClear.forEach(c => board.forEach(row => row[c] = 0));
+
+        const cleared = rowsToClear.length + colsToClear.length;
+        if (cleared > 0) {
+            score += cleared * 100;
+            document.getElementById('bb-msg').style.color = '#10b981';
+            document.getElementById('bb-msg').innerText = `🔥 COMBO! Zbitych linii: ${cleared} (+${cleared * 100} pkt)`;
+            setTimeout(() => { document.getElementById('bb-msg').style.color = '#f43f5e'; }, 1500);
+        }
+    }
+
+    function resetBlockBlast() {
+        board = Array(8).fill().map(() => Array(8).fill(0));
+        score = 0;
+        document.getElementById('bb-score').innerText = '0';
+        document.getElementById('bb-msg').innerText = '';
+        spawnPieces();
+        initBoard();
+    }
+
+    resetBlockBlast();
+</script>
