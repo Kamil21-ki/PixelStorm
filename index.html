@@ -30,7 +30,186 @@
             <li><a href="minigra.html">Mini-Gra</a></li>
         </ul>
     </nav>
+<!-- INTERAKTYWNA SEKCJA Z ROBOTEM NEXUS AI -->
+<div class="nexus-robot-container">
+    <div class="robot-avatar-wrapper">
+        <!-- Obrazek robota z efektem lewitacji i poświaty -->
+        <img src="id-1c2a-0-image.jpg" alt="Nexus AI Robot" class="nexus-robot-img" id="nexus-robot">
+        <div class="robot-glow-floor"></div>
+    </div>
+    
+    <!-- Interaktywny dymek asystenta -->
+    <div class="robot-speech-bubble">
+        <div class="bubble-header">🤖 ASYSTENT NEXUS.AI // ONLINE</div>
+        <p id="robot-message">Cześć! Jestem Twoim przewodnikiem po Nexus.AI. Kliknij mnie, aby dowiedzieć się czegoś ciekawego!</p>
+        <span class="bubble-click-tip">Kliknij robota, aby pogadać ✨</span>
+    </div>
+</div>
 
+<style>
+    /* Kontener dla robota i dymka */
+    .nexus-robot-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        margin: 3rem auto;
+        padding: 20px;
+        max-width: 450px;
+        position: relative;
+        text-align: center;
+    }
+
+    .robot-avatar-wrapper {
+        position: relative;
+        width: 260px;
+        height: 340px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 15px;
+    }
+
+    /* Wygląd robota i animacja lewitacji */
+    .nexus-robot-img {
+        width: 100%;
+        height: auto;
+        max-height: 320px;
+        object-fit: contain;
+        filter: drop-shadow(0 0 15px rgba(56, 189, 248, 0.4)) drop-shadow(0 0 35px rgba(56, 189, 248, 0.2));
+        animation: robotLewitacja 5s ease-in-out infinite;
+        cursor: pointer;
+        transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), filter 0.3s;
+    }
+
+    /* Reakcja na najechanie myszką */
+    .nexus-robot-img:hover {
+        transform: scale(1.08) translateY(-5px);
+        filter: drop-shadow(0 0 25px rgba(56, 189, 248, 0.7)) drop-shadow(0 0 50px rgba(56, 189, 248, 0.4));
+    }
+
+    /* Efekt podłogi/cienia pod lewitującym robotem */
+    .robot-glow-floor {
+        position: absolute;
+        bottom: 5px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 120px;
+        height: 12px;
+        background: radial-gradient(ellipse, rgba(56, 189, 248, 0.6) 0%, transparent 70%);
+        border-radius: 50%;
+        filter: blur(4px);
+        animation: cienLewitacja 5s ease-in-out infinite;
+    }
+
+    /* Dymek z tekstem */
+    .robot-speech-bubble {
+        background: rgba(15, 23, 42, 0.85);
+        border: 1px solid var(--accent-blue, #38bdf8);
+        border-radius: 16px;
+        padding: 15px 20px;
+        box-shadow: 0 0 20px rgba(56, 189, 248, 0.25);
+        backdrop-filter: blur(8px);
+        position: relative;
+        max-width: 380px;
+        width: 100%;
+        animation: fadeInBubble 0.6s ease-out;
+    }
+
+    /* Strzałka dymka wskazująca na robota */
+    .robot-speech-bubble::before {
+        content: '';
+        position: absolute;
+        top: -10px;
+        left: 50%;
+        transform: translateX(-50%);
+        border-width: 0 10px 10px 10px;
+        border-style: solid;
+        border-color: transparent transparent var(--accent-blue, #38bdf8) transparent;
+    }
+
+    .bubble-header {
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 1.5px;
+        color: var(--accent-blue, #38bdf8);
+        margin-bottom: 8px;
+        font-family: monospace;
+    }
+
+    #robot-message {
+        color: #e2e8f0;
+        font-size: 0.95rem;
+        line-height: 1.4;
+        margin: 0 0 8px 0;
+        font-weight: 500;
+    }
+
+    .bubble-click-tip {
+        font-size: 0.75rem;
+        color: #94a3b8;
+        display: block;
+        font-style: italic;
+    }
+
+    /* Animacje CSS */
+    @keyframes robotLewitacja {
+        0% { transform: translateY(0px); }
+        50% { transform: translateY(-12px); }
+        100% { transform: translateY(0px); }
+    }
+
+    @keyframes cienLewitacja {
+        0% { transform: translateX(-50%) scale(1); opacity: 0.7; }
+        50% { transform: translateX(-50%) scale(0.8); opacity: 0.3; }
+        100% { transform: translateX(-50%) scale(1); opacity: 0.7; }
+    }
+
+    @keyframes fadeInBubble {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+</style>
+
+<script>
+    // Baza interaktywnych wypowiedzi robota
+    const robotQuotes = [
+        "Cześć! Jestem Twoim przewodnikiem po Nexus.AI. Kliknij mnie, aby dowiedzieć się czegoś ciekawego!",
+        "🤖 Czy wiesz, że sztuczna inteligencja potrafi tworzyć muzykę, obrazy, a nawet pisać kod?",
+        "⚡ Status mojego rdzenia: 100% wydajności. Gotowy do działania!",
+        "🧠 Sieci neuronowe naśladują ludzki mózg, łącząc miliardy wirtualnych synaps!",
+        "🎮 Masz wolną chwilę? Zajrzyj do Salonu Gier, przygotowałem tam mini-gry!",
+        "🚀 Przyszłość AI to nie tylko roboty, to asystenci pomagający ludziom w medycynie i nauce!",
+        "🛡️ Nexus.AI działa w zabezpieczonej sieci. Twoje dane są tu bezpieczne!",
+        "✨ Klikaj dalej! Każda zakładka kryje fascynujące informacje o technologii."
+    ];
+
+    let currentQuoteIdx = 0;
+    const robotImg = document.getElementById('nexus-robot');
+    const robotText = document.getElementById('robot-message');
+
+    if (robotImg && robotText) {
+        robotImg.addEventListener('click', () => {
+            // Losuj kolejny tekst inny niż obecny
+            let nextIdx;
+            do {
+                nextIdx = Math.floor(Math.random() * robotQuotes.length);
+            } while (nextIdx === currentQuoteIdx);
+            
+            currentQuoteIdx = nextIdx;
+
+            // Płynna animacja zmiany tekstu i podskoku robota
+            robotText.style.opacity = '0';
+            robotImg.style.transform = 'scale(1.15) translateY(-15px)';
+            
+            setTimeout(() => {
+                robotText.innerText = robotQuotes[currentQuoteIdx];
+                robotText.style.opacity = '1';
+                robotImg.style.transform = '';
+            }, 200);
+        });
+    }
+</script>
     <header class="hero">
         <span class="badge">Eksploruj Sztuczną Inteligencję</span>
         <h1>Odkryj potęgę <span>Artificial Intelligence</span></h1>
