@@ -305,3 +305,159 @@
         document.getElementById('reading-progress').style.width = (winScroll / height) * 100 + '%';
     };
 </script>
+<!-- INTERAKTYWNA SCENA 3D (CYBERPUNK CORE) -->
+<div class="interaktywna-scena-container">
+    <div class="scena-header">
+        <span class="scena-badge">⚡ 3D INTERACTIVE CORE</span>
+        <p style="color: #94a3b8; font-size: 0.85rem; margin: 5px 0 0 0;">Kliknij i przeciągnij myszką, aby obracać obiekt 3D!</p>
+    </div>
+    
+    <!-- Tutaj renderuje się grafika 3D -->
+    <div id="canvas-3d-target"></div>
+</div>
+
+<!-- Ładowanie silnika 3D (Three.js) z bezpiecznego serwera CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+    // Inicjalizacja sceny 3D
+    const container = document.getElementById('canvas-3d-target');
+    
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    
+    renderer.setSize(container.clientWidth, 350);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    container.appendChild(renderer.domElement);
+
+    // Dodanie cyberpunkowego, świecącego obiektu 3D (rdzeń AI w kształcie sześcianu z siatką)
+    const geometry = new THREE.BoxGeometry(2.2, 2.2, 2.2);
+    const material = new THREE.MeshStandardMaterial({ 
+        color: 0x38bdf8, 
+        roughness: 0.2, 
+        metalness: 0.8,
+        wireframe: false
+    });
+    
+    // Dodajmy drugą, drucianą warstwę dla efektu sci-fi
+    const wireGeometry = new THREE.BoxGeometry(2.3, 2.3, 2.3);
+    const wireMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.15 });
+    
+    const cube = new THREE.Mesh(geometry, material);
+    const wireCube = new THREE.Mesh(wireGeometry, wireMaterial);
+    
+    scene.add(cube);
+    scene.add(wireCube);
+
+    // Oświetlenie sceny
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+    scene.add(ambientLight);
+
+    const pointLight = new THREE.PointLight(0x38bdf8, 2, 50);
+    pointLight.position.set(5, 5, 5);
+    scene.add(pointLight);
+
+    camera.position.z = 5;
+
+    // Obsługa interaktywności – obracanie myszką przez użytkownika!
+    let isDragging = false;
+    let previousMousePosition = { x: 0, y: 0 };
+
+    container.addEventListener('mousedown', (e) => {
+        isDragging = true;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+
+        const deltaX = e.clientX - previousMousePosition.x;
+        const deltaY = e.clientY - previousMousePosition.y;
+
+        cube.rotation.y += deltaX * 0.01;
+        cube.rotation.x += deltaY * 0.01;
+        wireCube.rotation.y = cube.rotation.y;
+        wireCube.rotation.x = cube.rotation.x;
+
+        previousMousePosition = { x: e.clientX, y: e.clientY };
+    });
+
+    window.addEventListener('mouseup', () => {
+        isDragging = false;
+    });
+
+    // Obsługa dotykiem na telefonie / tablecie
+    container.addEventListener('touchstart', (e) => {
+        isDragging = true;
+        previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    });
+
+    window.addEventListener('touchmove', (e) => {
+        if (!isDragging) return;
+        const deltaX = e.touches[0].clientX - previousMousePosition.x;
+        const deltaY = e.touches[0].clientY - previousMousePosition.y;
+
+        cube.rotation.y += deltaX * 0.01;
+        cube.rotation.x += deltaY * 0.01;
+        wireCube.rotation.y = cube.rotation.y;
+        wireCube.rotation.x = cube.rotation.x;
+
+        previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    });
+
+    window.addEventListener('touchend', () => {
+        isDragging = false;
+    });
+
+    // Pętla animacji (obiekt też sam powoli się kręci, gdy nikt go nie dotyka)
+    function animate() {
+        requestAnimationFrame(animate);
+        if (!isDragging) {
+            cube.rotation.y += 0.005;
+            cube.rotation.x += 0.003;
+            wireCube.rotation.y = cube.rotation.y;
+            wireCube.rotation.x = cube.rotation.x;
+        }
+        renderer.render(scene, camera);
+    }
+    animate();
+</script>
+
+<style>
+    .interaktywna-scena-container {
+        background: rgba(15, 23, 42, 0.85);
+        border: 1px solid var(--accent-blue);
+        border-radius: 20px;
+        padding: 20px;
+        max-width: 450px;
+        margin: 2rem auto;
+        text-align: center;
+        box-shadow: 0 0 30px rgba(56, 189, 248, 0.25);
+        backdrop-filter: blur(10px);
+    }
+
+    .scena-badge {
+        display: inline-block;
+        background: rgba(56, 189, 248, 0.15);
+        border: 1px solid var(--accent-blue);
+        color: var(--accent-blue);
+        padding: 4px 12px;
+        border-radius: 12px;
+        font-size: 0.8rem;
+        font-weight: bold;
+        letter-spacing: 1px;
+    }
+
+    #canvas-3d-target {
+        width: 100%;
+        height: 350px;
+        margin-top: 15px;
+        border-radius: 12px;
+        cursor: grab;
+        background: radial-gradient(circle, rgba(30, 41, 59, 0.5) 0%, rgba(2, 6, 23, 0.9) 100%);
+    }
+
+    #canvas-3d-target:active {
+        cursor: grabbing;
+    }
+</style>
