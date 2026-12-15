@@ -34,23 +34,21 @@ const DIAL={
  lift:[{who:'Pani Jadwiga',p:1.2,open:'Utknęłam w windzie między piętrami! Światło mruga, a dzwonek nie działa.',res:'Trzymam się poręczy. Powoli brakuje mi powietrza.'},
        {who:'Chłopiec z ósmego piętra',p:1.6,open:'Z mamą zacięła nam się winda i dziecko za mną strasznie płacze!',res:'Mama mówi, że mamy czekać. Ale ciemno tu!'}],
  other:[{who:'Zaniepokojona mieszkanka',p:1.15,open:'Dzień dobry, pod blokiem kręcą się jacyś ludzie i coś jest nie tak.',res:'Będę obserwować z okna. Proszę, żeby ktoś przyjechał.'},
-        {who:'Pan Wojtek',p:.9,open:'Pod sklepem ktoś awanturuje się i rzuca butelkami. Ludzie się boją.',res:'Wygląda na to, że jest pijany. Proszę o interwencję.'}]};
-Object.assign(DIAL,{
+        {who:'Pan Wojtek',p:.9,open:'Pod sklepem ktoś awanturuje się i rzuca butelkami. Ludzie się boją.',res:'Wygląda na to, że jest pijany. Proszę o interwencję.'}],
  carfire:[{who:'Kierowca z ulicy',p:1,open:'Samochód stanął w ogniu na jezdni! Z maski bucha dym, proszę szybko!',res:'Odeszliśmy na bok, ale ogień się rozprzestrzenia!'}],
  hitrun:[{who:'Pani Dorota',p:1.2,open:'Samochód potrącił pieszego na przejściu i odjechał! Człowiek leży na ulicy!',res:'Nie rusza się, ale oddycha. Proszę przysłać karetkę!'}],
  truck:[{who:'Kierowca autobusu',p:.85,open:'Na zakręcie przewróciła się ciężarówka! Wycieka z niej paliwo!',res:'Ruch stoi, czuć benzynę. Boimy się iskry!'}],
  bike:[{who:'Pan Kuba, rowerzysta',p:1,open:'Przewrócił mnie samochód na skrzyżowaniu, chyba mam złamaną rękę!',res:'Siedzę na chodniku, kręci mi się w głowie.'}],
  drunk:[{who:'Pan Adam',p:.9,open:'Pijany kierowca jedzie zygzakiem i uderza w znaki! Zaraz kogoś zabije!',res:'Wjechał na chodnik i stanął, ale chce odjechać!'}],
- pileup:[{who:'Kierowca tira',p:.8,open:'Karambol! Zderzyło się kilka aut jedno za drugim, jest korek na kilometr!',res:'Ludzie wysiadają, są ranni. Proszę o służby!'}]});
+ pileup:[{who:'Kierowca tira',p:.8,open:'Karambol! Zderzyło się kilka aut jedno za drugim, jest korek na kilometr!',res:'Ludzie wysiadają, są ranni. Proszę o służby!'}]};
 const REPSETS=[
  [['112, proszę podać adres i opisać, co się stało.',90],['Spokojnie, proszę mi opowiedzieć, co się dzieje.',75],['Eee... proszę zadzwonić później.',50]],
  [['Zespół już ruszył. Gdzie dokładnie jest zdarzenie i czy ktoś jest w niebezpieczeństwie?',90],['Rozumiem. Co się dokładnie stało?',70],['Mam teraz inne sprawy, proszę poczekać.',45]],
- [['Proszę zachować spokój, podać lokalizację i zostać na linii.',90],['Ktoś się tym zajmie, proszę tylko opisać zdarzenie.',72],['Czy to na pewno nasza sprawa?',50]]];
+ [['Proszę zachować spokój, podać lokalizację i zostać na linii.',90],['Ktoś się tym zajmie, proszę tylko opisać zdarzenie.',72],['Czy to na pewno nasza sprawa?',50]],
+ [['Dyżurny 112. Proszę podać dokładne miejsce zdarzenia.',92],['Tak, słucham. Co się dzieje?',72],['Proszę mówić szybciej, nie mam czasu.',44]],[['Rozumiem, że to trudne. Proszę powoli opowiedzieć, co się stało.',91],['Proszę podać adres.',74],['To raczej nie pilne, prawda?',42]]];
 const ANGRY=['Co?! Pan sobie żartuje? Człowiek tu cierpi, a pan mnie zbywa!','To skandal! Zgłoszę to waszemu przełożonemu!','Nie wierzę... Jak można tak traktować ludzi w potrzebie?'];
 const PRE=['','','Halo? ','Szybko, proszę! ','Dzień dobry... ','Czy to numer alarmowy? '];
 const DET=['Jest tu kilka osób, wszyscy są zdenerwowani.','Na razie nikt nie jest ranny, ale wygląda groźnie.','Jest ciemno, trudno cokolwiek zobaczyć.','Słyszę syreny, ale chyba nie do nas!','Ktoś już próbuje pomagać, ale nie wie jak.','Zaczyna padać, robi się ślisko.','Ludzie się zbiegają i robią zdjęcia.'];
 const REP2=[[['Czy ktoś jest ranny? Proszę nie rozłączać się.',92],['Proszę podać punkt orientacyjny przy wejściu.',75],['W porządku, to wszystko, dziękuję.',45]],[['Proszę odsunąć ludzi na bezpieczną odległość.',90],['Czy ktoś może wyjść naprzeciw służb?',74],['Niech pan sam sobie jakoś poradzi.',40]],[['Proszę oddychać spokojnie, jestem z państwem na linii.',88],['Proszę zapisać numer zgłoszenia.',70],['Proszę nie zawracać mi głowy szczegółami.',42]],[['Proszę niczego nie dotykać i czekać na służby.',91],['Ile osób jest na miejscu?',76],['Nie moja sprawa, proszę dzwonić do administracji.',38]]];
 const OKC=['Tak, rozumiem. Zostaję na linii.','Dobrze, robię, jak pan mówi.','Dziękuję, to mnie uspokaja.','Okej... spróbuję.'];
 const CLOSE=['Pomoc jest w drodze. Proszę czekać na linii.','Wysyłam zespół. Proszę nie odchodzić.','Jednostki ruszają. Dziękuję za spokój.','Mam wszystkie dane. Ktoś już jedzie.'];
-REPSETS.push([['Dyżurny 112. Proszę podać dokładne miejsce zdarzenia.',92],['Tak, słucham. Co się dzieje?',72],['Proszę mówić szybciej, nie mam czasu.',44]],[['Rozumiem, że to trudne. Proszę powoli opowiedzieć, co się stało.',91],['Proszę podać adres.',74],['To raczej nie pilne, prawda?',42]]);
-
