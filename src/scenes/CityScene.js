@@ -1,17 +1,24 @@
 import Phaser from 'phaser';
 import {
   DEBUG_BLOCK_KEY,
+  DEBUG_INCIDENT_KEY,
   DEBUG_KEY,
   FONT_FAMILY,
+  INCIDENT_UI,
+  MAP_CAMERA,
   MAP_COLORS,
   SCENE_KEYS,
   VEHICLE_RENDER,
 } from '../core/config.js';
 import { eventBus, gameClock } from '../core/index.js';
+import { DispatchSystem } from '../systems/DispatchSystem.js';
 import { FleetSystem } from '../systems/FleetSystem.js';
+import { IncidentSystem } from '../systems/IncidentSystem.js';
+import { IncidentPanel } from '../ui/IncidentPanel.js';
 import { MapHud } from '../ui/MapHud.js';
 import { Pathfinder } from '../world/Pathfinder.js';
 import { CityMapRenderer } from './city/CityMapRenderer.js';
+import { IncidentMarker } from './city/IncidentMarker.js';
 import { MapCameraController } from './city/MapCameraController.js';
 import { VehicleSprite } from './city/VehicleSprite.js';
 
@@ -30,7 +37,9 @@ export class CityScene extends Phaser.Scene {
     this.cameraCtl = new MapCameraController(this, this.map.width * ts, this.map.height * ts, ts);
     this.hud = new MapHud();
     this.createDebugLayer();
+    this.incidentLayer = this.add.container(0, 0); // pod pojazdami
     this.createFleet();
+    this.createIncidents();
 
     this.hoverDistrictId = undefined;
     this.hoverTile = null;
@@ -40,10 +49,14 @@ export class CityScene extends Phaser.Scene {
 
     this.input.keyboard.addKey(DEBUG_KEY, true).on('down', () => this.toggleDebug());
     this.input.keyboard.addKey(DEBUG_BLOCK_KEY).on('down', () => this.toggleBlockAtCursor());
+    this.input.keyboard.addKey(DEBUG_INCIDENT_KEY).on('down', () => this.spawnDebugIncident());
     this.input.keyboard.once('keydown-ESC', () => this.scene.start(SCENE_KEYS.MENU));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.hud.destroy();
+      this.incidentPanel.destroy();
+      this.dispatch.destroy();
       this.fleet.destroy();
+      for (const [name, fn] of this.busHandlers) eventBus.off(name, fn);
     });
 
     eventBus.emit('map:loaded', {
@@ -70,20 +83,103 @@ export class CityScene extends Phaser.Scene {
     this.selectedUnitId = null;
   }
 
+  createIncidents() {
+    const data = this.registry.get('data');
+    this.incidents = new IncidentSystem({
+      incidentData: data.incidents,
+      balance: data.balance.incidents,
+      map: this.map,
+      bus: eventBus,
+      clock: gameClock,
+    });
+    this.dispatch = new DispatchSystem({
+      fleet: this.fleet,
+      incidents: this.incidents,
+      pathfinder: this.pathfinder,
+      bus: eventBus,
+    });
+    this.incidentPanel = new IncidentPanel({
+      incidents: this.incidents,
+      dispatch: this.dispatch,
+      map: this.map,
+      bus: eventBus,
+    });
+    this.incidentMarkers = new Map();
+    this.selectedIncidentId = null;
+    this.panelRefreshMs = 0;
+    this.busHandlers = [
+      ['incident:created', ({ id }) => this.addMarker(id)],
+      ['incident:resolved', ({ id }) => this.removeMarker(id)],
+      ['incident:focus', (e) => this.focusIncident(e)],
+    ];
+    for (const [name, fn] of this.busHandlers) eventBus.on(name, fn);
+  }
+
+  addMarker(id) {
+    const inc = this.incidents.get(id);
+    const marker = new IncidentMarker(this, this.incidentLayer, inc, this.map.tileSize);
+    this.incidentMarkers.set(id, marker);
+  }
+
+  removeMarker(id) {
+    this.incidentMarkers.get(id)?.destroy();
+    this.incidentMarkers.delete(id);
+  }
+
+  focusIncident({ id, source }) {
+    this.incidentMarkers.get(this.selectedIncidentId)?.setSelected(false);
+    this.selectedIncidentId = id;
+    const marker = this.incidentMarkers.get(id);
+    if (!marker) return;
+    marker.setSelected(true);
+    if (source === 'list') {
+      const { x, y } = marker.worldPosition;
+      this.cameras.main.pan(x, y, MAP_CAMERA.focusPanMs, 'Sine.easeInOut');
+    }
+  }
+
+  incidentAt(worldX, worldY) {
+    for (const [id, m] of this.incidentMarkers) if (m.hitTest(worldX, worldY)) return id;
+    return null;
+  }
+
+  spawnDebugIncident() {
+    if (!this.debugOn) return;
+    const inc = this.incidents.spawn();
+    if (inc) eventBus.emit('incident:focus', { id: inc.id, source: 'list' });
+  }
+
   update(time, delta) {
     this.cameraCtl.update(delta);
     this.fleet.update(delta);
+    this.incidents.update(delta);
     for (const s of this.vehicleSprites) s.sync(time, delta);
+    for (const m of this.incidentMarkers.values()) m.sync(time);
+    this.panelRefreshMs += delta;
+    if (this.panelRefreshMs >= INCIDENT_UI.refreshMs) {
+      this.panelRefreshMs = 0;
+      this.incidentPanel.tick();
+    }
     if (this.debugOn) {
       this.drawDebugRoutes();
       this.refreshDebug();
     }
   }
 
-  // Debug (F3): klik w pojazd zaznacza, klik w mapę wysyła zaznaczony pojazd.
+  // Klik w ikonę zgłoszenia wybiera je. Debug (F3): klik w pojazd zaznacza,
+  // klik w mapę wysyła zaznaczony pojazd.
   onPointerUp(pointer) {
-    if (!this.debugOn || this.cameraCtl.isDragging) return;
+    // Puszczenie przycisku nad panelem HTML też trafia do Phasera - pomijamy.
+    if (pointer.event?.target !== this.game.canvas || this.cameraCtl.isDragging) return;
     const world = this.cameraCtl.screenToWorld(pointer.x, pointer.y);
+    if (!this.debugOn || !this.selectedUnitId) {
+      const incidentId = this.incidentAt(world.x, world.y);
+      if (incidentId) {
+        eventBus.emit('incident:focus', { id: incidentId, source: 'map' });
+        return;
+      }
+    }
+    if (!this.debugOn) return;
     const ts = this.map.tileSize;
     const hit = this.fleet.vehicleAt(
       world.x / ts - 0.5,
@@ -217,7 +313,12 @@ export class CityScene extends Phaser.Scene {
       const wait = v.waitingForRoute ? ' (brak trasy)' : '';
       lines.push(`${mark} ${v.spec.name}: ${v.state}${eta}${wait}`);
     }
-    lines.push('', 'klik pojazd -> klik cel: wyślij', `${DEBUG_BLOCK_KEY}: blokada kafla`);
+    lines.push(
+      '',
+      'klik pojazd -> klik cel: wyślij',
+      `${DEBUG_BLOCK_KEY}: blokada kafla`,
+      `${DEBUG_INCIDENT_KEY}: losowe zgłoszenie`,
+    );
     this.hud.setDebugText(lines.join('\n'));
   }
 }

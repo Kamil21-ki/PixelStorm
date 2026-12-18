@@ -18,6 +18,7 @@ export const MAP_CAMERA = {
   zoomStep: 1.15, // mnożnik na jedno kliknięcie kółka
   boundsMarginTiles: 4,
   dragThresholdPx: 4,
+  focusPanMs: 450, // centrowanie na zgłoszeniu
 };
 
 // Paleta "tryb dyspozytorski" - ciemna, stonowana.
@@ -65,6 +66,30 @@ export const VEHICLE_RENDER = {
 
 export const DEBUG_KEY = 'F3';
 export const DEBUG_BLOCK_KEY = 'B';
+export const DEBUG_INCIDENT_KEY = 'N';
+
+// Kolory powagi zgłoszenia 1-5 (mapa i panele HTML).
+export const SEVERITY_COLORS = ['#3ddc97', '#b5e04f', '#ffc857', '#ff8c42', '#ff3b3b'];
+export const severityColor = (severity) =>
+  SEVERITY_COLORS[Math.min(SEVERITY_COLORS.length, Math.max(1, severity)) - 1];
+
+// Placeholder ikony zgłoszenia (rozmiary w kaflach).
+export const INCIDENT_RENDER = {
+  markerTiles: 0.75,
+  edgeColor: 0x0b0f1a,
+  selectedColor: 0xffffff,
+  areaFillAlpha: 0.12,
+  areaBorderAlpha: 0.7,
+  pulseMs: 900, // puls ikony, dopóki nikt nie jedzie
+  pulseScale: 0.25,
+  hitRadiusTiles: 0.8,
+};
+
+// Panel zgłoszeń (UX, czas rzeczywisty).
+export const INCIDENT_UI = {
+  closedKeepMs: 8000, // jak długo zamknięte zgłoszenie zostaje na liście
+  refreshMs: 250, // odświeżanie liczników czasu
+};
 
 const VEHICLE_TYPES = ['fireTruck', 'ambulance', 'policeCar'];
 const VEHICLE_FIELDS = ['name', 'service', 'speed', 'acceleration', 'crew', 'capabilities', 'cost'];
@@ -78,6 +103,12 @@ export const DATA_SCHEMAS = {
     'slowMotionScale',
     'dispatch.baseVehicleSpeed',
     'dispatch.unitReturnDelaySec',
+    'incidents.randomSpawn',
+    'incidents.spawnIntervalSec',
+    'incidents.spawnIntervalJitterSec',
+    'incidents.maxActive',
+    'incidents.onSceneResolveSec',
   ],
   vehicles: VEHICLE_TYPES.flatMap((t) => VEHICLE_FIELDS.map((f) => `${t}.${f}`)),
+  incidents: ['types.fire.name', 'types.collision.name', 'types.hazard.name', 'templates'],
 };
