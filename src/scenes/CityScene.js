@@ -12,11 +12,14 @@ import {
 } from '../core/config.js';
 import { eventBus, gameClock } from '../core/index.js';
 import { DispatchSystem } from '../systems/DispatchSystem.js';
+import { CameraSystem } from '../systems/CameraSystem.js';
 import { FleetSystem } from '../systems/FleetSystem.js';
 import { IncidentSystem } from '../systems/IncidentSystem.js';
 import { IncidentPanel } from '../ui/IncidentPanel.js';
 import { MapHud } from '../ui/MapHud.js';
 import { Pathfinder } from '../world/Pathfinder.js';
+import { CameraMarker } from './city/CameraMarker.js';
+import { CameraPreviews } from './city/CameraPreviews.js';
 import { CityMapRenderer } from './city/CityMapRenderer.js';
 import { IncidentMarker } from './city/IncidentMarker.js';
 import { MapCameraController } from './city/MapCameraController.js';
@@ -40,6 +43,7 @@ export class CityScene extends Phaser.Scene {
     this.incidentLayer = this.add.container(0, 0); // pod pojazdami
     this.createFleet();
     this.createIncidents();
+    this.createCameras();
 
     this.hoverDistrictId = undefined;
     this.hoverTile = null;
@@ -54,6 +58,8 @@ export class CityScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.hud.destroy();
       this.incidentPanel.destroy();
+      this.cameraPreviews.destroy();
+      this.cameraSystem.destroy();
       this.dispatch.destroy();
       this.fleet.destroy();
       for (const [name, fn] of this.busHandlers) eventBus.off(name, fn);
@@ -115,6 +121,38 @@ export class CityScene extends Phaser.Scene {
     for (const [name, fn] of this.busHandlers) eventBus.on(name, fn);
   }
 
+  // Sieć kamer AI: stożki pod zgłoszeniami, ikony nad nimi, podglądy na żywo.
+  createCameras() {
+    const data = this.registry.get('data');
+    this.cameraSystem = new CameraSystem({
+      cameraData: data.cameras,
+      map: this.map,
+      incidents: this.incidents,
+      bus: eventBus,
+    });
+    const coneLayer = this.add.container(0, 0);
+    const iconLayer = this.add.container(0, 0);
+    this.children.moveBelow(coneLayer, this.incidentLayer); // stożki pod zgłoszeniami
+    this.cameraMarkers = new Map(
+      this.cameraSystem.cameras.map((c) => [
+        c.id,
+        new CameraMarker(this, coneLayer, iconLayer, c, this.map),
+      ]),
+    );
+    this.cameraPreviews = new CameraPreviews({
+      scene: this,
+      maxPreviews: data.balance.cameras.maxPreviews,
+      tileSize: this.map.tileSize,
+      ignored: [coneLayer],
+      onChange: (id, open) => this.cameraMarkers.get(id)?.setSelected(open),
+    });
+  }
+
+  cameraAt(worldX, worldY) {
+    for (const m of this.cameraMarkers.values()) if (m.hitTest(worldX, worldY)) return m.camera;
+    return null;
+  }
+
   addMarker(id) {
     const inc = this.incidents.get(id);
     const marker = new IncidentMarker(this, this.incidentLayer, inc, this.map.tileSize);
@@ -155,6 +193,8 @@ export class CityScene extends Phaser.Scene {
     this.incidents.update(delta);
     for (const s of this.vehicleSprites) s.sync(time, delta);
     for (const m of this.incidentMarkers.values()) m.sync(time);
+    for (const m of this.cameraMarkers.values()) m.sync();
+    this.cameraPreviews.update();
     this.panelRefreshMs += delta;
     if (this.panelRefreshMs >= INCIDENT_UI.refreshMs) {
       this.panelRefreshMs = 0;
@@ -176,6 +216,11 @@ export class CityScene extends Phaser.Scene {
       const incidentId = this.incidentAt(world.x, world.y);
       if (incidentId) {
         eventBus.emit('incident:focus', { id: incidentId, source: 'map' });
+        return;
+      }
+      const camera = this.cameraAt(world.x, world.y);
+      if (camera) {
+        this.cameraPreviews.toggle(camera);
         return;
       }
     }

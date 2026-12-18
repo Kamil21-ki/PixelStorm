@@ -1,0 +1,8 @@
+{
+  "defaults": { "directionDeg": 90, "fovDeg": 80, "rangeTiles": 7 },
+  "slots": {
+    "6": { "directionDeg": 45 },
+    "7": { "directionDeg": 135, "rangeTiles": 8 },
+    "8": { "directionDeg": 45 }
+  }
+}
