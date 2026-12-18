@@ -1,0 +1,17 @@
+# Zdarzenia EventBus
+
+Nowe zdarzenie dopisz tutaj w tym samym commicie, w którym je dodajesz.
+
+| Zdarzenie           | Payload                               | Opis                                                                |
+| ------------------- | ------------------------------------- | ------------------------------------------------------------------- |
+| `incident:created`  | `{ id, type, position, severity }`    | Zdarzenie powstało (jeszcze niewykryte).                            |
+| `incident:detected` | `{ id, source }`                      | Wykryte przez kamerę AI, czujnik lub zgłoszenie.                    |
+| `incident:resolved` | `{ id, outcome, elapsedSec }`         | Zdarzenie zakończone (`outcome`: `success` / `failed` / `timeout`). |
+| `unit:dispatched`   | `{ unitId, incidentId, etaSec }`      | Wóz wysłany do zdarzenia.                                           |
+| `unit:arrived`      | `{ unitId, incidentId }`              | Wóz dotarł na miejsce.                                              |
+| `unit:returned`     | `{ unitId }`                          | Wóz wrócił do bazy.                                                 |
+| `minigame:start`    | `{ type, incidentId, durationSec }`   | Start minigry (overlay).                                            |
+| `minigame:end`      | `{ type, incidentId, result, score }` | Koniec minigry.                                                     |
+| `clock:timescale`   | `{ scale, previous }`                 | Zmiana skali czasu gry (GameClock).                                 |
+| `radio:message`     | `{ id, from, text, priority }`        | Komunikat łączności radiowej.                                       |
+| `score:changed`     | `{ total, delta, reason }`            | Zmiana punktacji.                                                   |
