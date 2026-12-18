@@ -160,9 +160,14 @@ export class Incident {
   // Potwierdzenie (kamera AI, czujnik) - lokalizacja staje się dokładna.
   detect() {
     if (!this.transition(S.DETECTED)) return false;
+    this.pinpoint();
+    return true;
+  }
+
+  // Dokładna lokalizacja bez zmiany stanu (np. kamera widzi już wysłane zdarzenie).
+  pinpoint() {
     this.accuracy = LOCATION_ACCURACY.EXACT;
     this.radiusTiles = 0;
-    return true;
   }
 
   assignUnit(unitId, service) {

@@ -1,0 +1,79 @@
+import { Camera } from '../entities/Camera.js';
+import { INCIDENT_STATES, LOCATION_ACCURACY } from '../entities/Incident.js';
+
+// Sieć kamer AI: tworzy kamery ze slotów mapy i cameras.json oraz wykrywa
+// zgłoszenia w polu widzenia (lokalizacja dokładna + stan "detected").
+// cameraData: data/cameras.json; map: CityMap (cameraSlots, getBuilding).
+export class CameraSystem {
+  constructor({ cameraData, map, incidents, bus }) {
+    this.data = cameraData;
+    this.map = map;
+    this.incidents = incidents;
+    this.bus = bus;
+    this.isBlocked = (x, y) => Boolean(map.getBuilding(x, y));
+    this.cameras = map.cameraSlots.map((slot, i) => this.createCamera(slot, i + 1));
+    this.onCreated = ({ id }) => this.scan(this.incidents.get(id));
+    bus.on('incident:created', this.onCreated);
+  }
+
+  createCamera(slot, number) {
+    const cfg = { ...this.data.defaults, ...this.data.slots?.[slot.id] };
+    return new Camera({
+      id: `cam-${slot.id}`,
+      label: `CAM ${String(number).padStart(2, '0')}`,
+      slot,
+      directionDeg: cfg.directionDeg,
+      fovDeg: cfg.fovDeg,
+      rangeTiles: cfg.rangeTiles,
+    });
+  }
+
+  destroy() {
+    this.bus.off('incident:created', this.onCreated);
+  }
+
+  get(id) {
+    return this.cameras.find((c) => c.id === id) ?? null;
+  }
+
+  // Kamera widząca punkt (kafle) albo null.
+  cameraSeeing(point) {
+    return this.cameras.find((c) => c.sees(point, this.isBlocked)) ?? null;
+  }
+
+  // Wykrycie: zgłoszenie "reported" -> "detected"; w innym otwartym stanie
+  // z lokalizacją przybliżoną - tylko doprecyzowanie pozycji.
+  scan(incident) {
+    if (!incident || incident.isClosed) return false;
+    const cam = this.cameraSeeing(incident.position);
+    if (!cam) return false;
+    const previous = incident.state;
+    if (previous === INCIDENT_STATES.REPORTED) {
+      incident.detect();
+      this.incidents.notifyChanged(incident, previous);
+      this.bus.emit('incident:detected', { id: incident.id, source: cam.id });
+      return true;
+    }
+    if (incident.accuracy === LOCATION_ACCURACY.APPROXIMATE) {
+      incident.pinpoint();
+      this.bus.emit('incident:detected', { id: incident.id, source: cam.id });
+      return true;
+    }
+    return false;
+  }
+
+  // Po zmianie parametrów kamer (ulepszenie) - ponowne sprawdzenie otwartych zgłoszeń.
+  recheck() {
+    return this.incidents.active().filter((inc) => this.scan(inc)).length;
+  }
+
+  // Ulepszenie kamery (fov / zasięg) + odświeżenie wykryć.
+  upgradeCamera(id, bonus) {
+    const cam = this.get(id);
+    if (!cam) return false;
+    cam.upgrade(bonus);
+    this.bus.emit('camera:upgraded', { id, fovDeg: cam.fov, rangeTiles: cam.range });
+    this.recheck();
+    return true;
+  }
+}

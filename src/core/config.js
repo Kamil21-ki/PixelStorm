@@ -38,6 +38,11 @@ export const MAP_COLORS = {
   depot: { fire: 0xff5d5d, ambulance: 0xf2f5fa, police: 0x4da3ff },
   intersection: 0xffc857,
   cameraSlot: 0x8a96b0,
+  camera: 0x4da3ff,
+  cameraEdge: 0x0b0f1a,
+  cameraSelected: 0xffffff,
+  cameraConeAlpha: 0.14,
+  cameraConeBorderAlpha: 0.55,
   debugGrid: 0xffffff,
   debugGridAlpha: 0.08,
   debugCursor: 0xffc857,
@@ -85,6 +90,21 @@ export const INCIDENT_RENDER = {
   hitRadiusTiles: 0.8,
 };
 
+// Kamery AI: rysunek stożków i ikon (kafle), podglądy na żywo (piksele gry).
+export const CAMERA_RENDER = {
+  iconTiles: 0.5,
+  hitRadiusTiles: 0.7,
+  coneRays: 40, // promienie na cały kąt widzenia (gładkość stożka)
+};
+export const CAMERA_PREVIEW = {
+  width: 288,
+  height: 162,
+  margin: 12,
+  gap: 28, // odstęp między ramkami (miejsce na etykietę)
+  fillRatio: 1.15, // ile zasięgu kamery mieści się w krótszym boku podglądu
+  backgroundColor: '#05070d',
+};
+
 // Panel zgłoszeń (UX, czas rzeczywisty).
 export const INCIDENT_UI = {
   closedKeepMs: 8000, // jak długo zamknięte zgłoszenie zostaje na liście
@@ -108,7 +128,9 @@ export const DATA_SCHEMAS = {
     'incidents.spawnIntervalJitterSec',
     'incidents.maxActive',
     'incidents.onSceneResolveSec',
+    'cameras.maxPreviews',
   ],
+  cameras: ['defaults.directionDeg', 'defaults.fovDeg', 'defaults.rangeTiles'],
   vehicles: VEHICLE_TYPES.flatMap((t) => VEHICLE_FIELDS.map((f) => `${t}.${f}`)),
   incidents: ['types.fire.name', 'types.collision.name', 'types.hazard.name', 'templates'],
 };
