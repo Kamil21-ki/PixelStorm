@@ -39,6 +39,8 @@ export class Vehicle {
     this.etaSec = 0;
     this.sceneTimerSec = 0;
     this.waitingForRoute = false;
+    this.stoppedAtLight = false; // stoi na czerwonym
+    this.lostAtLightsSec = 0; // suma czasu straconego na światłach
   }
 
   get isMoving() {
@@ -96,15 +98,36 @@ export class Vehicle {
     this.waitingForRoute = false;
   }
 
+  // Pojazd stoi na środku kafla i następny kafel to skrzyżowanie z czerwonym.
+  blockedByLight(canEnter) {
+    const t = this.nextTile;
+    if (!canEnter || !t) return false;
+    const atCenter = this.position.x === this.lastTile.x && this.position.y === this.lastTile.y;
+    if (!atCenter || (t.x === this.lastTile.x && t.y === this.lastTile.y)) return false;
+    return !canEnter(this.lastTile, t);
+  }
+
+  stopAtLight(dtSec) {
+    this.speed = 0;
+    this.stoppedAtLight = true;
+    this.lostAtLightsSec += dtSec;
+  }
+
   // dtSec: czas gry (po GameClock). speedFactorAt(x, y) -> mnożnik kafla.
+  // canEnter(from, to) -> false = czerwone: pojazd staje na środku kafla `from`.
   // Zwraca 'arrived', 'sceneDone' albo null.
-  update(dtSec, speedFactorAt) {
+  update(dtSec, speedFactorAt, canEnter = null) {
     if (dtSec <= 0) return null;
     if (this.state === VEHICLE_STATES.ON_SCENE) {
       this.sceneTimerSec -= dtSec;
       return this.sceneTimerSec <= 0 ? 'sceneDone' : null;
     }
     if (!this.isMoving || !this.nextTile) return null;
+    this.stoppedAtLight = false;
+    if (this.blockedByLight(canEnter)) {
+      this.stopAtLight(dtSec);
+      return null;
+    }
 
     const next = this.nextTile;
     const target = this.topSpeed * (speedFactorAt(next.x, next.y) || 1);
@@ -118,6 +141,11 @@ export class Vehicle {
     this.etaSec = Math.max(0, this.etaSec - dtSec);
 
     while (dist > 0 && this.nextTile) {
+      if (this.blockedByLight(canEnter)) {
+        this.speed = 0;
+        this.stoppedAtLight = true;
+        break;
+      }
       const t = this.nextTile;
       const dx = t.x - this.position.x;
       const dy = t.y - this.position.y;

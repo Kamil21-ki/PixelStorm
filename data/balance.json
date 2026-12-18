@@ -44,5 +44,45 @@
   },
   "collision": {
     "blockRadiusTiles": 0
+  },
+  "traffic": {
+    "seed": 20260102,
+    "lightCycle": {
+      "greenSec": 8,
+      "yellowSec": 2,
+      "offsetStepSec": 5
+    },
+    "defaultPeriod": "morningRush",
+    "periodMultiplier": {
+      "night": 0.2,
+      "offPeak": 0.6,
+      "morningRush": 1,
+      "eveningRush": 1.2
+    },
+    "districtCongestion": {
+      "office-center": 2.5,
+      "residential": 1.5
+    },
+    "defaultCongestion": 0.5,
+    "segmentVariation": 0.3,
+    "maxCongestion": 3
+  },
+  "greenWave": {
+    "durationSec": 20,
+    "cooldownSec": 25,
+    "maxActive": 3,
+    "congestionRelief": 0.5,
+    "releaseAfterPassSec": 2,
+    "calibration": {
+      "routes": 200,
+      "seed": 7,
+      "toleranceReduction": 0.05,
+      "stepSec": 0.1,
+      "maxSimSec": 600,
+      "minRouteTiles": 8,
+      "activationLookaheadTiles": 14,
+      "warmupMaxSec": 60,
+      "wavesPerRoute": 2
+    }
   }
 }

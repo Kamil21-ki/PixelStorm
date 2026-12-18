@@ -15,6 +15,7 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "validate:data": "node scripts/validate-data.js",
+    "calibrate:greenwave": "node scripts/calibrate-greenwave.js",
     "electron:dev": "concurrently -k -n vite,electron \"vite --strictPort\" \"wait-on tcp:5173 && electron .\"",
     "electron:build": "vite build && electron-builder --win"
   },

@@ -17,17 +17,20 @@ import { CameraSystem } from '../systems/CameraSystem.js';
 import { EscalationSystem } from '../systems/EscalationSystem.js';
 import { FireSystem } from '../systems/FireSystem.js';
 import { FleetSystem } from '../systems/FleetSystem.js';
+import { GreenWaveSystem } from '../systems/GreenWaveSystem.js';
 import { HazardSystem } from '../systems/HazardSystem.js';
 import { IncidentSystem } from '../systems/IncidentSystem.js';
 import { IncidentPanel } from '../ui/IncidentPanel.js';
 import { MapHud } from '../ui/MapHud.js';
 import { Pathfinder } from '../world/Pathfinder.js';
+import { TrafficModel } from '../world/TrafficModel.js';
 import { CameraMarker } from './city/CameraMarker.js';
 import { CameraPreviews } from './city/CameraPreviews.js';
 import { CityMapRenderer } from './city/CityMapRenderer.js';
 import { FireRenderer } from './city/FireRenderer.js';
 import { IncidentMarker } from './city/IncidentMarker.js';
 import { MapCameraController } from './city/MapCameraController.js';
+import { TrafficOverlay } from './city/TrafficOverlay.js';
 import { VehicleSprite } from './city/VehicleSprite.js';
 
 export class CityScene extends Phaser.Scene {
@@ -47,6 +50,13 @@ export class CityScene extends Phaser.Scene {
     this.createDebugLayer();
     this.incidentLayer = this.add.container(0, 0); // pod pojazdami
     this.createFleet();
+    this.trafficOverlay = new TrafficOverlay({
+      scene: this,
+      map: this.map,
+      fleet: this.fleet,
+      greenWave: this.greenWave,
+      bus: eventBus,
+    });
     this.createIncidents();
     this.createCameras();
     this.createHazards();
@@ -69,6 +79,7 @@ export class CityScene extends Phaser.Scene {
       this.fireRenderer.destroy();
       this.fire.destroy();
       this.hazards.destroy();
+      this.trafficOverlay.destroy();
       this.dispatch.destroy();
       this.fleet.destroy();
       for (const [name, fn] of this.busHandlers) eventBus.off(name, fn);
@@ -84,11 +95,23 @@ export class CityScene extends Phaser.Scene {
   createFleet() {
     const data = this.registry.get('data');
     this.pathfinder = new Pathfinder(this.map, eventBus);
+    this.traffic = new TrafficModel({
+      map: this.map,
+      trafficBalance: data.balance.traffic,
+      reliefFraction: data.balance.greenWave.congestionRelief,
+    });
     this.fleet = new FleetSystem({
       map: this.map,
       pathfinder: this.pathfinder,
       vehicleSpecs: data.vehicles,
       dispatchBalance: data.balance.dispatch,
+      bus: eventBus,
+      clock: gameClock,
+      traffic: this.traffic,
+    });
+    this.greenWave = new GreenWaveSystem({
+      fleet: this.fleet,
+      balance: data.balance.greenWave,
       bus: eventBus,
       clock: gameClock,
     });
@@ -228,11 +251,13 @@ export class CityScene extends Phaser.Scene {
   update(time, delta) {
     this.cameraCtl.update(delta);
     this.fleet.update(delta);
+    this.greenWave.update(delta);
     this.incidents.update(delta);
     this.escalation.update();
     this.fire.update(delta);
     this.fireRenderer.sync();
     for (const s of this.vehicleSprites) s.sync(time, delta);
+    this.trafficOverlay.sync(time);
     for (const m of this.incidentMarkers.values()) m.sync(time);
     for (const m of this.cameraMarkers.values()) m.sync();
     this.cameraPreviews.update();
@@ -263,6 +288,11 @@ export class CityScene extends Phaser.Scene {
       const camera = this.cameraAt(world.x, world.y);
       if (camera) {
         this.cameraPreviews.toggle(camera);
+        return;
+      }
+      const intersectionId = this.trafficOverlay.intersectionAt(world.x, world.y);
+      if (intersectionId !== null) {
+        this.greenWave.activate(intersectionId);
         return;
       }
     }
