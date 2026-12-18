@@ -90,6 +90,32 @@ export const INCIDENT_RENDER = {
   hitRadiusTiles: 0.8,
 };
 
+// Ogień i dym (cząsteczki). Indeks tablic = intensywność 0-3.
+export const FIRE_RENDER = {
+  fireFrequencyMs: [0, 220, 110, 55],
+  fireQuantity: [0, 1, 2, 3],
+  smokeFrequencyMs: [0, 0, 260, 140], // dym od intensywności 2
+  smokeQuantity: [0, 0, 1, 2],
+  fireLifespanMs: { min: 350, max: 750 },
+  smokeLifespanMs: { min: 1200, max: 2200 },
+  fireRisePx: { min: 18, max: 45 },
+  smokeRisePx: { min: 12, max: 30 },
+  driftPx: 10,
+  fireScale: { start: 0.9, end: 0.1 },
+  smokeScale: { start: 0.6, end: 1.8 },
+  fireAlpha: { start: 0.85, end: 0 },
+  smokeAlpha: { start: 0.35, end: 0 },
+  zoneTiles: 0.6, // rozrzut cząsteczek w obrębie kafla
+  textureRadiusPx: 8,
+  fireColor: 0xff7a1a,
+  fireCoreColor: 0xffd24a,
+  smokeColor: 0x6b7280,
+  overflowColor: 0xff7a1a,
+  overflowAlphaPerLevel: 0.22,
+  depth: 5,
+  smokeDepth: 6,
+};
+
 // Kamery AI: rysunek stożków i ikon (kafle), podglądy na żywo (piksele gry).
 export const CAMERA_RENDER = {
   iconTiles: 0.5,
@@ -129,6 +155,17 @@ export const DATA_SCHEMAS = {
     'incidents.maxActive',
     'incidents.onSceneResolveSec',
     'cameras.maxPreviews',
+    'fire.seed',
+    'fire.tickSec',
+    'fire.baseSpreadChance',
+    'fire.intensityFactor',
+    'fire.roadJumpFactor',
+    'fire.growChance',
+    'fire.maxIntensity',
+    'fire.initialIntensityBySeverity',
+    'fire.suppressPerSecPerUnit',
+    'fire.maxEmitters',
+    'collision.blockRadiusTiles',
   ],
   cameras: ['defaults.directionDeg', 'defaults.fovDeg', 'defaults.rangeTiles'],
   vehicles: VEHICLE_TYPES.flatMap((t) => VEHICLE_FIELDS.map((f) => `${t}.${f}`)),

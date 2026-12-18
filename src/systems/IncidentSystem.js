@@ -21,6 +21,20 @@ export class IncidentSystem {
     this.counter = 0;
     this.nextRandomAtSec = balance.randomSpawn ? this.rollInterval() : Infinity;
     this.candidateCache = new Map();
+    this.resolveGuards = []; // (incident) => bool; false wstrzymuje zamknięcie "success"
+  }
+
+  // Inne systemy (np. pożary) mogą wstrzymać opanowanie zdarzenia na miejscu.
+  addResolveGuard(guard) {
+    this.resolveGuards.push(guard);
+  }
+
+  // Odkrycie ukrytego atrybutu (kamera, skaner) -> true, gdy coś się zmieniło.
+  revealAttribute(incidentId, attrId, source) {
+    const inc = this.get(incidentId);
+    if (!inc || inc.isClosed || !inc.revealAttribute(attrId)) return false;
+    this.bus.emit('incident:attribute-revealed', { id: inc.id, attributeId: attrId, source });
+    return true;
   }
 
   get(id) {
@@ -136,7 +150,10 @@ export class IncidentSystem {
       if (inc.state === S.ON_SCENE) {
         // Zastępczo, do czasu minigier: zdarzenie opanowane po czasie na miejscu.
         inc.onSceneSec += dtSec;
-        if (inc.onSceneSec >= this.balance.onSceneResolveSec) this.close(inc, 'success');
+        const canResolve = this.resolveGuards.every((guard) => guard(inc));
+        if (canResolve && inc.onSceneSec >= this.balance.onSceneResolveSec) {
+          this.close(inc, 'success');
+        }
       } else if (this.timeSec - inc.createdAtSec >= inc.timeLimitSec) {
         this.close(inc, 'timeout');
       }
