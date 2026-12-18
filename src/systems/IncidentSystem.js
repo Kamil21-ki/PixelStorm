@@ -1,0 +1,145 @@
+import { INCIDENT_STATES, Incident, validateTemplates } from '../entities/Incident.js';
+
+const MS_PER_SEC = 1000;
+const S = INCIDENT_STATES;
+
+// Zgłoszenia: powstawanie (harmonogram dyżuru lub losowo), limity czasu,
+// zamykanie. incidentData: data/incidents.json; balance: balance.incidents.
+// schedule: [{ atSec, templateId, position?, districtId? }] (np. z shifts/*.json).
+export class IncidentSystem {
+  constructor({ incidentData, balance, map, bus, clock, rng = Math.random, schedule = [] }) {
+    this.data = validateTemplates(incidentData);
+    this.templates = incidentData.templates;
+    this.balance = balance;
+    this.map = map;
+    this.bus = bus;
+    this.clock = clock;
+    this.rng = rng;
+    this.schedule = [...schedule].sort((a, b) => a.atSec - b.atSec);
+    this.incidents = [];
+    this.timeSec = 0;
+    this.counter = 0;
+    this.nextRandomAtSec = balance.randomSpawn ? this.rollInterval() : Infinity;
+    this.candidateCache = new Map();
+  }
+
+  get(id) {
+    return this.incidents.find((i) => i.id === id) ?? null;
+  }
+
+  active() {
+    return this.incidents.filter((i) => !i.isClosed);
+  }
+
+  typeName(type) {
+    return this.data.types[type]?.name ?? type;
+  }
+
+  rollInterval() {
+    const { spawnIntervalSec, spawnIntervalJitterSec } = this.balance;
+    return spawnIntervalSec + (this.rng() * 2 - 1) * spawnIntervalJitterSec;
+  }
+
+  pickTemplateId() {
+    const entries = Object.entries(this.templates);
+    let r = this.rng() * entries.reduce((sum, [, t]) => sum + t.weight, 0);
+    for (const [id, t] of entries) {
+      r -= t.weight;
+      if (r < 0) return id;
+    }
+    return entries.at(-1)[0];
+  }
+
+  // Kafle pasujące do szablonu (budynek / droga w dozwolonych dzielnicach).
+  candidates(templateId) {
+    if (this.candidateCache.has(templateId)) return this.candidateCache.get(templateId);
+    const t = this.templates[templateId];
+    const has = t.placement === 'road' ? this.map.getRoad : this.map.getBuilding;
+    const tiles = [];
+    for (let y = 0; y < this.map.height; y++) {
+      for (let x = 0; x < this.map.width; x++) {
+        if (!has.call(this.map, x, y)) continue;
+        const district = this.map.districtAt?.(x, y);
+        if (t.districts && !t.districts.includes(district?.id)) continue;
+        tiles.push({ x, y });
+      }
+    }
+    this.candidateCache.set(templateId, tiles);
+    return tiles;
+  }
+
+  // Tworzy zgłoszenie; bez templateId / position losuje. -> Incident | null.
+  spawn({ templateId = this.pickTemplateId(), position = null, districtId } = {}) {
+    const template = this.templates[templateId];
+    if (!template) throw new Error(`IncidentSystem: nieznany szablon "${templateId}"`);
+    let pos = position;
+    if (!pos) {
+      const tiles = this.candidates(templateId);
+      if (tiles.length === 0) return null;
+      pos = tiles[Math.floor(this.rng() * tiles.length)];
+    }
+    const incident = Incident.fromTemplate({
+      id: `inc-${++this.counter}`,
+      templateId,
+      template,
+      position: pos,
+      districtId: districtId ?? this.map.districtAt?.(pos.x, pos.y)?.id ?? null,
+      nowSec: this.timeSec,
+      rng: this.rng,
+      bounds: this.map,
+    });
+    this.incidents.push(incident);
+    this.bus.emit('incident:created', {
+      id: incident.id,
+      type: incident.type,
+      templateId,
+      position: { ...incident.position },
+      districtId: incident.districtId,
+      severity: incident.severity,
+    });
+    return incident;
+  }
+
+  // Zmiana stanu przez inne systemy (dysponowanie) - powiadamia UI.
+  notifyChanged(incident, previous) {
+    if (incident.state !== previous) {
+      this.bus.emit('incident:updated', { id: incident.id, state: incident.state, previous });
+    }
+  }
+
+  close(incident, outcome) {
+    const previous = incident.state;
+    if (!incident.close(outcome, this.timeSec)) return false;
+    this.notifyChanged(incident, previous);
+    this.bus.emit('incident:resolved', {
+      id: incident.id,
+      outcome,
+      elapsedSec: this.timeSec - incident.createdAtSec,
+    });
+    return true;
+  }
+
+  // rawDeltaMs: surowa delta klatki; skalę czasu nakłada GameClock.
+  update(rawDeltaMs) {
+    const dtSec = this.clock.delta(rawDeltaMs) / MS_PER_SEC;
+    this.timeSec += dtSec;
+
+    while (this.schedule.length && this.schedule[0].atSec <= this.timeSec) {
+      this.spawn(this.schedule.shift());
+    }
+    if (this.timeSec >= this.nextRandomAtSec) {
+      if (this.active().length < this.balance.maxActive) this.spawn();
+      this.nextRandomAtSec = this.timeSec + this.rollInterval();
+    }
+
+    for (const inc of this.active()) {
+      if (inc.state === S.ON_SCENE) {
+        // Zastępczo, do czasu minigier: zdarzenie opanowane po czasie na miejscu.
+        inc.onSceneSec += dtSec;
+        if (inc.onSceneSec >= this.balance.onSceneResolveSec) this.close(inc, 'success');
+      } else if (this.timeSec - inc.createdAtSec >= inc.timeLimitSec) {
+        this.close(inc, 'timeout');
+      }
+    }
+  }
+}

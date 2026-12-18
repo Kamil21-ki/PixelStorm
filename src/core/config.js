@@ -78,6 +78,12 @@ export const DATA_SCHEMAS = {
     'slowMotionScale',
     'dispatch.baseVehicleSpeed',
     'dispatch.unitReturnDelaySec',
+    'incidents.randomSpawn',
+    'incidents.spawnIntervalSec',
+    'incidents.spawnIntervalJitterSec',
+    'incidents.maxActive',
+    'incidents.onSceneResolveSec',
   ],
   vehicles: VEHICLE_TYPES.flatMap((t) => VEHICLE_FIELDS.map((f) => `${t}.${f}`)),
+  incidents: ['types.fire.name', 'types.collision.name', 'types.hazard.name', 'templates'],
 };
