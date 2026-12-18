@@ -1,0 +1,170 @@
+import { VEHICLE_STATES, Vehicle } from '../entities/Vehicle.js';
+
+const MS_PER_SEC = 1000;
+const S = VEHICLE_STATES;
+
+// Flota: pojazdy w bazach, dysponowanie, ruch, przeliczanie tras po blokadach.
+// bus: { emit, on, off }; clock: GameClock; vehicleSpecs: data/vehicles.json;
+// dispatchBalance: balance.dispatch.
+export class FleetSystem {
+  constructor({ map, pathfinder, vehicleSpecs, dispatchBalance, bus, clock }) {
+    this.map = map;
+    this.pathfinder = pathfinder;
+    this.specs = vehicleSpecs;
+    this.balance = dispatchBalance;
+    this.bus = bus;
+    this.clock = clock;
+    this.vehicles = [];
+    this.routeTokens = new Map(); // unitId -> numer ostatniego zapytania o trasę
+
+    this.onTileBlocked = (tile) => this.rerouteThrough(tile);
+    this.onTileUnblocked = () => this.retryWaiting();
+    bus.on('map:tile-blocked', this.onTileBlocked);
+    bus.on('map:tile-unblocked', this.onTileUnblocked);
+  }
+
+  destroy() {
+    this.bus.off('map:tile-blocked', this.onTileBlocked);
+    this.bus.off('map:tile-unblocked', this.onTileUnblocked);
+  }
+
+  // Jeden pojazd danego typu na każdą bazę z mapy.
+  spawnFromDepots() {
+    const counters = {};
+    for (const depot of this.map.depots) {
+      const entry = Object.entries(this.specs).find(([, s]) => s.service === depot.service);
+      if (!entry) continue;
+      const [typeId, spec] = entry;
+      counters[typeId] = (counters[typeId] ?? 0) + 1;
+      this.vehicles.push(
+        new Vehicle({
+          id: `${typeId}-${counters[typeId]}`,
+          typeId,
+          spec,
+          homeTile: depot.accessTile,
+          depotId: depot.id,
+          speedScale: this.balance.baseVehicleSpeed,
+        }),
+      );
+    }
+    return this.vehicles;
+  }
+
+  get(unitId) {
+    return this.vehicles.find((v) => v.id === unitId) ?? null;
+  }
+
+  // Najbliższy pojazd w promieniu (kafle) od punktu (kafle) albo null.
+  vehicleAt(x, y, radius) {
+    let best = null;
+    let bestDist = radius;
+    for (const v of this.vehicles) {
+      const d = Math.hypot(v.position.x - x, v.position.y - y);
+      if (d <= bestDist) {
+        best = v;
+        bestDist = d;
+      }
+    }
+    return best;
+  }
+
+  nextToken(unitId) {
+    const token = (this.routeTokens.get(unitId) ?? 0) + 1;
+    this.routeTokens.set(unitId, token);
+    return token;
+  }
+
+  isStale(unitId, token) {
+    return this.routeTokens.get(unitId) !== token;
+  }
+
+  // -> Promise<boolean>; incidentId null = wysłanie z trybu debug.
+  async dispatch(unitId, target, incidentId = null) {
+    const v = this.get(unitId);
+    if (!v) return false;
+    const token = this.nextToken(unitId);
+    const previous = v.state;
+    v.state = S.DISPATCHED;
+    v.incidentId = incidentId;
+    const route = await this.pathfinder.findPath(v.routeOrigin(), target);
+    if (this.isStale(unitId, token)) return false;
+    if (!route) {
+      v.state = previous; // brak trasy - pojazd robi dalej to, co wcześniej
+      if (previous === S.IDLE) v.incidentId = null;
+      return false;
+    }
+    v.setRoute(S.EN_ROUTE, route, target);
+    this.bus.emit('unit:dispatched', {
+      unitId,
+      incidentId,
+      etaSec: v.etaSec,
+      target: { x: target.x, y: target.y },
+    });
+    return true;
+  }
+
+  async returnToBase(v) {
+    const token = this.nextToken(v.id);
+    v.state = S.RETURNING;
+    v.destination = { ...v.homeTile };
+    const route = await this.pathfinder.findPath(v.routeOrigin(), v.homeTile);
+    if (this.isStale(v.id, token)) return;
+    if (route) v.setRoute(S.RETURNING, route, v.homeTile);
+    else v.waitForRoute();
+  }
+
+  // Pojazdy, których pozostała trasa przechodzi przez zablokowany kafel.
+  rerouteThrough(tile) {
+    const hit = this.vehicles.filter(
+      (v) =>
+        v.isMoving &&
+        !v.waitingForRoute &&
+        v.remainingPath().some((t) => t.x === tile.x && t.y === tile.y),
+    );
+    return Promise.all(hit.map((v) => this.reroute(v)));
+  }
+
+  retryWaiting() {
+    return Promise.all(this.vehicles.filter((v) => v.waitingForRoute).map((v) => this.reroute(v)));
+  }
+
+  async reroute(v) {
+    const next = v.nextTile;
+    // Kolejny kafel zablokowany -> zawracamy do środka ostatniego.
+    const origin =
+      next && !this.pathfinder.isBlocked(next.x, next.y) && !v.waitingForRoute ? next : v.lastTile;
+    const token = this.nextToken(v.id);
+    const route = await this.pathfinder.findPath(origin, v.destination);
+    if (this.isStale(v.id, token) || !v.isMoving) return;
+    if (!route) {
+      v.waitForRoute(origin);
+      return;
+    }
+    const speed = v.speed;
+    v.setRoute(v.state, route, v.destination);
+    v.speed = speed;
+    this.bus.emit('unit:rerouted', { unitId: v.id, etaSec: v.etaSec });
+  }
+
+  // rawDeltaMs: surowa delta klatki; skalę czasu nakłada GameClock.
+  update(rawDeltaMs) {
+    const dtSec = this.clock.delta(rawDeltaMs) / MS_PER_SEC;
+    const speedFactorAt = (x, y) => this.map.grid.getSpeedFactor(x, y);
+    for (const v of this.vehicles) {
+      const result = v.update(dtSec, speedFactorAt);
+      if (result === 'arrived') this.onArrived(v);
+      else if (result === 'sceneDone') this.returnToBase(v);
+    }
+  }
+
+  onArrived(v) {
+    if (v.state === S.EN_ROUTE) {
+      const incidentId = v.incidentId;
+      v.setOnScene(this.balance.unitReturnDelaySec);
+      this.bus.emit('unit:arrived', { unitId: v.id, incidentId });
+    } else if (v.state === S.RETURNING) {
+      v.setIdle();
+      this.bus.emit('unit:returned', { unitId: v.id });
+    }
+  }
+}

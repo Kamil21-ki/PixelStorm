@@ -42,9 +42,32 @@ export const MAP_COLORS = {
   debugCursor: 0xffc857,
   debugLabelText: '#0b0f1a',
   debugLabelBg: '#ffc857',
+  vehicle: { fire: 0xff5d5d, ambulance: 0xf2f5fa, police: 0x4da3ff },
+  vehicleEdge: 0x0b0f1a,
+  vehicleNose: 0x0b0f1a,
+  beacon: [0xff3b3b, 0x3b8bff],
+  vehicleSelected: 0xffc857,
+  debugPathAlpha: 0.8,
+  blockedTile: 0xff3b3b,
+  blockedTileAlpha: 0.45,
+};
+
+// Placeholder pojazdu (rozmiary w kaflach) i zachowanie wizualne.
+export const VEHICLE_RENDER = {
+  lengthTiles: 0.8,
+  widthTiles: 0.45,
+  beaconTiles: 0.18,
+  beaconBlinkMs: 250,
+  turnRate: 12, // szybkość wygładzania obrotu (1/s)
+  selectRadiusTiles: 0.8,
+  pathLineWidth: 3,
 };
 
 export const DEBUG_KEY = 'F3';
+export const DEBUG_BLOCK_KEY = 'B';
+
+const VEHICLE_TYPES = ['fireTruck', 'ambulance', 'policeCar'];
+const VEHICLE_FIELDS = ['name', 'service', 'speed', 'acceleration', 'crew', 'capabilities', 'cost'];
 
 // Wymagane pola plików data/*.json (ścieżki z kropką dla zagnieżdżeń).
 export const DATA_SCHEMAS = {
@@ -53,5 +76,8 @@ export const DATA_SCHEMAS = {
     'minigameDurationSec.min',
     'minigameDurationSec.max',
     'slowMotionScale',
+    'dispatch.baseVehicleSpeed',
+    'dispatch.unitReturnDelaySec',
   ],
+  vehicles: VEHICLE_TYPES.flatMap((t) => VEHICLE_FIELDS.map((f) => `${t}.${f}`)),
 };

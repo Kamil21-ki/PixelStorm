@@ -37,6 +37,7 @@
     "node": ">=20.19"
   },
   "dependencies": {
+    "easystarjs": "^0.4.4",
     "phaser": "^4.3.0"
   },
   "devDependencies": {
