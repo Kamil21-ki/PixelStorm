@@ -1,0 +1,69 @@
+/* Tokeny motywu UI (panele HTML/CSS nad canvasem). */
+:root {
+  --color-bg: #0b0f1a;
+  --color-panel: #121a2b;
+  --color-text: #e6edf7;
+  --color-accent: #3ddc97;
+  --color-danger: #ff5d5d;
+  --color-warning: #ffc857;
+  --color-muted: #8a96b0;
+  --font-mono: Consolas, monospace;
+  --font-ui: 'Segoe UI', system-ui, sans-serif;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  overflow: hidden;
+}
+
+#game {
+  width: 100vw;
+  height: 100vh;
+}
+
+#game {
+  position: relative;
+}
+
+/* Nakładka mapy miasta */
+.map-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: var(--font-ui);
+}
+
+.map-hud__district {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 6px 12px;
+  background: color-mix(in srgb, var(--color-panel) 85%, transparent);
+  border-left: 3px solid var(--color-accent);
+  color: var(--color-text);
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.map-hud__district.is-empty {
+  border-left-color: var(--color-muted);
+  color: var(--color-muted);
+}
+
+.map-hud__debug {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  margin: 0;
+  padding: 8px 12px;
+  background: color-mix(in srgb, var(--color-bg) 90%, transparent);
+  border: 1px solid var(--color-warning);
+  color: var(--color-warning);
+  font: 13px/1.4 var(--font-mono);
+}

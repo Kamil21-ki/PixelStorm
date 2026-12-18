@@ -1,0 +1,56 @@
+{
+  "name": "nexus-smart-city-command",
+  "productName": "NEXUS: Smart City Command",
+  "version": "0.1.0",
+  "description": "NEXUS: Smart City Command - taktyczna gra czasu rzeczywistego (PixelStorm PCEiKZ, Smart City 2026/27)",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "author": "PixelStorm PCEiKZ",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "validate:data": "node scripts/validate-data.js",
+    "electron:dev": "concurrently -k -n vite,electron \"vite --strictPort\" \"wait-on tcp:5173 && electron .\"",
+    "electron:build": "vite build && electron-builder --win"
+  },
+  "build": {
+    "appId": "pl.pceikz.nexus",
+    "productName": "NEXUS Smart City Command",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "portable"
+    }
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "dependencies": {
+    "easystarjs": "^0.4.4",
+    "phaser": "^4.3.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "concurrently": "^9.2.5",
+    "electron": "^41.7.1",
+    "electron-builder": "^26.18.0",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "vite": "^8.4.4",
+    "vitest": "^4.1.12",
+    "wait-on": "^9.5.1"
+  }
+}

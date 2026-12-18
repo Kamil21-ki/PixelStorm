@@ -1,0 +1,29 @@
+{
+  "fireTruck": {
+    "name": "Wóz strażacki",
+    "service": "fire",
+    "speed": 3,
+    "acceleration": 1.5,
+    "crew": 6,
+    "capabilities": ["extinguish", "rescue"],
+    "cost": 1200
+  },
+  "ambulance": {
+    "name": "Karetka",
+    "service": "ambulance",
+    "speed": 4,
+    "acceleration": 2.5,
+    "crew": 2,
+    "capabilities": ["medical", "rescue"],
+    "cost": 800
+  },
+  "policeCar": {
+    "name": "Radiowóz",
+    "service": "police",
+    "speed": 4.5,
+    "acceleration": 3,
+    "crew": 2,
+    "capabilities": ["traffic"],
+    "cost": 600
+  }
+}

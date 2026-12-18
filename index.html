@@ -1,52 +1,13 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Last Signal City – Rescue</title>
-<!-- Phaser 4.2.1 (efekty cząsteczkowe) -->
-<script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js"></script>
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<header>
-  <h1>Last Signal City – Rescue</h1>
-  <span>Punkty <b id="score">0</b></span>
-  <span>Poziom <b id="lvl">1</b> <small id="rank" style="color:var(--dim)"></small></span>
-  <span class="xp" title="Postęp do awansu"><span id="xpt">Awans 0/4</span><span class="xpb"><i id="xpf"></i></span></span>
-  <span>Zaufanie <b id="lives" style="color:#ff6b6b"></b></span>
-  <button id="snd">Dźwięk: wł.</button><button id="vox">Głosy: wł.</button>
-  <button id="fxb">Efekty: wł.</button><button id="sv">Zapisz</button><button id="ld">Wczytaj</button>
-  <span id="msg" role="status"></span>
-</header>
-<main>
-  <section id="mapwrap"><div id="stage"><canvas id="map"></canvas><div id="fx"></div></div></section>
-  <aside>
-    <div class="card"><h2>Aktualne zgłoszenie</h2><div id="call"></div>
-      <div class="row"><button id="act" class="act">Wykonaj akcję</button></div>
-    </div>
-    <div class="card"><h2>Twoje jednostki</h2><div class="list" id="fleet"></div></div>
-    <div class="card"><h2>Podgląd kamer Motorola</h2><canvas id="cam" width="320" height="180"></canvas></div>
-    <div class="card"><h2>Zakup nowych jednostek</h2>
-      <div class="row" id="camsel"><button data-ct="lite">Motorola LITE • 200</button><button data-ct="pro">Motorola PRO • 450</button></div>
-      <p class="hint" id="unl"></p><div class="list" id="shop"></div>
-      <p class="hint">Kamery Motorola: kliknij model, potem w dowolne miejsce na mapie (prawy przycisk lub Esc anuluje). LITE (200 pkt): zasięg 300, +20 s. PRO (450 pkt): zasięg 480, +35 s. Daje też podgląd na żywo.</p></div>
-    <p class="hint">Zgłoszenia przychodzą telefonem – odbierz i wybierz odpowiedź (opryskliwa obniża zaufanie, przy zerowym zostaniesz zwolniony). Potem na liście jednostek kliknij „Wyślij” przy wybranych służbach. Po dojeździe kliknij „Rozpocznij akcję”. Kolorowe kropki nad plakietką zgłoszenia pokazują, jakie służby są potrzebne – przy niektórych zgłoszeniach trzeba wysłać kilka (każda wykonuje własną mini grę). Zdarzenia z kamer (bójki, wandale, kradzieże, dym, wypadki…) widać naprawdę tylko w podglądzie kamery – bez kamer ich nie wykryjesz. Drony Motorola SkyEye: wybierz drona i kliknij „Steruj” – lecisz klawiszami WASD / strzałkami albo klikając na mapie, a obraz widzisz w panelu kamer (bateria się rozładowuje, ładowanie w bazie). Gra zapisuje się automatycznie (przycisk „Zapisz” zapisuje ręcznie).</p>
-  </aside>
-</main>
-<div id="phone" hidden role="dialog" aria-label="Połączenie alarmowe">
-  <div class="ph-head"><span id="ph-ico">📞</span><div><b id="ph-who"></b><div id="ph-sub" class="hint"></div></div></div>
-  <div id="ph-log" aria-live="polite"></div>
-  <div id="ph-btns"></div>
-</div>
-<div id="mg" hidden role="dialog" aria-label="Mini gra"><div class="card"><h2 id="mg-t"></h2><p id="mg-d" class="hint"></p><canvas id="mgc" width="640" height="400"></canvas><div class="row"><button id="mg-act" class="act">Stop!</button><button id="mg-skip">Pomiń (ocena D, bez punktów)</button></div></div></div>
-<div id="start"><div class="card"><h2>Last Signal City – Rescue</h2>
-  <p>Jesteś dyspozytorem numeru alarmowego. Odbieraj telefony, rozmawiaj z dzwoniącymi, a potem wysyłaj na miejsce odpowiednie służby.</p>
-  <button id="cont" hidden>Kontynuuj zapis</button><button id="go">Rozpocznij zmianę</button></div></div>
-
-<script src="data.js"></script>
-<script src="audio.js"></script>
-<script src="calls.js"></script>
-<script src="map.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NEXUS: Smart City Command</title>
+    <link rel="stylesheet" href="/src/ui/theme.css" />
+  </head>
+  <body>
+    <div id="game"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
 </html>

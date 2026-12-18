@@ -1,0 +1,9 @@
+{
+  "greenWaveTimeReduction": 0.4,
+  "minigameDurationSec": { "min": 15, "max": 60 },
+  "slowMotionScale": 0.3,
+  "dispatch": { "baseVehicleSpeed": 1, "unitReturnDelaySec": 5 },
+  "incidents": { "spawnIntervalSec": 30, "escalationAfterSec": 90 },
+  "scoring": { "resolvedBonus": 100, "timeoutPenalty": 50 },
+  "weather": { "rainSpeedFactor": 0.9 }
+}
