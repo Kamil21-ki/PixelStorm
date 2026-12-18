@@ -11,9 +11,13 @@ import {
   VEHICLE_RENDER,
 } from '../core/config.js';
 import { eventBus, gameClock } from '../core/index.js';
+import { createSeededRng } from '../core/seededRng.js';
 import { DispatchSystem } from '../systems/DispatchSystem.js';
 import { CameraSystem } from '../systems/CameraSystem.js';
+import { EscalationSystem } from '../systems/EscalationSystem.js';
+import { FireSystem } from '../systems/FireSystem.js';
 import { FleetSystem } from '../systems/FleetSystem.js';
+import { HazardSystem } from '../systems/HazardSystem.js';
 import { IncidentSystem } from '../systems/IncidentSystem.js';
 import { IncidentPanel } from '../ui/IncidentPanel.js';
 import { MapHud } from '../ui/MapHud.js';
@@ -21,6 +25,7 @@ import { Pathfinder } from '../world/Pathfinder.js';
 import { CameraMarker } from './city/CameraMarker.js';
 import { CameraPreviews } from './city/CameraPreviews.js';
 import { CityMapRenderer } from './city/CityMapRenderer.js';
+import { FireRenderer } from './city/FireRenderer.js';
 import { IncidentMarker } from './city/IncidentMarker.js';
 import { MapCameraController } from './city/MapCameraController.js';
 import { VehicleSprite } from './city/VehicleSprite.js';
@@ -44,6 +49,7 @@ export class CityScene extends Phaser.Scene {
     this.createFleet();
     this.createIncidents();
     this.createCameras();
+    this.createHazards();
 
     this.hoverDistrictId = undefined;
     this.hoverTile = null;
@@ -60,6 +66,9 @@ export class CityScene extends Phaser.Scene {
       this.incidentPanel.destroy();
       this.cameraPreviews.destroy();
       this.cameraSystem.destroy();
+      this.fireRenderer.destroy();
+      this.fire.destroy();
+      this.hazards.destroy();
       this.dispatch.destroy();
       this.fleet.destroy();
       for (const [name, fn] of this.busHandlers) eventBus.off(name, fn);
@@ -119,6 +128,35 @@ export class CityScene extends Phaser.Scene {
       ['incident:focus', (e) => this.focusIncident(e)],
     ];
     for (const [name, fn] of this.busHandlers) eventBus.on(name, fn);
+  }
+
+  // Pożary, eskalacja i blokady dróg po kolizjach.
+  createHazards() {
+    const { balance } = this.registry.get('data');
+    this.fire = new FireSystem({
+      map: this.map,
+      bus: eventBus,
+      clock: gameClock,
+      incidents: this.incidents,
+      balance: balance.fire,
+      rng: createSeededRng(balance.fire.seed),
+    });
+    this.escalation = new EscalationSystem({ incidents: this.incidents, bus: eventBus });
+    this.hazards = new HazardSystem({
+      incidents: this.incidents,
+      pathfinder: this.pathfinder,
+      map: this.map,
+      bus: eventBus,
+      balance: balance.collision,
+    });
+    this.fireRenderer = new FireRenderer({
+      scene: this,
+      layer: this.incidentLayer,
+      fire: this.fire,
+      tileSize: this.map.tileSize,
+      maxEmitters: balance.fire.maxEmitters,
+      bus: eventBus,
+    });
   }
 
   // Sieć kamer AI: stożki pod zgłoszeniami, ikony nad nimi, podglądy na żywo.
@@ -191,6 +229,9 @@ export class CityScene extends Phaser.Scene {
     this.cameraCtl.update(delta);
     this.fleet.update(delta);
     this.incidents.update(delta);
+    this.escalation.update();
+    this.fire.update(delta);
+    this.fireRenderer.sync();
     for (const s of this.vehicleSprites) s.sync(time, delta);
     for (const m of this.incidentMarkers.values()) m.sync(time);
     for (const m of this.cameraMarkers.values()) m.sync();
@@ -198,6 +239,7 @@ export class CityScene extends Phaser.Scene {
     this.panelRefreshMs += delta;
     if (this.panelRefreshMs >= INCIDENT_UI.refreshMs) {
       this.panelRefreshMs = 0;
+      this.cameraSystem.revealThroughPreviews(this.cameraPreviews.open.keys());
       this.incidentPanel.tick();
     }
     if (this.debugOn) {

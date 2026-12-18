@@ -25,6 +25,8 @@ const REFRESH_EVENTS = [
   'unit:dispatched',
   'unit:arrived',
   'unit:returned',
+  'incident:escalated',
+  'incident:attribute-revealed',
 ];
 
 function el(tag, className, text) {
@@ -205,7 +207,11 @@ export class IncidentPanel {
       ['Dzielnica', this.districtName(inc.districtId)],
       ['Lokalizacja', location],
       ['Stan', STATE_LABELS[inc.state]],
-      ['Wymagane', inc.requiredServices.map((s) => SERVICE_LABELS[s]).join(', ')],
+      [
+        inc.servicesAreEstimate ? 'Wymagane (szac.)' : 'Wymagane',
+        inc.knownServices.map((s) => SERVICE_LABELS[s]).join(', '),
+      ],
+      ...inc.hiddenAttributes.filter((a) => a.revealed).map((a) => ['Ustalono', a.name]),
       ['Zadysponowane', assigned.length ? assigned.join(', ') : '-'],
     ]) {
       facts.append(el('dt', null, k), el('dd', null, v));
