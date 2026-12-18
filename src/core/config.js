@@ -56,6 +56,9 @@ export const MAP_COLORS = {
   debugPathAlpha: 0.8,
   blockedTile: 0xff3b3b,
   blockedTileAlpha: 0.45,
+  trafficLight: { green: 0x3ddc97, yellow: 0xffc857, red: 0xff3b3b },
+  greenWave: 0x3ddc97,
+  routeLine: 0xff3b3b,
 };
 
 // Placeholder pojazdu (rozmiary w kaflach) i zachowanie wizualne.
@@ -166,8 +169,55 @@ export const DATA_SCHEMAS = {
     'fire.suppressPerSecPerUnit',
     'fire.maxEmitters',
     'collision.blockRadiusTiles',
+    'traffic.seed',
+    'traffic.lightCycle.greenSec',
+    'traffic.lightCycle.yellowSec',
+    'traffic.lightCycle.offsetStepSec',
+    'traffic.defaultPeriod',
+    'traffic.periodMultiplier',
+    'traffic.districtCongestion',
+    'traffic.defaultCongestion',
+    'traffic.segmentVariation',
+    'traffic.maxCongestion',
+    'greenWave.durationSec',
+    'greenWave.cooldownSec',
+    'greenWave.maxActive',
+    'greenWave.congestionRelief',
+    'greenWave.releaseAfterPassSec',
+    'greenWave.calibration.routes',
+    'greenWave.calibration.seed',
+    'greenWave.calibration.toleranceReduction',
   ],
   cameras: ['defaults.directionDeg', 'defaults.fovDeg', 'defaults.rangeTiles'],
   vehicles: VEHICLE_TYPES.flatMap((t) => VEHICLE_FIELDS.map((f) => `${t}.${f}`)),
   incidents: ['types.fire.name', 'types.collision.name', 'types.hazard.name', 'templates'],
+};
+
+// Sygnalizacja i Zielona Fala (rozmiary w kaflach, czasy w ms).
+export const TRAFFIC_RENDER = {
+  armLengthTiles: 0.32, // ramię znacznika świateł (poziome = oś A, pionowe = oś B)
+  armWidthTiles: 0.12,
+  waveIconRadiusTiles: 0.28,
+  candidateRingTiles: 0.5,
+  candidatePulseMs: 800,
+  hitRadiusTiles: 0.7,
+  routeLineWidth: 3,
+  routeAlpha: 0.85,
+  dashTiles: 0.35,
+  gapTiles: 0.25,
+  etaLabelOffsetPx: -22,
+  etaLabelFont: '12px',
+  toastMs: 1600,
+  toastRisePx: 22,
+  depth: 4,
+  overlayDepth: 8,
+};
+
+// Komunikaty odrzuconej aktywacji Zielonej Fali (klucze z GREEN_WAVE_ERRORS).
+export const GREEN_WAVE_MESSAGES = {
+  unknownIntersection: 'Nieznane skrzyżowanie',
+  notOnRoute: 'Skrzyżowanie poza trasą wozu',
+  alreadyActive: 'Fala już aktywna',
+  cooldown: 'Skrzyżowanie odpoczywa',
+  limit: 'Limit aktywnych fal',
 };

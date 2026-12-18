@@ -47,7 +47,10 @@ export class DispatchSystem {
           typeId: v.typeId,
           name: v.spec.name,
           service: v.service,
-          etaSec: route ? estimateTravelSec(route.cost, v.topSpeed, v.acceleration) : null,
+          etaSec: route
+            ? (this.fleet.estimateEta(v, route.path) ??
+              estimateTravelSec(route.cost, v.topSpeed, v.acceleration))
+            : null,
           matches: incident.knownServices.includes(v.service),
         };
       }),

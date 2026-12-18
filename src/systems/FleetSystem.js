@@ -5,15 +5,17 @@ const S = VEHICLE_STATES;
 
 // Flota: pojazdy w bazach, dysponowanie, ruch, przeliczanie tras po blokadach.
 // bus: { emit, on, off }; clock: GameClock; vehicleSpecs: data/vehicles.json;
-// dispatchBalance: balance.dispatch.
+// dispatchBalance: balance.dispatch; traffic: TrafficModel (opcjonalnie) - korki i światła,
+// FleetSystem przesuwa jego czas razem z ruchem pojazdów.
 export class FleetSystem {
-  constructor({ map, pathfinder, vehicleSpecs, dispatchBalance, bus, clock }) {
+  constructor({ map, pathfinder, vehicleSpecs, dispatchBalance, bus, clock, traffic = null }) {
     this.map = map;
     this.pathfinder = pathfinder;
     this.specs = vehicleSpecs;
     this.balance = dispatchBalance;
     this.bus = bus;
     this.clock = clock;
+    this.traffic = traffic;
     this.vehicles = [];
     this.routeTokens = new Map(); // unitId -> numer ostatniego zapytania o trasę
 
@@ -94,6 +96,7 @@ export class FleetSystem {
       return false;
     }
     v.setRoute(S.EN_ROUTE, route, target);
+    this.refreshEta(v);
     this.bus.emit('unit:dispatched', {
       unitId,
       incidentId,
@@ -109,8 +112,10 @@ export class FleetSystem {
     v.destination = { ...v.homeTile };
     const route = await this.pathfinder.findPath(v.routeOrigin(), v.homeTile);
     if (this.isStale(v.id, token)) return;
-    if (route) v.setRoute(S.RETURNING, route, v.homeTile);
-    else v.waitForRoute();
+    if (route) {
+      v.setRoute(S.RETURNING, route, v.homeTile);
+      this.refreshEta(v);
+    } else v.waitForRoute();
   }
 
   // Pojazdy, których pozostała trasa przechodzi przez zablokowany kafel.
@@ -143,18 +148,45 @@ export class FleetSystem {
     const speed = v.speed;
     v.setRoute(v.state, route, v.destination);
     v.speed = speed;
+    this.refreshEta(v);
     this.bus.emit('unit:rerouted', { unitId: v.id, etaSec: v.etaSec });
   }
 
   // rawDeltaMs: surowa delta klatki; skalę czasu nakłada GameClock.
   update(rawDeltaMs) {
     const dtSec = this.clock.delta(rawDeltaMs) / MS_PER_SEC;
-    const speedFactorAt = (x, y) => this.map.grid.getSpeedFactor(x, y);
+    const gridFactor = (x, y) => this.map.grid.getSpeedFactor(x, y);
+    const traffic = this.traffic;
+    const speedFactorAt = traffic
+      ? (x, y) => gridFactor(x, y) * traffic.speedMultiplier(x, y)
+      : gridFactor;
+    const canEnter = traffic ? (from, to) => traffic.canEnter(from, to) : null;
+    traffic?.update(dtSec);
     for (const v of this.vehicles) {
-      const result = v.update(dtSec, speedFactorAt);
+      const result = v.update(dtSec, speedFactorAt, canEnter);
+      if (traffic && v.isMoving && v.nextTile) this.refreshEta(v);
       if (result === 'arrived') this.onArrived(v);
       else if (result === 'sceneDone') this.returnToBase(v);
     }
+  }
+
+  // ETA z uwzględnieniem korków i świateł (bez ruchu: koszt trasy ze stałą prędkością).
+  estimateEta(v, tiles = v.remainingPath()) {
+    if (!this.traffic) return null;
+    return this.traffic.estimateSec({
+      position: v.position,
+      lastTile: v.lastTile,
+      tiles,
+      topSpeed: v.topSpeed,
+      acceleration: v.acceleration,
+      startSpeed: v.speed,
+      speedFactorAt: (x, y) => this.map.grid.getSpeedFactor(x, y),
+    });
+  }
+
+  refreshEta(v) {
+    const eta = this.estimateEta(v);
+    if (eta !== null && !v.waitingForRoute) v.etaSec = eta;
   }
 
   onArrived(v) {
