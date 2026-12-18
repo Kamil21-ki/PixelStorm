@@ -78,6 +78,12 @@ export class IncidentMarker {
   }
 
   sync(timeMs) {
+    if (this.severity !== this.incident.severity) {
+      this.severity = this.incident.severity; // eskalacja zmienia kolor
+      this.color = toColor(severityColor(this.severity));
+      this.drawIcon();
+      this.drawArea();
+    }
     if (this.accuracy !== this.incident.accuracy) this.drawArea();
     const { x, y } = this.worldPosition;
     this.iconBox.setPosition(x, y);

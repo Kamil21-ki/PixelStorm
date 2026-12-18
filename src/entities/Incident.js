@@ -9,6 +9,7 @@ export const INCIDENT_STATES = Object.freeze({
 });
 
 export const INCIDENT_TYPES = Object.freeze(['fire', 'collision', 'hazard']);
+export const SEVERITY_LIMITS = Object.freeze({ min: 1, max: 5 });
 export const LOCATION_ACCURACY = Object.freeze({ EXACT: 'exact', APPROXIMATE: 'approximate' });
 export const PLACEMENTS = Object.freeze(['building', 'road']);
 const SERVICES = ['fire', 'ambulance', 'police'];
@@ -65,7 +66,18 @@ export function validateTemplates(data) {
       if (!a.id || !a.name || !(a.chance >= 0 && a.chance <= 1)) {
         fail(id, 'hiddenAttributes', 'każdy atrybut: { id, name, chance 0-1 }');
       }
+      if (a.addsService !== undefined && !SERVICES.includes(a.addsService)) {
+        fail(id, 'hiddenAttributes.addsService', `dozwolone: ${SERVICES}`);
+      }
     }
+    const th = t.escalation?.thresholdsSec;
+    if (!Array.isArray(th) || th.some((v, i) => !(v > 0) || (i > 0 && v <= th[i - 1]))) {
+      fail(id, 'escalation.thresholdsSec', 'oczekiwano rosnącej listy liczb > 0');
+    }
+    if (t.blocksRoad !== undefined && typeof t.blocksRoad !== 'boolean') {
+      fail(id, 'blocksRoad', 'oczekiwano true / false');
+    }
+    if (t.blocksRoad && t.placement !== 'road') fail(id, 'blocksRoad', 'wymaga placement "road"');
   }
   return data;
 }
@@ -101,7 +113,12 @@ export class Incident {
       reportedPosition: approximate ? scatter(position, loc.radiusTiles, rng, bounds) : position,
       hiddenAttributes: (template.hiddenAttributes ?? [])
         .filter((a) => rng() < a.chance)
-        .map(({ id: attrId, name }) => ({ id: attrId, name, revealed: false })),
+        .map(({ id: attrId, name, addsService }) => ({
+          id: attrId,
+          name,
+          addsService: addsService ?? null,
+          revealed: false,
+        })),
       timeLimitSec: template.timeLimitSec,
       createdAtSec: nowSec,
     });
@@ -115,11 +132,13 @@ export class Incident {
     this.position = { ...props.position }; // rzeczywisty kafel zdarzenia
     this.districtId = props.districtId ?? null;
     this.severity = props.severity;
-    this.requiredServices = [...props.requiredServices];
+    // Służby znane dyspozytorowi (szacunek); pełna lista wynika z ukrytych atrybutów.
+    this.estimatedServices = [...props.requiredServices];
+    this.hiddenAttributes = props.hiddenAttributes ?? [];
+    this.requiredServices = this.computeRequired(props.requiredServices);
     this.accuracy = props.accuracy;
     this.radiusTiles = props.radiusTiles ?? 0;
     this.reportedPosition = { ...(props.reportedPosition ?? props.position) };
-    this.hiddenAttributes = props.hiddenAttributes ?? [];
     this.timeLimitSec = props.timeLimitSec;
     this.createdAtSec = props.createdAtSec ?? 0;
     this.state = S.REPORTED;
@@ -128,6 +147,36 @@ export class Incident {
     this.onSceneSec = 0;
     this.closedAtSec = null;
     this.outcome = null;
+    this.escalationLevel = 0; // ile progów czasowych już przekroczono
+    this.peopleAtRisk = 0; // liczniki do oceny (P15)
+    this.infrastructureLoss = 0;
+  }
+
+  // Wymagane służby = bazowe + dodane przez ukryte atrybuty (obecne, nie tylko odkryte).
+  computeRequired(base) {
+    const all = new Set(base);
+    for (const a of this.hiddenAttributes) if (a.addsService) all.add(a.addsService);
+    return [...all];
+  }
+
+  // UI pokazuje tylko szacunek, dopóki są nieodkryte atrybuty.
+  get servicesAreEstimate() {
+    return this.hiddenAttributes.some((a) => !a.revealed);
+  }
+
+  // Służby widoczne dla gracza: szacunek + dodane przez odkryte atrybuty.
+  get knownServices() {
+    const known = new Set(this.estimatedServices);
+    for (const a of this.hiddenAttributes)
+      if (a.revealed && a.addsService) known.add(a.addsService);
+    return [...known];
+  }
+
+  // Powaga +1 do limitu. -> true, gdy się zmieniła.
+  escalate() {
+    if (this.severity >= SEVERITY_LIMITS.max) return false;
+    this.severity += 1;
+    return true;
   }
 
   get isClosed() {

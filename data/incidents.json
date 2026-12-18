@@ -1,8 +1,14 @@
 {
   "types": {
-    "fire": { "name": "Pożar" },
-    "collision": { "name": "Kolizja" },
-    "hazard": { "name": "Zagrożenie" }
+    "fire": {
+      "name": "Pożar"
+    },
+    "collision": {
+      "name": "Kolizja"
+    },
+    "hazard": {
+      "name": "Zagrożenie"
+    }
   },
   "templates": {
     "apartmentFire": {
@@ -11,14 +17,32 @@
       "placement": "building",
       "districts": ["residential"],
       "weight": 3,
-      "severity": { "min": 2, "max": 4 },
+      "severity": {
+        "min": 2,
+        "max": 4
+      },
       "requiredServices": ["fire", "ambulance"],
-      "location": { "accuracy": "approximate", "radiusTiles": 3 },
+      "location": {
+        "accuracy": "approximate",
+        "radiusTiles": 3
+      },
       "timeLimitSec": 240,
       "hiddenAttributes": [
-        { "id": "trappedResident", "name": "Osoba uwięziona w mieszkaniu", "chance": 0.4 },
-        { "id": "gasCylinder", "name": "Butla gazowa w lokalu", "chance": 0.2 }
-      ]
+        {
+          "id": "trappedResident",
+          "name": "Osoba uwięziona w mieszkaniu",
+          "chance": 0.4
+        },
+        {
+          "id": "gasCylinder",
+          "name": "Butla gazowa w lokalu",
+          "chance": 0.2,
+          "addsService": "police"
+        }
+      ],
+      "escalation": {
+        "thresholdsSec": [45, 90, 150]
+      }
     },
     "officeFire": {
       "type": "fire",
@@ -26,13 +50,26 @@
       "placement": "building",
       "districts": ["office-center"],
       "weight": 2,
-      "severity": { "min": 3, "max": 5 },
+      "severity": {
+        "min": 3,
+        "max": 5
+      },
       "requiredServices": ["fire"],
-      "location": { "accuracy": "exact" },
+      "location": {
+        "accuracy": "exact"
+      },
       "timeLimitSec": 200,
       "hiddenAttributes": [
-        { "id": "blockedExit", "name": "Zablokowane wyjście ewakuacyjne", "chance": 0.3 }
-      ]
+        {
+          "id": "blockedExit",
+          "name": "Zablokowane wyjście ewakuacyjne",
+          "chance": 0.3,
+          "addsService": "ambulance"
+        }
+      ],
+      "escalation": {
+        "thresholdsSec": [40, 80, 130]
+      }
     },
     "trafficCollision": {
       "type": "collision",
@@ -40,14 +77,34 @@
       "placement": "road",
       "districts": null,
       "weight": 4,
-      "severity": { "min": 1, "max": 3 },
+      "severity": {
+        "min": 1,
+        "max": 3
+      },
       "requiredServices": ["police", "ambulance"],
-      "location": { "accuracy": "approximate", "radiusTiles": 2 },
+      "location": {
+        "accuracy": "approximate",
+        "radiusTiles": 2
+      },
       "timeLimitSec": 180,
       "hiddenAttributes": [
-        { "id": "trappedDriver", "name": "Uwięziony kierowca", "chance": 0.3 },
-        { "id": "fuelLeak", "name": "Wyciek paliwa", "chance": 0.25 }
-      ]
+        {
+          "id": "trappedDriver",
+          "name": "Uwięziony kierowca",
+          "chance": 0.3,
+          "addsService": "ambulance"
+        },
+        {
+          "id": "fuelLeak",
+          "name": "Wyciek paliwa",
+          "chance": 0.25,
+          "addsService": "fire"
+        }
+      ],
+      "escalation": {
+        "thresholdsSec": [60, 120]
+      },
+      "blocksRoad": true
     },
     "chemicalSpill": {
       "type": "hazard",
@@ -55,11 +112,27 @@
       "placement": "road",
       "districts": null,
       "weight": 1,
-      "severity": { "min": 3, "max": 5 },
+      "severity": {
+        "min": 3,
+        "max": 5
+      },
       "requiredServices": ["fire", "police"],
-      "location": { "accuracy": "approximate", "radiusTiles": 4 },
+      "location": {
+        "accuracy": "approximate",
+        "radiusTiles": 4
+      },
       "timeLimitSec": 210,
-      "hiddenAttributes": [{ "id": "toxicCloud", "name": "Toksyczne opary", "chance": 0.5 }]
+      "hiddenAttributes": [
+        {
+          "id": "toxicCloud",
+          "name": "Toksyczne opary",
+          "chance": 0.5,
+          "addsService": "ambulance"
+        }
+      ],
+      "escalation": {
+        "thresholdsSec": [45, 90, 140]
+      }
     },
     "gasLeak": {
       "type": "hazard",
@@ -67,13 +140,26 @@
       "placement": "building",
       "districts": ["residential"],
       "weight": 1,
-      "severity": { "min": 2, "max": 4 },
+      "severity": {
+        "min": 2,
+        "max": 4
+      },
       "requiredServices": ["fire"],
-      "location": { "accuracy": "exact" },
+      "location": {
+        "accuracy": "exact"
+      },
       "timeLimitSec": 200,
       "hiddenAttributes": [
-        { "id": "unconsciousPerson", "name": "Nieprzytomna osoba", "chance": 0.3 }
-      ]
+        {
+          "id": "unconsciousPerson",
+          "name": "Nieprzytomna osoba",
+          "chance": 0.3,
+          "addsService": "ambulance"
+        }
+      ],
+      "escalation": {
+        "thresholdsSec": [50, 100, 150]
+      }
     }
   }
 }

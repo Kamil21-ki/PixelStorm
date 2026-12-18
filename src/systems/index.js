@@ -1,2 +1,5 @@
 export { CameraSystem } from './CameraSystem.js';
-// Dysponowanie, pożary, kamery, ocena, radio, pogoda (czysta logika, bez Phasera).
+export { EscalationSystem } from './EscalationSystem.js';
+export { FireSystem } from './FireSystem.js';
+export { HazardSystem } from './HazardSystem.js';
+// Dysponowanie, kamery, ocena, radio, pogoda (czysta logika, bez Phasera).

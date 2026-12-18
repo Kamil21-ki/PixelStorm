@@ -1,17 +1,48 @@
 {
   "greenWaveTimeReduction": 0.4,
-  "minigameDurationSec": { "min": 15, "max": 60 },
+  "minigameDurationSec": {
+    "min": 15,
+    "max": 60
+  },
   "slowMotionScale": 0.3,
-  "dispatch": { "baseVehicleSpeed": 1, "unitReturnDelaySec": 5 },
+  "dispatch": {
+    "baseVehicleSpeed": 1,
+    "unitReturnDelaySec": 5
+  },
   "incidents": {
     "randomSpawn": true,
     "spawnIntervalSec": 30,
     "spawnIntervalJitterSec": 10,
     "maxActive": 5,
-    "onSceneResolveSec": 6,
-    "escalationAfterSec": 90
+    "onSceneResolveSec": 6
   },
-  "scoring": { "resolvedBonus": 100, "timeoutPenalty": 50 },
-  "cameras": { "maxPreviews": 3 },
-  "weather": { "rainSpeedFactor": 0.9 }
+  "scoring": {
+    "resolvedBonus": 100,
+    "timeoutPenalty": 50
+  },
+  "cameras": {
+    "maxPreviews": 3
+  },
+  "weather": {
+    "rainSpeedFactor": 0.9
+  },
+  "fire": {
+    "seed": 20260101,
+    "tickSec": 2,
+    "baseSpreadChance": 0.35,
+    "intensityFactor": [0, 0.4, 0.8, 1.3],
+    "roadJumpFactor": 0.4,
+    "growChance": 0.25,
+    "maxIntensity": 3,
+    "reignitionFactor": 0.2,
+    "initialIntensityBySeverity": [1, 1, 2, 2, 3],
+    "escalationIntensityBoost": 1,
+    "suppressPerSecPerUnit": 0.25,
+    "peopleAtRiskPerIntensitySec": 0.05,
+    "infrastructureLossPerIntensitySec": 2,
+    "maxEmitters": 24
+  },
+  "collision": {
+    "blockRadiusTiles": 0
+  }
 }

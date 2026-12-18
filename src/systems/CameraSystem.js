@@ -62,6 +62,23 @@ export class CameraSystem {
     return false;
   }
 
+  // Podgląd na żywo (otwarty) ujawnia ukryte atrybuty zdarzeń w polu widzenia kamery.
+  // openIds: id kamer z otwartym podglądem. -> liczba nowo ujawnionych atrybutów.
+  revealThroughPreviews(openIds) {
+    let revealed = 0;
+    for (const id of openIds) {
+      const cam = this.get(id);
+      if (!cam) continue;
+      for (const inc of this.incidents.active()) {
+        if (!cam.sees(inc.position, this.isBlocked)) continue;
+        for (const attr of inc.hiddenAttributes) {
+          if (this.incidents.revealAttribute(inc.id, attr.id, cam.id)) revealed++;
+        }
+      }
+    }
+    return revealed;
+  }
+
   // Po zmianie parametrów kamer (ulepszenie) - ponowne sprawdzenie otwartych zgłoszeń.
   recheck() {
     return this.incidents.active().filter((inc) => this.scan(inc)).length;
