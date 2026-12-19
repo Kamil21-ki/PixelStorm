@@ -5,6 +5,13 @@
     "max": 60
   },
   "timeSpeeds": [1, 2, 3],
+  "shifts": {
+    "overtimeGraceSec": 120,
+    "defaultSenders": {
+      "radio": "Centrala",
+      "witness": "Świadek"
+    }
+  },
   "slowMotionScale": 0.3,
   "minigames": {
     "slowMotionTweenMs": 600,
@@ -911,7 +918,41 @@
   },
   "scoring": {
     "resolvedBonus": 100,
-    "timeoutPenalty": 50
+    "timeoutPenalty": 50,
+    "maxScore": 1000,
+    "pointsPerPersonSaved": 25,
+    "weights": {
+      "reaction": 0.3,
+      "rescue": 0.3,
+      "dispatch": 0.25,
+      "infrastructure": 0.15
+    },
+    "reaction": {
+      "fastSec": 45,
+      "slowSec": 150
+    },
+    "dispatch": {
+      "wrongUnitPenalty": 0.25
+    },
+    "infrastructure": {
+      "lossCap": 1500
+    },
+    "verdicts": {
+      "excellentReactionSec": 60,
+      "goodReactionSec": 120,
+      "minDispatchScore": 0.5
+    },
+    "budget": {
+      "startingBudget": 2000,
+      "perStar": [
+        0,
+        1500,
+        2500,
+        3500
+      ],
+      "perScorePoint": 1.5,
+      "replayFraction": 0.25
+    }
   },
   "cameras": {
     "maxPreviews": 3

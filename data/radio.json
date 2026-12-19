@@ -1,6 +1,7 @@
 {
   "fallbacks": {
     "unit": "Jednostka",
+    "from": "Centrala",
     "location": "rejon zdarzenia",
     "incidentType": "zdarzenie",
     "incident": "zgłoszenie",
@@ -110,6 +111,20 @@
         "{incident}: nie udało się opanować sytuacji.",
         "Zgłoszenie zamknięte z niepowodzeniem - {incidentType}, {location}."
       ]
+    },
+    "shiftRadio": {
+      "event": "shift:radio",
+      "from": "{from}",
+      "priority": "normal",
+      "beep": true,
+      "variants": ["{text}"]
+    },
+    "witnessCall": {
+      "event": "shift:witness",
+      "from": "{from}",
+      "priority": "high",
+      "beep": true,
+      "variants": ["{text}"]
     },
     "returned": {
       "event": "unit:returned",

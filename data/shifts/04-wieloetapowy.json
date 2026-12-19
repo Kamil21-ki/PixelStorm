@@ -1,0 +1,72 @@
+{
+  "id": "04-wieloetapowy",
+  "order": 4,
+  "name": "Dyżur wieloetapowy",
+  "districts": ["residential", "office-center"],
+  "durationSec": 720,
+  "seed": 404,
+  "briefing": {
+    "title": "Noc kryzysowa",
+    "paragraphs": [
+      "Gęsta mgła nad miastem. Zanim zdążysz wypić kawę, dojdzie do kolizji, która zablokuje drogę, a chwilę później do pożaru w dzielnicy mieszkalnej. Wozy będą musiały jechać objazdem.",
+      "Kolejny etap przyniesie serię mniejszych zdarzeń w obu dzielnicach. Ustalaj priorytety, bo nie wszystko da się obsłużyć jednocześnie."
+    ],
+    "objectives": [
+      "Poradź sobie z kolizją i pożarem jednocześnie.",
+      "Przekieruj wozy, gdy droga jest zablokowana.",
+      "Przetrwaj drugi etap dyżuru bez strat."
+    ]
+  },
+  "start": {
+    "units": { "fireTruck": 2, "ambulance": 2, "policeCar": 2 },
+    "cameras": [6, 7, 8],
+    "budget": 9000
+  },
+  "weather": [
+    { "atSec": 0, "rain": false, "fog": true },
+    { "atSec": 300, "rain": true, "fog": true }
+  ],
+  "events": [
+    {
+      "atSec": 10,
+      "message": {
+        "kind": "radio",
+        "text": "Centrala: widoczność poniżej stu metrów. Jedźcie ostrożnie."
+      }
+    },
+    {
+      "atSec": 20,
+      "templateId": "trafficCollision",
+      "witnessCall": "Tu kierowca ciężarówki, zablokowałem całą jezdnię po zderzeniu, nikt tędy nie przejedzie!"
+    },
+    {
+      "atSec": 30,
+      "templateId": "apartmentFire",
+      "districtId": "residential",
+      "witnessCall": "Pali się mieszkanie na drugim piętrze, w środku może ktoś być!"
+    },
+    {
+      "atSec": 280,
+      "message": {
+        "kind": "radio",
+        "text": "Centrala: pierwszy etap za nami. Zgłoszenia wciąż napływają, drugi etap dyżuru właśnie się zaczyna."
+      }
+    },
+    {
+      "fromSec": 300,
+      "toSec": 560,
+      "count": 3,
+      "pool": [
+        { "templateId": "officeFire", "weight": 2, "districtId": "office-center" },
+        { "templateId": "trafficCollision", "weight": 3 },
+        { "templateId": "gasLeak", "weight": 1, "districtId": "residential" },
+        { "templateId": "chemicalSpill", "weight": 1 }
+      ]
+    }
+  ],
+  "stars": {
+    "1": { "maxAvgReactionSec": 110, "minSaved": 3, "maxLost": 2 },
+    "2": { "maxAvgReactionSec": 80, "minSaved": 4, "maxLost": 1 },
+    "3": { "maxAvgReactionSec": 55, "minSaved": 5, "maxLost": 0 }
+  }
+}

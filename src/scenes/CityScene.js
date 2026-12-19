@@ -28,7 +28,11 @@ import { HazardSystem } from '../systems/HazardSystem.js';
 import { IncidentSystem } from '../systems/IncidentSystem.js';
 import { MinigameManager } from '../systems/MinigameManager.js';
 import { RadioSystem } from '../systems/RadioSystem.js';
+import { ScoringSystem } from '../systems/ScoringSystem.js';
+import { ShiftRunner } from '../systems/ShiftRunner.js';
 import { SlowMotion } from '../systems/SlowMotion.js';
+import { buildTimeline } from '../systems/shiftTimeline.js';
+import { applyVehicleEffects } from '../systems/Upgrades.js';
 import { MINIGAME_TYPES } from '../minigames/index.js';
 import { DispatchHud } from '../ui/DispatchHud.js';
 import { MapHud } from '../ui/MapHud.js';
@@ -52,7 +56,16 @@ export class CityScene extends Phaser.Scene {
     super(SCENE_KEYS.CITY);
   }
 
+  init({ shiftId } = {}) {
+    const shifts = this.registry.get('shifts');
+    this.shift = shifts.find((s) => s.id === shiftId) ?? shifts[0];
+    // Ulepszenia kupione w centrum działają na cały dyżur.
+    this.campaign = this.registry.get('campaign');
+    this.upgrades = this.campaign.effects();
+  }
+
   create() {
+    gameClock.setTimeScale(1);
     this.map = this.registry.get('cityMap');
     const ts = this.map.tileSize;
     this.cameras.main.setBackgroundColor(MAP_COLORS.background);
@@ -81,6 +94,7 @@ export class CityScene extends Phaser.Scene {
     this.createBridge();
     const { radio, balance } = this.registry.get('data');
     this.radio = new RadioSystem({ bus: eventBus, data: radio, cfg: balance.audio.radio });
+    this.createShift();
 
     this.hoverDistrictId = undefined;
     this.hoverTile = null;
@@ -98,6 +112,9 @@ export class CityScene extends Phaser.Scene {
       .addKey(DEBUG_MINIGAME_KEY, true)
       .on('down', () => this.minigamePanel.toggle());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      gameClock.setTimeScale(1);
+      this.shiftRunner.destroy();
+      this.scoring.destroy();
       this.radio.destroy();
       this.hud.destroy();
       this.minigamePanel.destroy();
@@ -123,6 +140,35 @@ export class CityScene extends Phaser.Scene {
       width: this.map.width,
       height: this.map.height,
       districts: this.map.districts.map(({ id, name }) => ({ id, name })),
+    });
+  }
+
+  // Przebieg dyżuru: komunikaty, pogoda, statystyki; koniec -> ekran podsumowania.
+  createShift() {
+    const { balance } = this.registry.get('data');
+    this.scoring = new ScoringSystem({
+      incidents: this.incidents,
+      bus: eventBus,
+      cfg: balance.scoring,
+    });
+    this.shiftRunner = new ShiftRunner({
+      shift: this.shift,
+      timeline: this.timeline,
+      incidents: this.incidents,
+      bus: eventBus,
+      cfg: balance.shifts,
+      scoring: this.scoring,
+    });
+    this.onShiftEnded = (result) => this.scene.start(SCENE_KEYS.DEBRIEF, { result });
+    eventBus.on('shift:ended', this.onShiftEnded);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+      eventBus.off('shift:ended', this.onShiftEnded),
+    );
+    this.shiftRunner.start();
+    eventBus.emit('budget:changed', {
+      total: this.campaign.budget,
+      delta: 0,
+      reason: 'shiftStart',
     });
   }
 
@@ -195,7 +241,7 @@ export class CityScene extends Phaser.Scene {
     this.fleet = new FleetSystem({
       map: this.map,
       pathfinder: this.pathfinder,
-      vehicleSpecs: data.vehicles,
+      vehicleSpecs: applyVehicleEffects(data.vehicles, this.upgrades),
       dispatchBalance: data.balance.dispatch,
       bus: eventBus,
       clock: gameClock,
@@ -208,19 +254,27 @@ export class CityScene extends Phaser.Scene {
       clock: gameClock,
     });
     this.vehicleSprites = this.fleet
-      .spawnFromDepots()
+      .spawnFromDepots(this.shift.start.units)
       .map((v) => new VehicleSprite(this, v, this.map.tileSize));
     this.selectedUnitId = null;
   }
 
   createIncidents() {
     const data = this.registry.get('data');
+    // Dyżur: zgłoszenia tylko z harmonogramu (bez losowego dopływu), ziarno z pliku dyżuru.
+    this.timeline = buildTimeline(
+      this.shift,
+      createSeededRng(this.shift.seed),
+      data.balance.shifts.defaultSenders,
+    );
     this.incidents = new IncidentSystem({
       incidentData: data.incidents,
-      balance: data.balance.incidents,
+      balance: { ...data.balance.incidents, randomSpawn: false },
       map: this.map,
       bus: eventBus,
       clock: gameClock,
+      rng: createSeededRng(this.shift.seed + 1),
+      schedule: this.timeline.incidents,
     });
     this.dispatch = new DispatchSystem({
       fleet: this.fleet,
@@ -315,6 +369,8 @@ export class CityScene extends Phaser.Scene {
       map: this.map,
       incidents: this.incidents,
       bus: eventBus,
+      enabledSlots: [...new Set([...this.shift.start.cameras, ...this.campaign.cameraSlots])],
+      bonus: { fovDeg: this.upgrades.cameraFovDeg, rangeTiles: this.upgrades.cameraRangeTiles },
     });
     const coneLayer = this.add.container(0, 0);
     const iconLayer = this.add.container(0, 0);
@@ -380,6 +436,7 @@ export class CityScene extends Phaser.Scene {
     this.fleet.update(delta);
     this.greenWave.update(delta);
     this.incidents.update(delta);
+    if (!this.minigames.isActive) this.shiftRunner.update();
     this.escalation.update();
     this.fire.update(delta);
     this.fireRenderer.sync();

@@ -1,6 +1,9 @@
 import Phaser from 'phaser';
-import { ASSET_KEYS, SCENE_KEYS } from '../core/config.js';
-import { dataLoader } from '../core/index.js';
+import { ASSET_KEYS, SCENE_KEYS, SHIFT_PROGRESS_KEY } from '../core/config.js';
+import { dataLoader, eventBus } from '../core/index.js';
+import { loadShifts } from '../core/shiftSources.js';
+import { Campaign, newCampaignState } from '../systems/Campaign.js';
+import { SaveStore, detectAdapter } from '../core/SaveStore.js';
 import { getMapSource } from '../core/assetSources.js';
 import { assets } from '../core/Assets.js';
 import { startAudio } from '../audio.js';
@@ -29,11 +32,37 @@ export class BootScene extends Phaser.Scene {
     assets.preload(this);
   }
 
+  // Zapis kampanii (plik w Electronie, localStorage w przeglądarce); uszkodzony zapis jest odrzucany.
+  async loadCampaign(data) {
+    const budgetCfg = data.balance.scoring.budget;
+    const store = new SaveStore({
+      adapter: detectAdapter(globalThis),
+      freshState: () => newCampaignState(budgetCfg),
+      legacyStorage: globalThis.localStorage,
+      legacyKey: SHIFT_PROGRESS_KEY,
+    });
+    const { state, status } = await store.load();
+    if (status === 'recovered') console.warn('Zapis kampanii odrzucony:', store.lastError?.message);
+    const campaign = new Campaign({
+      state,
+      catalog: data.upgrades,
+      budgetCfg,
+      bus: eventBus,
+      onChange: (s) => store.save(s),
+    });
+    if (status === 'legacy' || status === 'migrated') store.save(campaign.state);
+    this.registry.set('campaign', campaign);
+    this.registry.set('progress', campaign.progress);
+    this.registry.set('saveStatus', status);
+  }
+
   async create() {
     assets.create(this);
     try {
       const data = await dataLoader.loadAll();
       this.registry.set('data', data);
+      this.registry.set('shifts', loadShifts());
+      await this.loadCampaign(data);
       startAudio(data.balance);
       this.registry.set('cityMap', await loadCityMap(ASSET_KEYS.CITY_MAP));
     } catch (err) {

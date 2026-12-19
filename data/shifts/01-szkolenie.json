@@ -1,0 +1,58 @@
+{
+  "id": "01-szkolenie",
+  "order": 1,
+  "name": "Szkolenie",
+  "districts": ["residential", "office-center"],
+  "durationSec": 300,
+  "seed": 101,
+  "briefing": {
+    "title": "Dyżur szkoleniowy",
+    "paragraphs": [
+      "Witaj w Zintegrowanym Centrum Zarządzania Kryzysowego. Dziś spokojny dyżur próbny: pokażemy Ci, jak przyjmować zgłoszenia i dysponować wozy.",
+      "Zgłoszenia pojawiają się na liście po lewej i na mapie. Wybierz zgłoszenie, wskaż wolny wóz odpowiedniej służby i obserwuj dojazd. Zielona Fala skraca czas dojazdu na skrzyżowaniach."
+    ],
+    "objectives": [
+      "Obsłuż kolizję drogową.",
+      "Ugaś mały pożar mieszkania.",
+      "Nie dopuść do przekroczenia limitu czasu zgłoszenia."
+    ]
+  },
+  "start": {
+    "units": { "fireTruck": 1, "ambulance": 1, "policeCar": 1 },
+    "cameras": [6, 7, 8],
+    "budget": 5000
+  },
+  "weather": [{ "atSec": 0, "rain": false, "fog": false }],
+  "events": [
+    {
+      "atSec": 2,
+      "message": {
+        "kind": "radio",
+        "text": "Centrala do wszystkich jednostek: dyżur szkoleniowy rozpoczęty. Czekamy na pierwsze zgłoszenie."
+      }
+    },
+    {
+      "atSec": 15,
+      "templateId": "trafficCollision",
+      "witnessCall": "Halo, dyspozytornia? Na skrzyżowaniu doszło do zderzenia dwóch aut, ktoś jest ranny!"
+    },
+    {
+      "atSec": 110,
+      "message": {
+        "kind": "radio",
+        "text": "Centrala: kolizja opanowana? Wozy wracają do baz, przygotujcie się na kolejne zgłoszenie."
+      }
+    },
+    {
+      "atSec": 130,
+      "templateId": "apartmentFire",
+      "districtId": "residential",
+      "witnessCall": "Z okna na parterze bloku wydobywa się dym, chyba się pali mieszkanie!"
+    }
+  ],
+  "stars": {
+    "1": { "maxAvgReactionSec": 120, "minSaved": 1, "maxLost": 1 },
+    "2": { "maxAvgReactionSec": 80, "minSaved": 2, "maxLost": 0 },
+    "3": { "maxAvgReactionSec": 50, "minSaved": 2, "maxLost": 0 }
+  }
+}

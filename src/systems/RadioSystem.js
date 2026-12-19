@@ -58,6 +58,8 @@ export class RadioSystem {
       location: inc?.districtName,
       incidentType: inc?.typeName?.toLowerCase(),
       incident: inc?.name,
+      text: payload.text,
+      from: payload.from,
       eta: typeof eta === 'number' ? formatCountdown(eta) : undefined,
     };
   }

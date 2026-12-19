@@ -1,0 +1,45 @@
+{
+  "id": "02-rutyna",
+  "order": 2,
+  "name": "Rutyna w dzielnicy mieszkalnej",
+  "districts": ["residential"],
+  "durationSec": 480,
+  "seed": 202,
+  "briefing": {
+    "title": "Zwykły dyżur w dzielnicy mieszkalnej",
+    "paragraphs": [
+      "Wieczorny dyżur w dzielnicy mieszkalnej. Zgłoszeń nie da się przewidzieć: spodziewaj się kolizji, pożarów mieszkań, a czasem ulatniania gazu.",
+      "Mamy tylko po jednej jednostce z każdej służby, więc planuj dysponowanie i korzystaj z kamer AI, które pokazują ukryte szczegóły zdarzeń."
+    ],
+    "objectives": ["Obsłuż wszystkie zgłoszenia.", "Utrzymaj niski średni czas reakcji."]
+  },
+  "start": {
+    "units": { "fireTruck": 1, "ambulance": 2, "policeCar": 1 },
+    "cameras": [6, 7],
+    "budget": 6000
+  },
+  "events": [
+    {
+      "atSec": 5,
+      "message": {
+        "kind": "radio",
+        "text": "Centrala: spokojny wieczór, ale miejcie oczy szeroko otwarte."
+      }
+    },
+    {
+      "fromSec": 20,
+      "toSec": 400,
+      "count": 4,
+      "pool": [
+        { "templateId": "apartmentFire", "weight": 3 },
+        { "templateId": "trafficCollision", "weight": 4 },
+        { "templateId": "gasLeak", "weight": 1 }
+      ]
+    }
+  ],
+  "stars": {
+    "1": { "maxAvgReactionSec": 120, "minSaved": 2, "maxLost": 2 },
+    "2": { "maxAvgReactionSec": 90, "minSaved": 3, "maxLost": 1 },
+    "3": { "maxAvgReactionSec": 60, "minSaved": 4, "maxLost": 0 }
+  }
+}

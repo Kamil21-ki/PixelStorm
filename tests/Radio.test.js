@@ -61,7 +61,9 @@ describe('szablony', () => {
 
   it('radio.json jest poprawny i ma kilka wariantów na temat', () => {
     expect(() => validateRadioData(radio)).not.toThrow();
-    for (const t of Object.values(radio.topics)) expect(t.variants.length).toBeGreaterThan(1);
+    // Tematy dyżuru (shift:*) przekazują gotowy tekst z pliku dyżuru - jeden wariant.
+    for (const t of Object.values(radio.topics).filter((x) => !x.event.startsWith('shift:')))
+      expect(t.variants.length).toBeGreaterThan(1);
   });
 
   it('przygotowuje tekst dla lektora', () => {
