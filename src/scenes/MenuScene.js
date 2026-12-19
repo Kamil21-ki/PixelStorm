@@ -36,12 +36,24 @@ export class MenuScene extends Phaser.Scene {
       this,
       cx,
       GAME_HEIGHT - 40,
-      '↑/↓ wybór · Enter start · klik na dyżur',
+      '↑/↓ wybór · Enter start · U rozwój centrum',
       16,
       MENU_COLORS.muted,
     ).setOrigin(0.5);
 
+    const campaign = this.registry.get('campaign');
+    addButton(this, {
+      x: cx,
+      y: GAME_HEIGHT - 100,
+      width: 360,
+      height: 48,
+      label: `Rozwój centrum (U) · ${campaign.budget.toLocaleString('pl-PL')} zł`,
+      size: 18,
+      onClick: () => this.openUpgrades(),
+    });
+
     const kb = this.input.keyboard;
+    kb.on('keydown-U', () => this.openUpgrades());
     kb.on('keydown-UP', () => this.move(-1));
     kb.on('keydown-DOWN', () => this.move(1));
     kb.on('keydown-ENTER', () => this.start(this.selected));
@@ -88,6 +100,10 @@ export class MenuScene extends Phaser.Scene {
       const open = this.unlocked[i];
       bg.setStrokeStyle(i === this.selected ? 4 : 2, open ? 0x3ddc97 : 0x2b3853);
     });
+  }
+
+  openUpgrades() {
+    this.scene.start(SCENE_KEYS.UPGRADES);
   }
 
   start(i) {

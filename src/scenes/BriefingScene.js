@@ -44,10 +44,12 @@ export class BriefingScene extends Phaser.Scene {
       .map(([type, n]) => `${data.vehicles[type].name} ×${n}`)
       .join(', ');
     const minutes = Math.round(shift.durationSec / 60);
+    const campaign = this.registry.get('campaign');
+    const cameras = new Set([...shift.start.cameras, ...campaign.cameraSlots]).size;
     const info = [
       `Jednostki: ${units}`,
-      `Kamery AI: ${shift.start.cameras.length}`,
-      `Budżet: ${shift.start.budget} zł`,
+      `Kamery AI: ${cameras}`,
+      `Budżet centrum: ${campaign.budget.toLocaleString('pl-PL')} zł`,
       `Czas dyżuru: około ${minutes} min`,
     ];
     addText(this, MARGIN_X, GAME_HEIGHT - 190, info.join('\n'), 18, MENU_COLORS.muted, {

@@ -3,10 +3,10 @@ import { computeStars, summarize } from './shiftScoring.js';
 // Przebieg dyżuru: komunikaty, pogoda, statystyki i koniec zmiany.
 // Zgłoszenia z harmonogramu spawnuje IncidentSystem (timeline.incidents);
 // runner czyta jego zegar, więc skala czasu gry działa tak samo wszędzie.
-// cfg: balance.shifts { overtimeGraceSec }.
+// cfg: balance.shifts { overtimeGraceSec }; scoring: ScoringSystem (opcjonalnie) - raport w wyniku.
 export class ShiftRunner {
-  constructor({ shift, timeline, incidents, bus, cfg }) {
-    Object.assign(this, { shift, incidents, bus, cfg });
+  constructor({ shift, timeline, incidents, bus, cfg, scoring = null }) {
+    Object.assign(this, { shift, incidents, bus, cfg, scoring });
     this.messages = [...timeline.messages];
     this.weather = [...timeline.weather];
     this.createdAt = new Map();
@@ -86,6 +86,7 @@ export class ShiftRunner {
       stats,
       stars: computeStars(stats, this.shift.stars),
       elapsedSec: this.incidents.timeSec,
+      report: this.scoring?.report() ?? null,
     };
     this.bus.emit('shift:ended', this.result);
   }

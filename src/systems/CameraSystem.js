@@ -1,12 +1,29 @@
 import { Camera } from '../entities/Camera.js';
 import { INCIDENT_STATES, LOCATION_ACCURACY } from '../entities/Incident.js';
 
+// Kamera ze slotu mapy: cameras.json (defaults + wpis slotu) i bonusy ulepszeń.
+// bonus: { fovDeg, rangeTiles } (dodawane do wartości bazowych).
+export function createCameraForSlot(cameraData, slot, number, bonus = null) {
+  const cfg = { ...cameraData.defaults, ...cameraData.slots?.[slot.id] };
+  const camera = new Camera({
+    id: `cam-${slot.id}`,
+    label: `CAM ${String(number).padStart(2, '0')}`,
+    slot,
+    directionDeg: cfg.directionDeg,
+    fovDeg: cfg.fovDeg,
+    rangeTiles: cfg.rangeTiles,
+  });
+  if (bonus && (bonus.fovDeg || bonus.rangeTiles)) camera.upgrade(bonus);
+  return camera;
+}
+
 // Sieć kamer AI: tworzy kamery ze slotów mapy i cameras.json oraz wykrywa
 // zgłoszenia w polu widzenia (lokalizacja dokładna + stan "detected").
 // cameraData: data/cameras.json; map: CityMap (cameraSlots, getBuilding).
 export class CameraSystem {
   // enabledSlots: id slotów aktywnych na dyżurze (null = wszystkie).
-  constructor({ cameraData, map, incidents, bus, enabledSlots = null }) {
+  // bonus: { fovDeg, rangeTiles } z ulepszeń centrum (wszystkie kamery).
+  constructor({ cameraData, map, incidents, bus, enabledSlots = null, bonus = null }) {
     this.data = cameraData;
     this.map = map;
     this.incidents = incidents;
@@ -15,21 +32,9 @@ export class CameraSystem {
     this.cameras = map.cameraSlots
       .map((slot, i) => ({ slot, number: i + 1 }))
       .filter(({ slot }) => !enabledSlots || enabledSlots.includes(slot.id))
-      .map(({ slot, number }) => this.createCamera(slot, number));
+      .map(({ slot, number }) => createCameraForSlot(cameraData, slot, number, bonus));
     this.onCreated = ({ id }) => this.scan(this.incidents.get(id));
     bus.on('incident:created', this.onCreated);
-  }
-
-  createCamera(slot, number) {
-    const cfg = { ...this.data.defaults, ...this.data.slots?.[slot.id] };
-    return new Camera({
-      id: `cam-${slot.id}`,
-      label: `CAM ${String(number).padStart(2, '0')}`,
-      slot,
-      directionDeg: cfg.directionDeg,
-      fovDeg: cfg.fovDeg,
-      rangeTiles: cfg.rangeTiles,
-    });
   }
 
   destroy() {

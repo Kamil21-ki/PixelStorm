@@ -1,0 +1,177 @@
+{
+  "branches": {
+    "cameras": { "name": "Kamery AI", "order": 1 },
+    "fleet": { "name": "Flota", "order": 2 },
+    "extensions": { "name": "Rozszerzenia", "order": 3 }
+  },
+  "placementSlots": [12, 13, 14, 15, 16, 17],
+  "nodes": {
+    "cam-install-1": {
+      "branch": "cameras",
+      "tier": 1,
+      "name": "Montaż kamery AI I",
+      "description": "Dodatkowa kamera AI do zamontowania w wybranym slocie na mapie (martwa strefa).",
+      "cost": 1500,
+      "requires": [],
+      "effects": [{ "type": "cameraSlots", "count": 1 }]
+    },
+    "cam-fov-1": {
+      "branch": "cameras",
+      "tier": 1,
+      "name": "Obiektywy szerokokątne",
+      "description": "Wszystkie kamery widzą szerzej: kąt widzenia +20°.",
+      "cost": 1200,
+      "requires": [],
+      "effects": [{ "type": "cameraFov", "deg": 20 }]
+    },
+    "cam-range-1": {
+      "branch": "cameras",
+      "tier": 1,
+      "name": "Teleobiektywy",
+      "description": "Wszystkie kamery widzą dalej: zasięg +2 kafle.",
+      "cost": 1500,
+      "requires": [],
+      "effects": [{ "type": "cameraRange", "tiles": 2 }]
+    },
+    "cam-install-2": {
+      "branch": "cameras",
+      "tier": 2,
+      "name": "Montaż kamery AI II",
+      "description": "Kolejna kamera AI do zamontowania na mapie.",
+      "cost": 2200,
+      "requires": ["cam-install-1"],
+      "effects": [{ "type": "cameraSlots", "count": 1 }]
+    },
+    "cam-fov-2": {
+      "branch": "cameras",
+      "tier": 2,
+      "name": "Matryce panoramiczne",
+      "description": "Kąt widzenia kamer +20° (łącznie +40°).",
+      "cost": 2400,
+      "requires": ["cam-fov-1"],
+      "minStars": 3,
+      "effects": [{ "type": "cameraFov", "deg": 20 }]
+    },
+    "cam-range-2": {
+      "branch": "cameras",
+      "tier": 2,
+      "name": "Optyka dalekiego zasięgu",
+      "description": "Zasięg kamer +2 kafle (łącznie +4).",
+      "cost": 2800,
+      "requires": ["cam-range-1"],
+      "minStars": 3,
+      "effects": [{ "type": "cameraRange", "tiles": 2 }]
+    },
+    "cam-install-3": {
+      "branch": "cameras",
+      "tier": 3,
+      "name": "Montaż kamery AI III",
+      "description": "Trzecia dodatkowa kamera AI do zamontowania na mapie.",
+      "cost": 3200,
+      "requires": ["cam-install-2"],
+      "minStars": 6,
+      "effects": [{ "type": "cameraSlots", "count": 1 }]
+    },
+    "fire-speed-1": {
+      "branch": "fleet",
+      "tier": 1,
+      "name": "Szybszy wóz strażacki",
+      "description": "Wozy strażackie jadą szybciej: prędkość +15%.",
+      "cost": 1400,
+      "requires": [],
+      "effects": [{ "type": "vehicle", "vehicle": "fireTruck", "speedPct": 15 }]
+    },
+    "ambulance-speed-1": {
+      "branch": "fleet",
+      "tier": 1,
+      "name": "Szybsza karetka",
+      "description": "Karetki jadą szybciej: prędkość +15%.",
+      "cost": 1400,
+      "requires": [],
+      "effects": [{ "type": "vehicle", "vehicle": "ambulance", "speedPct": 15 }]
+    },
+    "police-speed-1": {
+      "branch": "fleet",
+      "tier": 1,
+      "name": "Szybszy radiowóz",
+      "description": "Radiowozy jadą szybciej: prędkość +15%.",
+      "cost": 1200,
+      "requires": [],
+      "effects": [{ "type": "vehicle", "vehicle": "policeCar", "speedPct": 15 }]
+    },
+    "fire-spec": {
+      "branch": "fleet",
+      "tier": 2,
+      "name": "Wóz ratowniczo-gaśniczy",
+      "description": "Specjalistyczny wóz straży: lepsze przyspieszenie +30%, prędkość +10%, sprzęt do ratownictwa technicznego.",
+      "cost": 2600,
+      "requires": ["fire-speed-1"],
+      "minStars": 3,
+      "effects": [
+        {
+          "type": "vehicle",
+          "vehicle": "fireTruck",
+          "speedPct": 10,
+          "accelerationPct": 30,
+          "capabilities": ["technicalRescue"]
+        }
+      ]
+    },
+    "ambulance-spec": {
+      "branch": "fleet",
+      "tier": 2,
+      "name": "Karetka specjalistyczna",
+      "description": "Karetka typu S: przyspieszenie +30%, prędkość +10%, pokładowa diagnostyka.",
+      "cost": 2600,
+      "requires": ["ambulance-speed-1"],
+      "minStars": 3,
+      "effects": [
+        {
+          "type": "vehicle",
+          "vehicle": "ambulance",
+          "speedPct": 10,
+          "accelerationPct": 30,
+          "capabilities": ["advancedMedical"]
+        }
+      ]
+    },
+    "police-spec": {
+      "branch": "fleet",
+      "tier": 2,
+      "name": "Radiowóz interwencyjny",
+      "description": "Radiowóz drogówki: przyspieszenie +30%, prędkość +10%, sprzęt do zabezpieczania dróg.",
+      "cost": 2200,
+      "requires": ["police-speed-1"],
+      "minStars": 3,
+      "effects": [
+        {
+          "type": "vehicle",
+          "vehicle": "policeCar",
+          "speedPct": 10,
+          "accelerationPct": 30,
+          "capabilities": ["roadControl"]
+        }
+      ]
+    },
+    "ext-lpr": {
+      "branch": "extensions",
+      "tier": 3,
+      "name": "Moduł LPR (rozpoznawanie tablic)",
+      "description": "Odblokowuje rozszerzenie LPR dla kamer AI. Wymaga rozbudowanej sieci kamer. Funkcja pojawi się w kolejnej wersji gry.",
+      "cost": 4000,
+      "requires": ["cam-install-2", "cam-range-1"],
+      "minStars": 6,
+      "effects": [{ "type": "feature", "id": "lpr" }]
+    },
+    "ext-drone": {
+      "branch": "extensions",
+      "tier": 4,
+      "name": "Drony zwiadowcze",
+      "description": "Odblokowuje rozszerzenie: drony zwiadowcze. Wymaga modułu LPR i szybszej floty. Funkcja pojawi się w kolejnej wersji gry.",
+      "cost": 6000,
+      "requires": ["ext-lpr", "fire-speed-1"],
+      "minStars": 9,
+      "effects": [{ "type": "feature", "id": "drone" }]
+    }
+  }
+}

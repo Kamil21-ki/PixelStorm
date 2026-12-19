@@ -23,3 +23,5 @@ Sprawdzenie: `npm run validate:data` (błędy w formacie `plik: ścieżka.pola: 
 
 Dyżur zaliczony = co najmniej 1 gwiazdka; to odblokowuje następny. Czas reakcji = od zgłoszenia do wysłania pierwszego wozu;
 uratowane = zgłoszenia zamknięte `success`; straty = reszta (w tym niedokończone po czasie dyżuru + `overtimeGraceSec`).
+
+Po dyżurze `ScoringSystem` liczy też ocenę punktową i budżet na rozwój centrum - zob. `docs/campaign.md`.

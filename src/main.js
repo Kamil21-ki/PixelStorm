@@ -5,6 +5,7 @@ import { MenuScene } from './scenes/MenuScene.js';
 import { BriefingScene } from './scenes/BriefingScene.js';
 import { CityScene } from './scenes/CityScene.js';
 import { DebriefScene } from './scenes/DebriefScene.js';
+import { UpgradesScene } from './scenes/UpgradesScene.js';
 import { MINIGAME_SCENES } from './minigames/index.js';
 
 new Phaser.Game({
@@ -14,5 +15,13 @@ new Phaser.Game({
   height: GAME_HEIGHT,
   backgroundColor: BACKGROUND_COLOR,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [BootScene, MenuScene, BriefingScene, CityScene, DebriefScene, ...MINIGAME_SCENES],
+  scene: [
+    BootScene,
+    MenuScene,
+    BriefingScene,
+    CityScene,
+    DebriefScene,
+    UpgradesScene,
+    ...MINIGAME_SCENES,
+  ],
 });

@@ -7,6 +7,7 @@ import { validateRescueConfig } from '../src/systems/RescueLogic.js';
 import { validateVideoScanConfig } from '../src/systems/VideoScanLogic.js';
 import { validateRadioData } from '../src/systems/radioTemplates.js';
 import { formatIssue, validateShifts } from '../src/systems/shiftValidation.js';
+import { validateUpgrades } from '../src/systems/Upgrades.js';
 import { validateTemplates } from '../src/entities/Incident.js';
 import { CityMap } from '../src/world/CityMap.js';
 
@@ -43,6 +44,13 @@ function checkShifts(data) {
     radioEvents: Object.values(data.radio.topics).map((t) => t.event),
   };
   problems.push(...validateShifts(shifts, ctx).map(formatIssue));
+  problems.push(
+    ...validateUpgrades(data.upgrades, {
+      vehicleIds: Object.keys(data.vehicles),
+      slotIds: ctx.cameraSlotIds,
+      baseSlotIds: Object.values(shifts).flatMap((s) => s.start?.cameras ?? []),
+    }),
+  );
   if (Object.keys(shifts).length === 0) problems.push('data/shifts: brak plików dyżurów');
   return problems;
 }

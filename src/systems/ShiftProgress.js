@@ -1,10 +1,12 @@
 // Postęp kampanii: gwiazdki per dyżur i odblokowywanie (czysta logika).
 // storage: { getItem, setItem } (localStorage lub atrapa w testach).
 export class ShiftProgress {
-  constructor(storage, key) {
+  // best + onChange: stan trzyma kampania (Campaign), zapis robi onChange.
+  constructor(storage, key, { best = null, onChange = null } = {}) {
     this.storage = storage;
     this.key = key;
-    this.best = this.load();
+    this.onChange = onChange;
+    this.best = best ?? this.load();
   }
 
   load() {
@@ -28,6 +30,10 @@ export class ShiftProgress {
   record(shiftId, stars) {
     if (stars <= this.stars(shiftId)) return false;
     this.best[shiftId] = stars;
+    if (this.onChange) {
+      this.onChange(this.best);
+      return true;
+    }
     try {
       this.storage?.setItem(this.key, JSON.stringify(this.best));
     } catch {

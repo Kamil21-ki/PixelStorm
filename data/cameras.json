@@ -3,6 +3,12 @@
   "slots": {
     "6": { "directionDeg": 45 },
     "7": { "directionDeg": 135, "rangeTiles": 8 },
-    "8": { "directionDeg": 45 }
+    "8": { "directionDeg": 45 },
+    "12": { "directionDeg": 0 },
+    "13": { "directionDeg": 0 },
+    "14": { "directionDeg": 270 },
+    "15": { "directionDeg": 0 },
+    "16": { "directionDeg": 0 },
+    "17": { "directionDeg": 90 }
   }
 }
