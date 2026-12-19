@@ -1,0 +1,238 @@
+// Czysta logika interfejsu dyspozytorskiego (bez DOM): etykiety, sortowanie, filtry,
+// opis prędkości czasu i skróty klawiszowe. Testowane w Vitest.
+
+export const SEVERITY_LABELS = ['Niska', 'Umiarkowana', 'Podwyższona', 'Wysoka', 'Krytyczna'];
+export const STATE_LABELS = {
+  reported: 'Zgłoszone',
+  detected: 'Potwierdzone',
+  dispatched: 'Jednostki w drodze',
+  onScene: 'Działania na miejscu',
+  resolved: 'Zakończone',
+  failed: 'Niepowodzenie',
+};
+// Ikona + etykieta: stan nie jest przekazywany samym kolorem.
+export const STATE_ICONS = {
+  reported: '❗',
+  detected: '👁',
+  dispatched: '➜',
+  onScene: '●',
+  resolved: '✔',
+  failed: '✖',
+};
+export const TYPE_ICONS = { fire: '🔥', collision: '💥', hazard: '☣' };
+export const SERVICE_LABELS = { fire: 'Straż pożarna', ambulance: 'Pogotowie', police: 'Policja' };
+export const SERVICE_ICONS = { fire: '🚒', ambulance: '🚑', police: '🚓' };
+
+export const UNIT_STATUS = {
+  idle: { label: 'Wolna', icon: '✔' },
+  dispatched: { label: 'Wysłana', icon: '➜' },
+  enRoute: { label: 'W drodze', icon: '➜' },
+  onScene: { label: 'Na miejscu', icon: '●' },
+  returning: { label: 'Powrót do bazy', icon: '↩' },
+  waiting: { label: 'Czeka na trasę', icon: '⚠' },
+};
+
+export const DISPATCH_ERROR_LABELS = {
+  unitBusy: 'Jednostka jest zajęta.',
+  incidentClosed: 'Zgłoszenie jest już zamknięte.',
+  noRoute: 'Brak przejazdu do miejsca zdarzenia.',
+  unknownUnit: 'Nieznana jednostka.',
+  unknownIncident: 'Nieznane zgłoszenie.',
+};
+export const GREEN_WAVE_ERROR_LABELS = {
+  unknownIntersection: 'Nieznane skrzyżowanie.',
+  notOnRoute: 'Skrzyżowanie nie leży na trasie wozu.',
+  alreadyActive: 'Zielona Fala już działa na tym skrzyżowaniu.',
+  cooldown: 'Skrzyżowanie odpoczywa po poprzedniej fali.',
+  limit: 'Osiągnięto limit jednocześnie aktywnych fal.',
+};
+
+// Skróty klawiszowe (tablica do paska u dołu i do obsługi).
+export const SHORTCUTS = [
+  { keys: ['Spacja'], label: 'Pauza' },
+  { keys: ['1', '2', '3'], label: 'Prędkość czasu' },
+  { keys: ['Esc'], label: 'Zamknij panel' },
+  { keys: ['W', 'A', 'S', 'D'], label: 'Przesuń mapę' },
+  { keys: ['Kółko'], label: 'Przybliż mapę' },
+];
+
+export const severityLabel = (severity) => SEVERITY_LABELS[Math.min(5, Math.max(1, severity)) - 1];
+// Wskaźnik powagi bez koloru: np. "■■■□□".
+export const severityBars = (severity) => '■'.repeat(severity) + '□'.repeat(5 - severity);
+
+export function formatClock(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const h = Math.floor(s / 3600);
+  const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+export function formatCountdown(sec) {
+  const s = Math.max(0, Math.ceil(sec));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+export const formatNumber = (n) => Math.round(n).toLocaleString('pl-PL');
+
+// Zgłoszenia: aktywne przed zamkniętymi, potem powaga malejąco, potem starsze wyżej.
+export function sortIncidents(list) {
+  return [...list].sort(
+    (a, b) =>
+      Number(a.isClosed) - Number(b.isClosed) ||
+      b.severity - a.severity ||
+      a.createdAtSec - b.createdAtSec,
+  );
+}
+
+export const DEFAULT_FILTERS = Object.freeze({ types: [], onlyUnassigned: false, minSeverity: 1 });
+
+// types: puste = wszystkie typy.
+export function filterIncidents(list, filters = DEFAULT_FILTERS) {
+  return list.filter(
+    (i) =>
+      (filters.types.length === 0 || filters.types.includes(i.type)) &&
+      i.severity >= filters.minSeverity &&
+      (!filters.onlyUnassigned || i.isClosed || i.assigned.length === 0),
+  );
+}
+
+// Zamknięte zgłoszenia zostają na liście przez keepMs (czas rzeczywisty).
+export function visibleIncidents(snapshotIncidents, closedSeenAt, nowMs, keepMs) {
+  return snapshotIncidents.filter((inc) => {
+    if (!inc.isClosed) return true;
+    if (!closedSeenAt.has(inc.id)) closedSeenAt.set(inc.id, nowMs);
+    return nowMs - closedSeenAt.get(inc.id) < keepMs;
+  });
+}
+
+// Opis aktualnej skali czasu do wskaźnika (ikona + etykieta, nie sam kolor).
+export function describeClock(scale) {
+  if (scale === 0) return { mode: 'paused', icon: '⏸', label: 'Pauza' };
+  if (scale < 1) {
+    return {
+      mode: 'slow',
+      icon: '🐢',
+      label: `Slow-motion ×${scale.toFixed(2).replace('.', ',')}`,
+    };
+  }
+  if (scale > 1) return { mode: 'fast', icon: '⏩', label: `Przyspieszenie ×${scale}` };
+  return { mode: 'normal', icon: '▶', label: 'Czas rzeczywisty ×1' };
+}
+
+// Klawisz -> akcja interfejsu albo null. speeds: balance.timeSpeeds.
+export function hotkeyAction(key, speeds) {
+  if (key === ' ' || key === 'Spacebar') return { type: 'pause' };
+  if (key === 'Escape') return { type: 'close' };
+  const n = Number(key);
+  if (Number.isInteger(n) && n >= 1 && n <= speeds.length)
+    return { type: 'speed', scale: speeds[n - 1] };
+  return null;
+}
+
+// Komunikat radiowy z zdarzenia gry albo null. ctx: { incidentName(id), unitName(id) }.
+export function narrate(event, p, ctx) {
+  const inc = (id) => ctx.incidentName(id);
+  const unit = (id) => ctx.unitName(id);
+  switch (event) {
+    case 'incident:created':
+      return {
+        from: 'Zgłoszenia',
+        priority: p.severity >= 4 ? 'critical' : 'normal',
+        text: `Nowe zgłoszenie: ${inc(p.id)} (powaga ${p.severity}/5).`,
+      };
+    case 'incident:detected':
+      return {
+        from: 'Kamery AI',
+        priority: 'normal',
+        text: `Potwierdzono zdarzenie: ${inc(p.id)} (źródło: ${p.source}).`,
+      };
+    case 'incident:escalated':
+      return {
+        from: 'Dyspozytornia',
+        priority: 'high',
+        text: `Eskalacja: ${inc(p.id)} - powaga ${p.severity}/5, brak jednostki na miejscu.`,
+      };
+    case 'unit:dispatched':
+      return {
+        from: unit(p.unitId),
+        priority: 'normal',
+        text: p.incidentId
+          ? `Przyjęto, jedziemy do: ${inc(p.incidentId)} (ETA ${formatCountdown(p.etaSec)}).`
+          : `Wyjazd, ETA ${formatCountdown(p.etaSec)}.`,
+      };
+    case 'unit:arrived':
+      return {
+        from: unit(p.unitId),
+        priority: 'normal',
+        text: p.incidentId ? `Na miejscu: ${inc(p.incidentId)}.` : 'Na miejscu.',
+      };
+    case 'unit:returned':
+      return {
+        from: unit(p.unitId),
+        priority: 'normal',
+        text: 'Wróciliśmy do bazy, gotowi do wyjazdu.',
+      };
+    case 'unit:rerouted':
+      return {
+        from: unit(p.unitId),
+        priority: 'normal',
+        text: `Droga zablokowana, nowa trasa (ETA ${formatCountdown(p.etaSec)}).`,
+      };
+    case 'incident:resolved':
+      return {
+        from: 'Dyspozytornia',
+        priority: p.outcome === 'success' ? 'normal' : 'high',
+        text: `${p.outcome === 'success' ? 'Zakończono' : 'Niepowodzenie'}: ${inc(p.id)} (${formatCountdown(p.elapsedSec)}).`,
+      };
+    case 'greenwave:activated':
+      return {
+        from: 'Sygnalizacja',
+        priority: 'normal',
+        text: `Zielona Fala na skrzyżowaniu #${p.intersectionId} dla ${unit(p.unitId)}: ETA ${formatCountdown(p.etaBeforeSec)} → ${formatCountdown(p.etaAfterSec)}.`,
+      };
+    case 'greenwave:rejected':
+      return {
+        from: 'Sygnalizacja',
+        priority: 'high',
+        text: GREEN_WAVE_ERROR_LABELS[p.reason] ?? 'Odrzucono Zieloną Falę.',
+      };
+    case 'minigame:start':
+      return {
+        from: 'Dyspozytornia',
+        priority: 'normal',
+        text: 'Rozpoczęto akcję - czas zwolnił.',
+      };
+    case 'minigame:end':
+      return {
+        from: 'Dyspozytornia',
+        priority: p.result?.success ? 'normal' : 'high',
+        text: p.result?.success
+          ? 'Akcja zakończona powodzeniem.'
+          : 'Akcja zakończona niepowodzeniem.',
+      };
+    default:
+      return null;
+  }
+}
+
+export const NARRATED_EVENTS = [
+  'incident:created',
+  'incident:detected',
+  'incident:escalated',
+  'incident:resolved',
+  'unit:dispatched',
+  'unit:arrived',
+  'unit:returned',
+  'unit:rerouted',
+  'greenwave:activated',
+  'greenwave:rejected',
+  'minigame:start',
+  'minigame:end',
+];
+
+export const PRIORITY_LABELS = {
+  normal: { icon: '•', label: '' },
+  high: { icon: '▲', label: 'PILNE' },
+  critical: { icon: '‼', label: 'KRYTYCZNE' },
+};

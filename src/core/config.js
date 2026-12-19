@@ -202,13 +202,18 @@ export const CAMERA_RENDER = {
   hitRadiusTiles: 0.7,
   coneRays: 40, // promienie na cały kąt widzenia (gładkość stożka)
 };
+
+// Podglądy kamer: liczba i rozmiar miejsc wynikają z układu HTML (prawa kolumna).
 export const CAMERA_PREVIEW = {
-  width: 288,
-  height: 162,
-  margin: 12,
-  gap: 28, // odstęp między ramkami (miejsce na etykietę)
   fillRatio: 1.15, // ile zasięgu kamery mieści się w krótszym boku podglądu
   backgroundColor: '#05070d',
+};
+
+// Interfejs dyspozytorski (UX, nie balans; prędkości czasu w balance.json -> timeSpeeds).
+export const HUD_UI = {
+  radioLogMax: 80, // wpisów w dzienniku radiowym
+  newAlertMs: 8000, // jak długo nowe zgłoszenie miga na liście
+  rightColumn: { minPx: 250, maxPx: 340, vw: 0.18, maxCanvasShare: 0.45 },
 };
 
 // Panel zgłoszeń (UX, czas rzeczywisty).
@@ -227,6 +232,7 @@ export const DATA_SCHEMAS = {
     'minigameDurationSec.min',
     'minigameDurationSec.max',
     'slowMotionScale',
+    'timeSpeeds',
     'minigames.slowMotionTweenMs',
     'minigames.dimAlpha',
     'minigames.penalties.abort',
