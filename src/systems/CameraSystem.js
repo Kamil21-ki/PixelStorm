@@ -93,6 +93,27 @@ export class CameraSystem {
     return this.incidents.active().filter((inc) => this.scan(inc)).length;
   }
 
+  // Pogoda: mnożnik zasięgu wszystkich kamer. Po poprawie widoczności kamery znów wykrywają.
+  setRangeMultiplier(multiplier) {
+    let changed = false;
+    for (const cam of this.cameras) changed = cam.setRangeMultiplier(multiplier) || changed;
+    if (changed) this.recheck();
+    return changed;
+  }
+
+  // Awaria / naprawa zasilania w dzielnicy. -> id kamer, którym zmienił się stan.
+  setDistrictPowered(districtId, powered) {
+    const changed = this.cameras.filter(
+      (cam) => this.districtOf(cam) === districtId && cam.setPowered(powered),
+    );
+    if (powered && changed.length) this.recheck();
+    return changed.map((cam) => cam.id);
+  }
+
+  districtOf(cam) {
+    return this.map.districtAt?.(cam.tile.x, cam.tile.y)?.id ?? null;
+  }
+
   // Ulepszenie kamery (fov / zasięg) + odświeżenie wykryć.
   upgradeCamera(id, bonus) {
     const cam = this.get(id);

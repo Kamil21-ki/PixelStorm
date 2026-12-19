@@ -17,6 +17,7 @@ const TYPE_CHIPS = [
   { type: 'fire', label: 'Pożary' },
   { type: 'collision', label: 'Kolizje' },
   { type: 'hazard', label: 'Zagrożenia' },
+  { type: 'technical', label: 'Techniczne' },
 ];
 
 // Lewa kolumna: lista zgłoszeń (powaga malejąco), filtry, migająca ramka nowych alertów.

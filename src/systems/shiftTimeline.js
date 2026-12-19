@@ -12,16 +12,18 @@ function pickWeighted(pool, rng) {
   return pool.at(-1);
 }
 
-// -> { incidents: [{ atSec, templateId, districtIds, position? }],
-//      messages: [{ atSec, event, payload }], weather: [{ atSec, rain, fog }] }
+// -> { incidents: [{ atSec, templateId, districtIds, position?, then? }],
+//      messages: [{ atSec, event, payload }], weather: [{ atSec, rain, fog }],
+//      outages: [{ atSec, districtIds }] }
 export function buildTimeline(shift, rng, defaults) {
   const incidents = [];
   const messages = [];
-  const incidentItem = (atSec, templateId, districtId, position) => ({
+  const incidentItem = (atSec, templateId, districtId, position, then) => ({
     atSec,
     templateId,
     districtIds: districtId ? [districtId] : shift.districts,
     ...(position ? { position } : {}),
+    ...(then?.length ? { then } : {}),
   });
 
   for (const ev of shift.events) {
@@ -41,7 +43,7 @@ export function buildTimeline(shift, rng, defaults) {
         },
       });
     } else {
-      incidents.push(incidentItem(ev.atSec, ev.templateId, ev.districtId, ev.position));
+      incidents.push(incidentItem(ev.atSec, ev.templateId, ev.districtId, ev.position, ev.then));
       if (ev.witnessCall)
         messages.push({
           atSec: ev.atSec,
@@ -54,5 +56,6 @@ export function buildTimeline(shift, rng, defaults) {
   incidents.sort(byTime);
   messages.sort(byTime);
   const weather = [...(shift.weather ?? [])].sort(byTime);
-  return { incidents, messages, weather };
+  const outages = [...(shift.outages ?? [])].sort(byTime);
+  return { incidents, messages, weather, outages };
 }

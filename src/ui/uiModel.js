@@ -19,7 +19,7 @@ export const STATE_ICONS = {
   resolved: '✔',
   failed: '✖',
 };
-export const TYPE_ICONS = { fire: '🔥', collision: '💥', hazard: '☣' };
+export const TYPE_ICONS = { fire: '🔥', collision: '💥', hazard: '☣', technical: '🔧' };
 export const SERVICE_LABELS = { fire: 'Straż pożarna', ambulance: 'Pogotowie', police: 'Policja' };
 export const SERVICE_ICONS = { fire: '🚒', ambulance: '🚑', police: '🚓' };
 
@@ -42,6 +42,7 @@ export const DISPATCH_ERROR_LABELS = {
 export const GREEN_WAVE_ERROR_LABELS = {
   unknownIntersection: 'Nieznane skrzyżowanie.',
   notOnRoute: 'Skrzyżowanie nie leży na trasie wozu.',
+  blackout: 'Brak zasilania - Zielona Fala nie działa na tym skrzyżowaniu.',
   alreadyActive: 'Zielona Fala już działa na tym skrzyżowaniu.',
   cooldown: 'Skrzyżowanie odpoczywa po poprzedniej fali.',
   limit: 'Osiągnięto limit jednocześnie aktywnych fal.',
@@ -130,6 +131,19 @@ export function hotkeyAction(key, speeds) {
   return null;
 }
 
+// Zmiana pogody -> komunikat albo null (tylko pogorszenie).
+function weatherNarration({ rain, fog }) {
+  const parts = [];
+  if (fog === true) parts.push('mgła skraca zasięg kamer AI');
+  if (rain === true) parts.push('ulewa wydłuża drogę hamowania');
+  if (!parts.length) return null; // ustąpienie pogody nie wymaga komunikatu
+  return {
+    from: 'Pogoda',
+    priority: 'high',
+    text: `Zmiana pogody: ${parts.join(', ')}.`,
+  };
+}
+
 // Komunikat radiowy z zdarzenia gry albo null. ctx: { incidentName(id), unitName(id) }.
 export function narrate(event, p, ctx) {
   const inc = (id) => ctx.incidentName(id);
@@ -197,6 +211,26 @@ export function narrate(event, p, ctx) {
         priority: 'high',
         text: GREEN_WAVE_ERROR_LABELS[p.reason] ?? 'Odrzucono Zieloną Falę.',
       };
+    case 'incident:chained':
+      return {
+        from: 'Zgłoszenia',
+        priority: 'high',
+        text: `Zdarzenie wtórne: ${inc(p.id)} - następstwo zdarzenia ${inc(p.parentId)}.`,
+      };
+    case 'power:outage':
+      return {
+        from: 'Sieć energetyczna',
+        priority: 'critical',
+        text: `Awaria zasilania: ${p.districtName}. Światła zgasły, kamery wyłączone do naprawy.`,
+      };
+    case 'power:restored':
+      return {
+        from: 'Sieć energetyczna',
+        priority: 'normal',
+        text: `Zasilanie przywrócone: ${p.districtName}.`,
+      };
+    case 'weather:changed':
+      return weatherNarration(p);
     case 'minigame:start':
       return {
         from: 'Dyspozytornia',
@@ -221,6 +255,10 @@ export const NARRATED_EVENTS = [
   'incident:created',
   'incident:detected',
   'incident:escalated',
+  'incident:chained',
+  'power:outage',
+  'power:restored',
+  'weather:changed',
   'greenwave:activated',
   'greenwave:rejected',
   'minigame:start',

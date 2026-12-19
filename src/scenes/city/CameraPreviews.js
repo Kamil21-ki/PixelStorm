@@ -25,6 +25,7 @@ export class CameraPreviews {
   }
 
   show(camera) {
+    if (!camera.powered) return; // kamera bez zasilania nie nadaje obrazu
     if (this.open.size >= this.max) this.close(this.open.keys().next().value);
     const used = new Set([...this.open.values()].map((p) => p.index));
     let index = 0;
@@ -74,7 +75,10 @@ export class CameraPreviews {
 
   // Parametry kamery mogły się zmienić (ulepszenie) - przelicz kadr.
   update() {
-    for (const [id, p] of this.open) if (p.version !== p.camera.version) this.frame(id);
+    for (const [id, p] of this.open) {
+      if (!p.camera.powered) this.close(id);
+      else if (p.version !== p.camera.version) this.frame(id);
+    }
   }
 
   destroy() {

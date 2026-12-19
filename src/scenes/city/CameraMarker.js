@@ -35,6 +35,12 @@ export class CameraMarker {
       .map((p) => ({ x: (p.x + 0.5) * this.ts, y: (p.y + 0.5) * this.ts }));
     const sel = this.selected;
     this.cone.clear();
+    this.drawnVersion = cam.version;
+    this.drawnSelected = sel;
+    this.drawnPowered = cam.powered;
+    this.pin.setAlpha(cam.powered ? 1 : C.cameraOfflineAlpha);
+    this.drawIcon();
+    if (!cam.powered) return; // bez zasilania: brak stożka
     this.cone.fillStyle(C.camera, sel ? HL.fillAlpha : C.cameraConeAlpha);
     this.cone.fillPoints(points, true);
     this.cone.lineStyle(
@@ -43,8 +49,6 @@ export class CameraMarker {
       sel ? HL.borderAlpha : C.cameraConeBorderAlpha,
     );
     this.cone.strokePoints(points, true, true);
-    this.drawnVersion = cam.version;
-    this.drawnSelected = sel;
   }
 
   setSelected(selected) {
@@ -65,6 +69,14 @@ export class CameraMarker {
       .setPosition(x, y)
       .setDisplaySize(this.pinWidth * this.boost, this.pinHeight * this.boost);
     this.icon.clear();
+    if (!this.camera.powered) {
+      // Czerwony krzyżyk: kamera bez zasilania.
+      const r = 0.3 * this.pinHeight * this.boost;
+      const cy = y - 0.64 * this.pinHeight * this.boost;
+      this.icon.lineStyle(3, C.cameraOffline, 1);
+      this.icon.lineBetween(x - r, cy - r, x + r, cy + r);
+      this.icon.lineBetween(x - r, cy + r, x + r, cy - r);
+    }
     if (this.selected) {
       this.icon.lineStyle(2, C.cameraSelected, 1);
       this.icon.strokeCircle(
@@ -84,7 +96,11 @@ export class CameraMarker {
   }
 
   sync(timeMs = 0) {
-    if (this.drawnVersion !== this.camera.version || this.drawnSelected !== this.selected) {
+    if (
+      this.drawnVersion !== this.camera.version ||
+      this.drawnSelected !== this.selected ||
+      this.drawnPowered !== this.camera.powered
+    ) {
       this.drawCone();
     }
     if (this.selected) {

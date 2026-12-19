@@ -1,7 +1,7 @@
 // Sygnalizacja świetlna: maszyna stanów na każde skrzyżowanie (czysta logika).
 // Oś A = ruch poziomy (wschód-zachód), oś B = pionowy (północ-południe).
 export const AXES = Object.freeze({ A: 'A', B: 'B' });
-export const LIGHT = Object.freeze({ GREEN: 'green', YELLOW: 'yellow', RED: 'red' });
+export const LIGHT = Object.freeze({ GREEN: 'green', YELLOW: 'yellow', RED: 'red', OFF: 'off' });
 
 // Fazy cyklu: kto ma jakie światło.
 const PHASES = [
@@ -29,6 +29,7 @@ export class TrafficLight {
     this.forcedAxis = null; // Zielona Fala: oś, która ma zielone
     this.forcedLeft = 0; // ile jeszcze trwa wymuszenie
     this.releaseLeft = 0; // żółte dla osi wymuszonej po zakończeniu
+    this.powered = true; // awaria zasilania: światła nie świecą, skrzyżowanie jest bez priorytetu
     this.advanceSnap(this.snapshot(), offsetSec, true);
   }
 
@@ -97,14 +98,17 @@ export class TrafficLight {
   }
 
   lightFor(axis) {
+    if (!this.powered) return LIGHT.OFF;
     return this.lightIn(this.snapshot(), axis);
   }
 
   // Wymusza zielone dla osi na durationSec (potem krótkie żółte dla tej osi).
   forceGreen(axis, durationSec) {
+    if (!this.powered) return false;
     this.forcedAxis = axis;
     this.forcedLeft = durationSec;
     this.releaseLeft = this.yellowSec;
+    return true;
   }
 
   // Kończy wymuszenie od razu (przechodzi do żółtego dla osi wymuszonej).
@@ -115,6 +119,7 @@ export class TrafficLight {
   // Ile sekund trzeba odczekać przed wjazdem na oś, jeśli pojazd dotrze za
   // inSec s (0 = można jechać). Przewidywanie bez zmiany stanu.
   waitFor(axis, inSec = 0) {
+    if (!this.powered) return 0;
     const snap = this.advanceSnap(this.snapshot(), Math.max(0, inSec));
     let waited = 0;
     for (let i = 0; i < MAX_STEPS; i++) {
@@ -126,8 +131,9 @@ export class TrafficLight {
     return waited;
   }
 
+  // Bez zasilania pojazd może wjechać (zwalnia - zob. PowerGrid), bez gwarancji pierwszeństwa.
   canEnter(axis) {
-    return this.lightFor(axis) === LIGHT.GREEN;
+    return !this.powered || this.lightFor(axis) === LIGHT.GREEN;
   }
 }
 

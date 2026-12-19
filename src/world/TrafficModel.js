@@ -15,10 +15,12 @@ export class TrafficModel {
     trafficBalance,
     reliefFraction = 1,
     periodId = trafficBalance.defaultPeriod,
+    modifiers = [],
   }) {
     this.map = map;
     this.balance = trafficBalance;
     this.reliefFraction = reliefFraction;
+    this.modifiers = [...modifiers];
     this.segments = map.segments ?? [];
     this.lights = new TrafficLights(map.intersections ?? [], trafficBalance.lightCycle);
     this.segmentOfTile = new Map();
@@ -70,9 +72,16 @@ export class TrafficModel {
     return this.isRelieved(seg) ? base * (1 - this.reliefFraction) : base;
   }
 
-  // Mnożnik prędkości 0-1 od zatłoczenia.
+  // Dodatkowe mnożniki prędkości na kaflu (pogoda, awaria zasilania): { speedMultiplier(x, y) }.
+  addModifier(modifier) {
+    this.modifiers.push(modifier);
+  }
+
+  // Mnożnik prędkości od zatłoczenia i modyfikatorów (pogoda, zasilanie).
   speedMultiplier(x, y) {
-    return 1 / (1 + this.congestionAt(x, y));
+    let m = 1 / (1 + this.congestionAt(x, y));
+    for (const mod of this.modifiers) m *= mod.speedMultiplier(x, y);
+    return m;
   }
 
   // Czy pojazd stojący na środku kafla `from` może wjechać na `to` (światła).

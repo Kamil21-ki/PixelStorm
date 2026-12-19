@@ -8,7 +8,7 @@ export const INCIDENT_STATES = Object.freeze({
   FAILED: 'failed',
 });
 
-export const INCIDENT_TYPES = Object.freeze(['fire', 'collision', 'hazard']);
+export const INCIDENT_TYPES = Object.freeze(['fire', 'collision', 'hazard', 'technical']);
 export const SEVERITY_LIMITS = Object.freeze({ min: 1, max: 5 });
 export const LOCATION_ACCURACY = Object.freeze({ EXACT: 'exact', APPROXIMATE: 'approximate' });
 export const PLACEMENTS = Object.freeze(['building', 'road']);
