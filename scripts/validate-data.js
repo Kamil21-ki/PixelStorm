@@ -1,4 +1,4 @@
-// Walidacja plików data/*.json względem DATA_SCHEMAS.
+// Walidacja plików data/*.json względem DATA_SCHEMAS oraz data/shifts/*.json.
 import { readFileSync, readdirSync } from 'node:fs';
 import { DataLoader } from '../src/core/DataLoader.js';
 import { DATA_SCHEMAS } from '../src/core/config.js';
@@ -6,7 +6,9 @@ import { validateFirefightConfig } from '../src/systems/FirefightLogic.js';
 import { validateRescueConfig } from '../src/systems/RescueLogic.js';
 import { validateVideoScanConfig } from '../src/systems/VideoScanLogic.js';
 import { validateRadioData } from '../src/systems/radioTemplates.js';
+import { formatIssue, validateShifts } from '../src/systems/shiftValidation.js';
 import { validateTemplates } from '../src/entities/Incident.js';
+import { CityMap } from '../src/world/CityMap.js';
 
 const dir = new URL('../data/', import.meta.url);
 const sources = Object.fromEntries(
@@ -18,6 +20,33 @@ const sources = Object.fromEntries(
     ]),
 );
 
+// Dyżury: błędy zbieramy ze wszystkich plików naraz (plik + ścieżka pola).
+function checkShifts(data) {
+  const shiftsDir = new URL('shifts/', dir);
+  const shifts = {};
+  const problems = [];
+  for (const f of readdirSync(shiftsDir).filter((n) => n.endsWith('.json'))) {
+    const name = f.replace('.json', '');
+    try {
+      shifts[name] = JSON.parse(readFileSync(new URL(f, shiftsDir), 'utf8'));
+    } catch (err) {
+      problems.push(`data/shifts/${f}: niepoprawny JSON (${err.message})`);
+    }
+  }
+  const mapFile = new URL('../assets/maps/test-city.tmj', import.meta.url);
+  const map = CityMap.fromTiled(JSON.parse(readFileSync(mapFile, 'utf8')), 'test-city.tmj');
+  const ctx = {
+    templates: data.incidents.templates,
+    vehicles: data.vehicles,
+    districtIds: map.districts.map((d) => d.id),
+    cameraSlotIds: map.cameraSlots.map((s) => s.id),
+    radioEvents: Object.values(data.radio.topics).map((t) => t.event),
+  };
+  problems.push(...validateShifts(shifts, ctx).map(formatIssue));
+  if (Object.keys(shifts).length === 0) problems.push('data/shifts: brak plików dyżurów');
+  return problems;
+}
+
 try {
   const data = await new DataLoader(sources).loadAll(Object.keys(DATA_SCHEMAS));
   validateTemplates(data.incidents);
@@ -25,6 +54,11 @@ try {
   validateFirefightConfig(data.balance.minigames.types.firefight);
   validateVideoScanConfig(data.balance.minigames.types.videoscan);
   validateRescueConfig(data.balance.minigames.types.rescue, data.incidents.templates);
+  const problems = checkShifts(data);
+  if (problems.length) {
+    console.error(`Błędy w dyżurach (${problems.length}):\n${problems.join('\n')}`);
+    process.exit(1);
+  }
   console.log('Dane poprawne.');
 } catch (err) {
   console.error(err.message);

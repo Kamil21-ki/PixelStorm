@@ -6,7 +6,16 @@ export const TEXT_COLOR = '#e6edf7';
 export const ACCENT_COLOR = '#3ddc97';
 export const FONT_FAMILY = 'Segoe UI, sans-serif';
 
-export const SCENE_KEYS = { BOOT: 'Boot', MENU: 'Menu', CITY: 'City' };
+export const SCENE_KEYS = {
+  BOOT: 'Boot',
+  MENU: 'Menu',
+  BRIEFING: 'Briefing',
+  CITY: 'City',
+  DEBRIEF: 'Debrief',
+};
+
+// Klucz zapisu postępu kampanii (localStorage).
+export const SHIFT_PROGRESS_KEY = 'nexus.shiftProgress.v1';
 
 export const ASSET_KEYS = { CITY_MAP: 'map.city' };
 
@@ -242,6 +251,9 @@ export const DATA_SCHEMAS = {
     'minigames.types.firefight.scoring.winScore',
     'dispatch.baseVehicleSpeed',
     'dispatch.unitReturnDelaySec',
+    'shifts.overtimeGraceSec',
+    'shifts.defaultSenders.radio',
+    'shifts.defaultSenders.witness',
     'incidents.randomSpawn',
     'incidents.spawnIntervalSec',
     'incidents.spawnIntervalJitterSec',

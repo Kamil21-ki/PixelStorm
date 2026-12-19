@@ -5,6 +5,13 @@
     "max": 60
   },
   "timeSpeeds": [1, 2, 3],
+  "shifts": {
+    "overtimeGraceSec": 120,
+    "defaultSenders": {
+      "radio": "Centrala",
+      "witness": "Świadek"
+    }
+  },
   "slowMotionScale": 0.3,
   "minigames": {
     "slowMotionTweenMs": 600,

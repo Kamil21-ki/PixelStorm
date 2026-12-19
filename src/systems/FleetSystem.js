@@ -30,13 +30,12 @@ export class FleetSystem {
     this.bus.off('map:tile-unblocked', this.onTileUnblocked);
   }
 
-  // Jeden pojazd danego typu na każdą bazę z mapy.
-  spawnFromDepots() {
+  // Domyślnie jeden pojazd danego typu na każdą bazę z mapy. roster ({ typ: liczba },
+  // z dyżuru) zastępuje to: wozy danego typu rozdzielane po bazach swojej służby.
+  spawnFromDepots(roster = null) {
     const counters = {};
-    for (const depot of this.map.depots) {
-      const entry = Object.entries(this.specs).find(([, s]) => s.service === depot.service);
-      if (!entry) continue;
-      const [typeId, spec] = entry;
+    const slots = roster ? this.rosterSlots(roster) : this.defaultSlots();
+    for (const { depot, typeId, spec } of slots) {
       counters[typeId] = (counters[typeId] ?? 0) + 1;
       this.vehicles.push(
         new Vehicle({
@@ -50,6 +49,25 @@ export class FleetSystem {
       );
     }
     return this.vehicles;
+  }
+
+  defaultSlots() {
+    return this.map.depots.flatMap((depot) => {
+      const entry = Object.entries(this.specs).find(([, s]) => s.service === depot.service);
+      return entry ? [{ depot, typeId: entry[0], spec: entry[1] }] : [];
+    });
+  }
+
+  rosterSlots(roster) {
+    const slots = [];
+    for (const [typeId, count] of Object.entries(roster)) {
+      const spec = this.specs[typeId];
+      const depots = this.map.depots.filter((d) => d.service === spec?.service);
+      if (!depots.length) continue;
+      for (let i = 0; i < count; i++)
+        slots.push({ depot: depots[i % depots.length], typeId, spec });
+    }
+    return slots;
   }
 
   get(unitId) {

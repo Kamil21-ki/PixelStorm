@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
-import { ASSET_KEYS, SCENE_KEYS } from '../core/config.js';
+import { ASSET_KEYS, SCENE_KEYS, SHIFT_PROGRESS_KEY } from '../core/config.js';
 import { dataLoader } from '../core/index.js';
+import { loadShifts } from '../core/shiftSources.js';
+import { ShiftProgress } from '../systems/ShiftProgress.js';
 import { getMapSource } from '../core/assetSources.js';
 import { assets } from '../core/Assets.js';
 import { startAudio } from '../audio.js';
@@ -34,6 +36,8 @@ export class BootScene extends Phaser.Scene {
     try {
       const data = await dataLoader.loadAll();
       this.registry.set('data', data);
+      this.registry.set('shifts', loadShifts());
+      this.registry.set('progress', new ShiftProgress(globalThis.localStorage, SHIFT_PROGRESS_KEY));
       startAudio(data.balance);
       this.registry.set('cityMap', await loadCityMap(ASSET_KEYS.CITY_MAP));
     } catch (err) {

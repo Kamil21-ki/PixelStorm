@@ -5,13 +5,17 @@ import { INCIDENT_STATES, LOCATION_ACCURACY } from '../entities/Incident.js';
 // zgłoszenia w polu widzenia (lokalizacja dokładna + stan "detected").
 // cameraData: data/cameras.json; map: CityMap (cameraSlots, getBuilding).
 export class CameraSystem {
-  constructor({ cameraData, map, incidents, bus }) {
+  // enabledSlots: id slotów aktywnych na dyżurze (null = wszystkie).
+  constructor({ cameraData, map, incidents, bus, enabledSlots = null }) {
     this.data = cameraData;
     this.map = map;
     this.incidents = incidents;
     this.bus = bus;
     this.isBlocked = (x, y) => Boolean(map.getBuilding(x, y));
-    this.cameras = map.cameraSlots.map((slot, i) => this.createCamera(slot, i + 1));
+    this.cameras = map.cameraSlots
+      .map((slot, i) => ({ slot, number: i + 1 }))
+      .filter(({ slot }) => !enabledSlots || enabledSlots.includes(slot.id))
+      .map(({ slot, number }) => this.createCamera(slot, number));
     this.onCreated = ({ id }) => this.scan(this.incidents.get(id));
     bus.on('incident:created', this.onCreated);
   }

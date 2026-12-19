@@ -65,8 +65,10 @@ export class IncidentSystem {
   }
 
   // Kafle pasujące do szablonu (budynek / droga w dozwolonych dzielnicach).
-  candidates(templateId) {
-    if (this.candidateCache.has(templateId)) return this.candidateCache.get(templateId);
+  // districtIds: opcjonalne zawężenie do dzielnic dyżuru.
+  candidates(templateId, districtIds = null) {
+    const cacheKey = districtIds ? `${templateId}|${districtIds.join(',')}` : templateId;
+    if (this.candidateCache.has(cacheKey)) return this.candidateCache.get(cacheKey);
     const t = this.templates[templateId];
     const has = t.placement === 'road' ? this.map.getRoad : this.map.getBuilding;
     const tiles = [];
@@ -75,20 +77,26 @@ export class IncidentSystem {
         if (!has.call(this.map, x, y)) continue;
         const district = this.map.districtAt?.(x, y);
         if (t.districts && !t.districts.includes(district?.id)) continue;
+        if (districtIds && !districtIds.includes(district?.id)) continue;
         tiles.push({ x, y });
       }
     }
-    this.candidateCache.set(templateId, tiles);
+    this.candidateCache.set(cacheKey, tiles);
     return tiles;
   }
 
   // Tworzy zgłoszenie; bez templateId / position losuje. -> Incident | null.
-  spawn({ templateId = this.pickTemplateId(), position = null, districtId } = {}) {
+  spawn({
+    templateId = this.pickTemplateId(),
+    position = null,
+    districtId,
+    districtIds = null,
+  } = {}) {
     const template = this.templates[templateId];
     if (!template) throw new Error(`IncidentSystem: nieznany szablon "${templateId}"`);
     let pos = position;
     if (!pos) {
-      const tiles = this.candidates(templateId);
+      const tiles = this.candidates(templateId, districtIds);
       if (tiles.length === 0) return null;
       pos = tiles[Math.floor(this.rng() * tiles.length)];
     }
