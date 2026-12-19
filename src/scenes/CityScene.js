@@ -3,12 +3,14 @@ import {
   DEBUG_BLOCK_KEY,
   DEBUG_INCIDENT_KEY,
   DEBUG_KEY,
+  DEBUG_MINIGAME_KEY,
   FONT_FAMILY,
   INCIDENT_UI,
   MAP_CAMERA,
   MAP_COLORS,
   SCENE_KEYS,
   VEHICLE_RENDER,
+  minigameSceneKey,
 } from '../core/config.js';
 import { eventBus, gameClock } from '../core/index.js';
 import { createSeededRng } from '../core/seededRng.js';
@@ -20,8 +22,12 @@ import { FleetSystem } from '../systems/FleetSystem.js';
 import { GreenWaveSystem } from '../systems/GreenWaveSystem.js';
 import { HazardSystem } from '../systems/HazardSystem.js';
 import { IncidentSystem } from '../systems/IncidentSystem.js';
+import { MinigameManager } from '../systems/MinigameManager.js';
+import { SlowMotion } from '../systems/SlowMotion.js';
+import { MINIGAME_TYPES } from '../minigames/index.js';
 import { IncidentPanel } from '../ui/IncidentPanel.js';
 import { MapHud } from '../ui/MapHud.js';
+import { MinigameDebugPanel } from '../ui/MinigameDebugPanel.js';
 import { Pathfinder } from '../world/Pathfinder.js';
 import { TrafficModel } from '../world/TrafficModel.js';
 import { CameraMarker } from './city/CameraMarker.js';
@@ -60,6 +66,7 @@ export class CityScene extends Phaser.Scene {
     this.createIncidents();
     this.createCameras();
     this.createHazards();
+    this.createMinigames();
 
     this.hoverDistrictId = undefined;
     this.hoverTile = null;
@@ -70,9 +77,14 @@ export class CityScene extends Phaser.Scene {
     this.input.keyboard.addKey(DEBUG_KEY, true).on('down', () => this.toggleDebug());
     this.input.keyboard.addKey(DEBUG_BLOCK_KEY).on('down', () => this.toggleBlockAtCursor());
     this.input.keyboard.addKey(DEBUG_INCIDENT_KEY).on('down', () => this.spawnDebugIncident());
-    this.input.keyboard.once('keydown-ESC', () => this.scene.start(SCENE_KEYS.MENU));
+    this.input.keyboard
+      .addKey(DEBUG_MINIGAME_KEY, true)
+      .on('down', () => this.minigamePanel.toggle());
+    this.input.keyboard.on('keydown-ESC', () => this.onEscape());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.hud.destroy();
+      this.minigamePanel.destroy();
+      this.minigames.destroy();
       this.incidentPanel.destroy();
       this.cameraPreviews.destroy();
       this.cameraSystem.destroy();
@@ -182,6 +194,53 @@ export class CityScene extends Phaser.Scene {
     });
   }
 
+  // Minigry: nakładka nad miastem, slow-motion, efekty na zgłoszeniu.
+  createMinigames() {
+    const { balance } = this.registry.get('data');
+    this.minigames = new MinigameManager({
+      bus: eventBus,
+      incidents: this.incidents,
+      fleet: this.fleet,
+      fire: this.fire,
+      slowMotion: new SlowMotion({ clock: gameClock, balance }),
+      balance,
+      launcher: {
+        open: (type, params) => this.scene.launch(minigameSceneKey(type), params),
+        close: (type) => this.scene.stop(minigameSceneKey(type)),
+      },
+    });
+    this.minigameEndFrame = -1;
+    this.minigamePanel = new MinigameDebugPanel({
+      types: MINIGAME_TYPES,
+      getIncidentId: () => this.selectedIncidentId,
+      onStart: (type) => this.minigames.start({ type, incidentId: this.selectedIncidentId }),
+    });
+    const handlers = [
+      [
+        'minigame:start',
+        () => {
+          this.cameraCtl.locked = true;
+          this.cameraCtl.isDragging = false;
+        },
+      ],
+      [
+        'minigame:end',
+        () => {
+          this.cameraCtl.locked = false;
+          this.minigameEndFrame = this.game.getFrame();
+        },
+      ],
+    ];
+    for (const [name, fn] of handlers) eventBus.on(name, fn);
+    this.busHandlers.push(...handlers);
+  }
+
+  // Esc: w minigrze przerywa ją (obsługuje nakładka), poza nią wraca do menu.
+  onEscape() {
+    if (this.minigames.isActive || this.game.getFrame() === this.minigameEndFrame) return;
+    this.scene.start(SCENE_KEYS.MENU);
+  }
+
   // Sieć kamer AI: stożki pod zgłoszeniami, ikony nad nimi, podglądy na żywo.
   createCameras() {
     const data = this.registry.get('data');
@@ -243,13 +302,14 @@ export class CityScene extends Phaser.Scene {
   }
 
   spawnDebugIncident() {
-    if (!this.debugOn) return;
+    if (!this.debugOn || this.minigames.isActive) return;
     const inc = this.incidents.spawn();
     if (inc) eventBus.emit('incident:focus', { id: inc.id, source: 'list' });
   }
 
   update(time, delta) {
     this.cameraCtl.update(delta);
+    this.minigames.update(delta);
     this.fleet.update(delta);
     this.greenWave.update(delta);
     this.incidents.update(delta);
@@ -277,6 +337,7 @@ export class CityScene extends Phaser.Scene {
   // klik w mapę wysyła zaznaczony pojazd.
   onPointerUp(pointer) {
     // Puszczenie przycisku nad panelem HTML też trafia do Phasera - pomijamy.
+    if (this.minigames.isActive) return;
     if (pointer.event?.target !== this.game.canvas || this.cameraCtl.isDragging) return;
     const world = this.cameraCtl.screenToWorld(pointer.x, pointer.y);
     if (!this.debugOn || !this.selectedUnitId) {
@@ -320,7 +381,7 @@ export class CityScene extends Phaser.Scene {
 
   toggleBlockAtCursor() {
     const t = this.hoverTile;
-    if (!this.debugOn || !t) return;
+    if (!this.debugOn || !t || this.minigames.isActive) return;
     if (!this.pathfinder.unblockTile(t.x, t.y)) this.pathfinder.blockTile(t.x, t.y);
   }
 
@@ -435,6 +496,7 @@ export class CityScene extends Phaser.Scene {
       'klik pojazd -> klik cel: wyślij',
       `${DEBUG_BLOCK_KEY}: blokada kafla`,
       `${DEBUG_INCIDENT_KEY}: losowe zgłoszenie`,
+      `${DEBUG_MINIGAME_KEY}: panel minigier`,
     );
     this.hud.setDebugText(lines.join('\n'));
   }

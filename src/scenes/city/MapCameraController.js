@@ -16,6 +16,7 @@ export class MapCameraController {
     this.keys = scene.input.keyboard.addKeys('W,A,S,D');
     this.drag = null;
     this.isDragging = false;
+    this.locked = false; // minigra nad mapą przejmuje wejście
 
     scene.input.on('pointerdown', (p) => {
       this.drag = { x: p.x, y: p.y, scrollX: this.cam.scrollX, scrollY: this.cam.scrollY };
@@ -27,7 +28,7 @@ export class MapCameraController {
   }
 
   onPointerMove(p) {
-    if (!this.drag || !p.isDown) return;
+    if (this.locked || !this.drag || !p.isDown) return;
     const dx = p.x - this.drag.x;
     const dy = p.y - this.drag.y;
     if (!this.isDragging && Math.hypot(dx, dy) < MAP_CAMERA.dragThresholdPx) return;
@@ -40,6 +41,7 @@ export class MapCameraController {
 
   // Punkt świata pod kursorem pozostaje w miejscu.
   zoomAt(p, deltaY) {
+    if (this.locked) return;
     const cam = this.cam;
     const factor = deltaY > 0 ? 1 / MAP_CAMERA.zoomStep : MAP_CAMERA.zoomStep;
     const zoom = Phaser.Math.Clamp(cam.zoom * factor, MAP_CAMERA.zoomMin, MAP_CAMERA.zoomMax);
@@ -60,6 +62,7 @@ export class MapCameraController {
   }
 
   update(deltaMs) {
+    if (this.locked) return;
     const step = (MAP_CAMERA.panSpeedPx * deltaMs) / 1000 / this.cam.zoom;
     const k = this.keys;
     const dx = (k.D.isDown ? 1 : 0) - (k.A.isDown ? 1 : 0);

@@ -1,0 +1,160 @@
+import { MinigameRun, validateDuration } from '../minigames/MinigameRun.js';
+import { applyMinigameEffects } from './MinigameEffects.js';
+
+// Uruchamia minigry po unit:arrived, zbiera wynik, stosuje effects do zgłoszenia.
+// Czysta logika: scenę-nakładkę otwiera `launcher` ({ open(type, params), close(type) }).
+// balance: pełne balance.json (używa minigames, minigameDurationSec).
+// slowMotion: SlowMotion; fire: FireSystem (opcjonalnie).
+export class MinigameManager {
+  constructor({ bus, incidents, fleet, fire = null, slowMotion, balance, launcher }) {
+    this.bus = bus;
+    this.incidents = incidents;
+    this.fleet = fleet;
+    this.fire = fire;
+    this.slowMotion = slowMotion;
+    this.config = balance.minigames;
+    this.limits = balance.minigameDurationSec;
+    this.launcher = launcher;
+    this.active = null; // { type, incidentId, unitId, run }
+    this.queue = []; // oczekujące przyjazdy: { unitId, incidentId }
+
+    this.onArrived = ({ unitId, incidentId }) => this.handleArrival(unitId, incidentId);
+    bus.on('unit:arrived', this.onArrived);
+    // Do końca minigry zgłoszenie nie może się zamknąć "po czasie na miejscu".
+    incidents.addResolveGuard((inc) => !this.isBusyWith(inc.id));
+  }
+
+  destroy() {
+    this.bus.off('unit:arrived', this.onArrived);
+    if (this.active) this.launcher.close(this.active.type);
+    this.active = null;
+    this.queue = [];
+    this.slowMotion.reset();
+  }
+
+  get isActive() {
+    return this.active !== null;
+  }
+
+  isBusyWith(incidentId) {
+    return (
+      this.active?.incidentId === incidentId || this.queue.some((q) => q.incidentId === incidentId)
+    );
+  }
+
+  // Pierwsza minigra z autoLaunch pasująca do służby jednostki i typu zgłoszenia.
+  selectType(service, incidentType) {
+    for (const [type, cfg] of Object.entries(this.config.types)) {
+      if (
+        cfg.autoLaunch &&
+        cfg.services.includes(service) &&
+        cfg.incidentTypes.includes(incidentType)
+      ) {
+        return type;
+      }
+    }
+    return null;
+  }
+
+  handleArrival(unitId, incidentId) {
+    const incident = incidentId ? this.incidents.get(incidentId) : null;
+    const unit = this.fleet.get(unitId);
+    if (!incident || !unit || incident.isClosed) return;
+    if (!this.selectType(unit.service, incident.type)) return;
+    this.queue.push({ unitId, incidentId });
+    this.startNext();
+  }
+
+  startNext() {
+    while (!this.active && this.queue.length > 0) {
+      const { unitId, incidentId } = this.queue.shift();
+      const incident = this.incidents.get(incidentId);
+      const unit = this.fleet.get(unitId);
+      if (!incident || incident.isClosed || !unit) continue;
+      const type = this.selectType(unit.service, incident.type);
+      if (type) this.start({ type, incidentId, unitId });
+    }
+  }
+
+  // Start wprost (także z panelu debug, z fałszywymi parametrami). -> sesja albo null.
+  start({ type, incidentId = null, unitId = null, extra = {} }) {
+    const cfg = this.config.types[type];
+    if (!cfg) throw new Error(`MinigameManager: nieznana minigra "${type}"`);
+    if (this.active) return null;
+    const durationSec = validateDuration(type, cfg.durationSec, this.limits);
+    const run = new MinigameRun({
+      type,
+      incidentId,
+      durationSec,
+      penalties: this.config.penalties,
+    });
+    this.active = { type, incidentId, unitId, run };
+    this.slowMotion.enter();
+    this.bus.emit('minigame:start', { type, incidentId, unitId, durationSec });
+    this.launcher.open(type, {
+      type,
+      incidentId,
+      unitId,
+      durationSec,
+      extra,
+      dimAlpha: this.config.dimAlpha,
+      control: {
+        run,
+        tick: (rawDeltaMs) => this.tick(rawDeltaMs),
+        complete: (result) => this.complete(result),
+        abort: () => this.abort(),
+      },
+    });
+    return this.active;
+  }
+
+  // Skala czasu: ruch tweenu zależy od surowej delty klatki.
+  update(rawDeltaMs) {
+    this.slowMotion.update(rawDeltaMs);
+  }
+
+  // Timer minigry (czas rzeczywisty). -> wynik, gdy czas minął, inaczej null.
+  tick(rawDeltaMs) {
+    if (!this.active) return null;
+    const outcome = this.active.run.tick(rawDeltaMs);
+    return outcome ? this.finalize(outcome) : null;
+  }
+
+  // result: { success, score?, effects? }. -> pełny wynik albo null (brak aktywnej minigry).
+  complete(result) {
+    if (!this.active) return null;
+    const outcome = this.active.run.complete(result);
+    return outcome ? this.finalize(outcome) : null;
+  }
+
+  // Esc: porażka z karą.
+  abort() {
+    if (!this.active) return null;
+    const outcome = this.active.run.abort();
+    return outcome ? this.finalize(outcome) : null;
+  }
+
+  finalize(outcome) {
+    const { type, unitId } = this.active;
+    this.active = null;
+    this.slowMotion.exit();
+    const applied = applyMinigameEffects({
+      effects: outcome.effects,
+      success: outcome.success,
+      incident: this.incidents.get(outcome.incidentId),
+      incidents: this.incidents,
+      fire: this.fire,
+      source: type,
+    });
+    const result = { ...outcome, applied };
+    this.bus.emit('minigame:end', {
+      type,
+      incidentId: outcome.incidentId,
+      unitId,
+      result,
+      score: outcome.score,
+    });
+    this.startNext();
+    return result;
+  }
+}

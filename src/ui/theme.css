@@ -342,3 +342,38 @@ body {
 .camera-frame__close:hover {
   background: var(--color-danger);
 }
+
+/* Panel testowy minigier */
+.minigame-debug {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 12px;
+  background: color-mix(in srgb, var(--color-bg) 92%, transparent);
+  border: 1px solid var(--color-warning);
+  font: 13px/1.4 var(--font-mono);
+  color: var(--color-warning);
+  z-index: 10;
+}
+
+.minigame-debug[hidden] {
+  display: none;
+}
+
+.minigame-debug__target {
+  color: var(--color-muted);
+}
+
+.minigame-debug button {
+  padding: 4px 10px;
+  background: var(--color-panel);
+  border: 1px solid var(--color-warning);
+  color: var(--color-warning);
+  font: inherit;
+  cursor: pointer;
+}

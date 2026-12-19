@@ -75,6 +75,24 @@ export const VEHICLE_RENDER = {
 export const DEBUG_KEY = 'F3';
 export const DEBUG_BLOCK_KEY = 'B';
 export const DEBUG_INCIDENT_KEY = 'N';
+export const DEBUG_MINIGAME_KEY = 'F4';
+
+// Klucz sceny-nakładki minigry; typ z balance.minigames.types.
+export const minigameSceneKey = (type) => `Minigame:${type}`;
+
+// Nakładka minigry (UX, nie balans).
+export const MINIGAME_UI = {
+  depth: 1000,
+  timerBar: { width: 520, height: 10, y: 36, bg: 0x1d2230, fill: 0x3ddc97, warn: 0xff5d5d },
+  warnRatio: 0.25, // ostatnie 25% czasu: pasek na czerwono
+  titleFont: '28px',
+  hintFont: '16px',
+  buttonFont: '24px',
+  buttonPad: { x: 28, y: 14 },
+  buttonWin: '#3ddc97',
+  buttonLose: '#ff5d5d',
+  hintText: 'Esc - przerwij (porażka z karą)',
+};
 
 // Kolory powagi zgłoszenia 1-5 (mapa i panele HTML).
 export const SEVERITY_COLORS = ['#3ddc97', '#b5e04f', '#ffc857', '#ff8c42', '#ff3b3b'];
@@ -150,6 +168,11 @@ export const DATA_SCHEMAS = {
     'minigameDurationSec.min',
     'minigameDurationSec.max',
     'slowMotionScale',
+    'minigames.slowMotionTweenMs',
+    'minigames.dimAlpha',
+    'minigames.penalties.abort',
+    'minigames.penalties.timeout',
+    'minigames.types',
     'dispatch.baseVehicleSpeed',
     'dispatch.unitReturnDelaySec',
     'incidents.randomSpawn',
