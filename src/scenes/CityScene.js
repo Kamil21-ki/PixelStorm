@@ -25,7 +25,7 @@ import { IncidentSystem } from '../systems/IncidentSystem.js';
 import { MinigameManager } from '../systems/MinigameManager.js';
 import { SlowMotion } from '../systems/SlowMotion.js';
 import { MINIGAME_TYPES } from '../minigames/index.js';
-import { IncidentPanel } from '../ui/IncidentPanel.js';
+import { DispatchHud } from '../ui/DispatchHud.js';
 import { MapHud } from '../ui/MapHud.js';
 import { MinigameDebugPanel } from '../ui/MinigameDebugPanel.js';
 import { Pathfinder } from '../world/Pathfinder.js';
@@ -37,6 +37,7 @@ import { FireRenderer } from './city/FireRenderer.js';
 import { IncidentMarker } from './city/IncidentMarker.js';
 import { MapCameraController } from './city/MapCameraController.js';
 import { TrafficOverlay } from './city/TrafficOverlay.js';
+import { UiBridge } from './city/UiBridge.js';
 import { VehicleSprite } from './city/VehicleSprite.js';
 
 export class CityScene extends Phaser.Scene {
@@ -51,6 +52,7 @@ export class CityScene extends Phaser.Scene {
 
     this.mapRenderer = new CityMapRenderer(this, this.map);
     this.mapRenderer.draw();
+    this.createHud();
     this.cameraCtl = new MapCameraController(this, this.map.width * ts, this.map.height * ts, ts);
     this.hud = new MapHud();
     this.createDebugLayer();
@@ -67,6 +69,7 @@ export class CityScene extends Phaser.Scene {
     this.createCameras();
     this.createHazards();
     this.createMinigames();
+    this.createBridge();
 
     this.hoverDistrictId = undefined;
     this.hoverTile = null;
@@ -80,12 +83,13 @@ export class CityScene extends Phaser.Scene {
     this.input.keyboard
       .addKey(DEBUG_MINIGAME_KEY, true)
       .on('down', () => this.minigamePanel.toggle());
-    this.input.keyboard.on('keydown-ESC', () => this.onEscape());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.hud.destroy();
       this.minigamePanel.destroy();
       this.minigames.destroy();
-      this.incidentPanel.destroy();
+      this.bridge.destroy();
+      this.dispatchHud.destroy();
+      eventBus.off('ui:layout', this.onLayout);
       this.cameraPreviews.destroy();
       this.cameraSystem.destroy();
       this.fireRenderer.destroy();
@@ -102,6 +106,40 @@ export class CityScene extends Phaser.Scene {
       height: this.map.height,
       districts: this.map.districts.map(({ id, name }) => ({ id, name })),
     });
+  }
+
+  // Interfejs HTML (kolumny, góra, dół). Mapa dostaje obszar bez prawej kolumny.
+  createHud() {
+    const { balance } = this.registry.get('data');
+    this.dispatchHud = new DispatchHud({
+      bus: eventBus,
+      canvas: this.game.canvas,
+      speeds: balance.timeSpeeds,
+      maxPreviews: balance.cameras.maxPreviews,
+    });
+    this.applyMapViewport(this.dispatchHud.layout.mapViewport());
+    this.onLayout = (vp) => this.applyMapViewport(vp);
+    eventBus.on('ui:layout', this.onLayout);
+  }
+
+  applyMapViewport({ x, y, width, height }) {
+    this.cameras.main.setViewport(x, y, width, height);
+  }
+
+  // Most UI <-> systemy: żądania z interfejsu i stan do wyświetlenia (ui:snapshot).
+  createBridge() {
+    this.bridge = new UiBridge({
+      bus: eventBus,
+      clock: gameClock,
+      incidents: this.incidents,
+      fleet: this.fleet,
+      dispatch: this.dispatch,
+      greenWave: this.greenWave,
+      map: this.map,
+      minigames: this.minigames,
+      onMenu: () => this.scene.start(SCENE_KEYS.MENU),
+    });
+    this.bridge.publish();
   }
 
   createFleet() {
@@ -146,12 +184,6 @@ export class CityScene extends Phaser.Scene {
       fleet: this.fleet,
       incidents: this.incidents,
       pathfinder: this.pathfinder,
-      bus: eventBus,
-    });
-    this.incidentPanel = new IncidentPanel({
-      incidents: this.incidents,
-      dispatch: this.dispatch,
-      map: this.map,
       bus: eventBus,
     });
     this.incidentMarkers = new Map();
@@ -209,7 +241,6 @@ export class CityScene extends Phaser.Scene {
         close: (type) => this.scene.stop(minigameSceneKey(type)),
       },
     });
-    this.minigameEndFrame = -1;
     this.minigamePanel = new MinigameDebugPanel({
       types: MINIGAME_TYPES,
       getIncidentId: () => this.selectedIncidentId,
@@ -227,18 +258,11 @@ export class CityScene extends Phaser.Scene {
         'minigame:end',
         () => {
           this.cameraCtl.locked = false;
-          this.minigameEndFrame = this.game.getFrame();
         },
       ],
     ];
     for (const [name, fn] of handlers) eventBus.on(name, fn);
     this.busHandlers.push(...handlers);
-  }
-
-  // Esc: w minigrze przerywa ją (obsługuje nakładka), poza nią wraca do menu.
-  onEscape() {
-    if (this.minigames.isActive || this.game.getFrame() === this.minigameEndFrame) return;
-    this.scene.start(SCENE_KEYS.MENU);
   }
 
   // Sieć kamer AI: stożki pod zgłoszeniami, ikony nad nimi, podglądy na żywo.
@@ -261,7 +285,7 @@ export class CityScene extends Phaser.Scene {
     );
     this.cameraPreviews = new CameraPreviews({
       scene: this,
-      maxPreviews: data.balance.cameras.maxPreviews,
+      panel: this.dispatchHud.cameraPanel,
       tileSize: this.map.tileSize,
       ignored: [coneLayer],
       onChange: (id, open) => this.cameraMarkers.get(id)?.setSelected(open),
@@ -325,7 +349,7 @@ export class CityScene extends Phaser.Scene {
     if (this.panelRefreshMs >= INCIDENT_UI.refreshMs) {
       this.panelRefreshMs = 0;
       this.cameraSystem.revealThroughPreviews(this.cameraPreviews.open.keys());
-      this.incidentPanel.tick();
+      this.bridge.publish();
     }
     if (this.debugOn) {
       this.drawDebugRoutes();

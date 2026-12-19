@@ -1,20 +1,18 @@
 import { CAMERA_PREVIEW } from '../../core/config.js';
-import { CameraPreviewPanel } from '../../ui/CameraPreviewPanel.js';
 
-// Podglądy na żywo: dodatkowa kamera Phasera wycentrowana na obszarze kamery AI
+// Podglądy na żywo (panel HTML w prawej kolumnie wskazuje prostokąt): dodatkowa kamera Phasera wycentrowana na obszarze kamery AI
 // (połowa zasięgu wzdłuż kierunku patrzenia). Najwyżej maxPreviews naraz;
 // otwarcie kolejnego zamyka najstarszy.
 export class CameraPreviews {
-  constructor({ scene, maxPreviews, tileSize, ignored = [], onChange = () => {} }) {
+  constructor({ scene, panel, tileSize, ignored = [], onChange = () => {} }) {
     this.scene = scene;
-    this.max = maxPreviews;
+    this.max = panel.size;
     this.ts = tileSize;
     this.ignored = ignored; // obiekty niewidoczne w podglądzie (stożki)
     this.onChange = onChange;
     this.open = new Map(); // id -> { camera, view, index, version }
-    this.panel = new CameraPreviewPanel({ canvas: scene.game.canvas });
-    this.onResize = () => this.panel.layout();
-    scene.scale.on('resize', this.onResize);
+    this.panel = panel;
+    this.panel.onLayout = () => this.relayout();
   }
 
   isOpen(id) {
@@ -32,7 +30,7 @@ export class CameraPreviews {
     let index = 0;
     while (used.has(index)) index++;
 
-    const r = CameraPreviewPanel.slotRect(index);
+    const r = this.panel.slotRect(index);
     const view = this.scene.cameras.add(r.x, r.y, r.width, r.height);
     view.setBackgroundColor(CAMERA_PREVIEW.backgroundColor);
     view.ignore(this.ignored);
@@ -65,14 +63,22 @@ export class CameraPreviews {
     p.version = camera.version;
   }
 
+  // Zmiana rozmiaru okna: widoki podążają za miejscami w kolumnie.
+  relayout() {
+    for (const [id, p] of this.open) {
+      const r = this.panel.slotRect(p.index);
+      p.view.setViewport(r.x, r.y, r.width, r.height);
+      this.frame(id);
+    }
+  }
+
   // Parametry kamery mogły się zmienić (ulepszenie) - przelicz kadr.
   update() {
     for (const [id, p] of this.open) if (p.version !== p.camera.version) this.frame(id);
   }
 
   destroy() {
-    this.scene.scale.off('resize', this.onResize);
-    this.panel.destroy();
+    this.panel.onLayout = () => {};
     this.open.clear();
   }
 }

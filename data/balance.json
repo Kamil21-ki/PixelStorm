@@ -4,6 +4,7 @@
     "min": 15,
     "max": 60
   },
+  "timeSpeeds": [1, 2, 3],
   "slowMotionScale": 0.3,
   "minigames": {
     "slowMotionTweenMs": 600,
