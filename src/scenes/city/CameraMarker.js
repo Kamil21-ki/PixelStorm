@@ -1,4 +1,5 @@
 import { CAMERA_RENDER, MAP_COLORS as C } from '../../core/config.js';
+import { ATLAS_KEY, hasFrame } from './atlas.js';
 
 // Ikona kamery AI i podświetlony stożek widoczności (z przesłanianiem przez budynki).
 export class CameraMarker {
@@ -11,6 +12,11 @@ export class CameraMarker {
     this.icon = scene.add.graphics();
     coneLayer.add(this.cone);
     iconLayer.add(this.icon);
+    this.pinScale = this.ts / 32;
+    this.pin = hasFrame(scene, 'icon.camera')
+      ? scene.add.image(0, 0, ATLAS_KEY, 'icon.camera').setOrigin(0.5, 1).setScale(this.pinScale)
+      : null;
+    if (this.pin) iconLayer.add(this.pin);
     this.setSelected(false);
   }
 
@@ -40,6 +46,15 @@ export class CameraMarker {
 
   drawIcon() {
     const { x, y } = this.worldPosition;
+    if (this.pin) {
+      this.pin.setPosition(x, y);
+      this.icon.clear();
+      if (this.selected) {
+        this.icon.lineStyle(2, C.cameraSelected, 1);
+        this.icon.strokeCircle(x, y - 23 * this.pinScale, 19 * this.pinScale);
+      }
+      return;
+    }
     const r = (CAMERA_RENDER.iconTiles * this.ts) / 2;
     const dir = (this.camera.directionDeg * Math.PI) / 180;
     const g = this.icon;
@@ -59,7 +74,8 @@ export class CameraMarker {
 
   hitTest(worldX, worldY) {
     const { x, y } = this.worldPosition;
-    return Math.hypot(worldX - x, worldY - y) <= CAMERA_RENDER.hitRadiusTiles * this.ts;
+    const cy = this.pin ? y - 14 * this.pinScale : y;
+    return Math.hypot(worldX - x, worldY - cy) <= CAMERA_RENDER.hitRadiusTiles * this.ts;
   }
 
   sync() {
@@ -69,5 +85,6 @@ export class CameraMarker {
   destroy() {
     this.cone.destroy();
     this.icon.destroy();
+    this.pin?.destroy();
   }
 }

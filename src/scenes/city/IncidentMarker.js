@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { INCIDENT_RENDER, severityColor } from '../../core/config.js';
 import { INCIDENT_STATES, LOCATION_ACCURACY } from '../../entities/Incident.js';
+import { ATLAS_KEY, hasFrame } from './atlas.js';
 
 const toColor = (css) => Phaser.Display.Color.HexStringToColor(css).color;
 const PULSING = new Set([INCIDENT_STATES.REPORTED, INCIDENT_STATES.DETECTED]);
@@ -16,7 +17,17 @@ export class IncidentMarker {
     this.area = scene.add.graphics();
     this.icon = scene.add.graphics();
     this.outline = scene.add.graphics();
-    this.iconBox = scene.add.container(0, 0, [this.outline, this.icon]);
+    const frame = `icon.pin.${incident.type}`;
+    this.pinScale = tileSize / 32;
+    // Pinezka z atlasu (czubek = pozycja zgłoszenia), tonowana kolorem powagi.
+    this.pin = hasFrame(scene, frame)
+      ? scene.add.image(0, 0, ATLAS_KEY, frame).setOrigin(0.5, 1).setScale(this.pinScale)
+      : null;
+    this.iconBox = scene.add.container(0, 0, [
+      this.outline,
+      this.icon,
+      ...(this.pin ? [this.pin] : []),
+    ]);
     layer.add([this.area, this.iconBox]);
     this.drawIcon();
     this.accuracy = null;
@@ -44,6 +55,14 @@ export class IncidentMarker {
   }
 
   drawIcon() {
+    if (this.pin) {
+      this.pin.setTint(this.color);
+      this.icon.clear();
+      this.outline.clear();
+      this.outline.lineStyle(2, INCIDENT_RENDER.selectedColor, 1);
+      this.outline.strokeCircle(0, -23 * this.pinScale, 19 * this.pinScale);
+      return;
+    }
     const half = (INCIDENT_RENDER.markerTiles * this.tileSize) / 2;
     this.icon.clear();
     this.icon.fillStyle(INCIDENT_RENDER.edgeColor, 1);
@@ -74,7 +93,8 @@ export class IncidentMarker {
 
   hitTest(worldX, worldY) {
     const { x, y } = this.worldPosition;
-    return Math.hypot(worldX - x, worldY - y) <= INCIDENT_RENDER.hitRadiusTiles * this.tileSize;
+    const cy = this.pin ? y - 14 * this.pinScale : y; // główka pinezki jest nad punktem
+    return Math.hypot(worldX - x, worldY - cy) <= INCIDENT_RENDER.hitRadiusTiles * this.tileSize;
   }
 
   sync(timeMs) {

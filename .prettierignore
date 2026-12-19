@@ -4,3 +4,4 @@ release
 legacy
 package-lock.json
 CLAUDE.md
+assets/sprites/*.json

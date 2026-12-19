@@ -1,6 +1,13 @@
+import Phaser from 'phaser';
 import { MAP_COLORS as C } from '../../core/config.js';
+import { ATLAS_KEY, NEIGHBORS, hasAtlas, tileHash } from './atlas.js';
 
-// Rysuje mapę zastępczo (kształty Graphics) - do czasu tilesetu graficznego.
+const WATER_FRAMES = 4;
+const WATER_FRAME_MS = 450;
+const TREE_CHANCE_PERCENT = 24;
+const GLOW_COLOR = 0xffc878;
+
+// Rysuje mapę z atlasu grafik (pixel art); bez atlasu - zastępczo kształtami Graphics.
 export class CityMapRenderer {
   constructor(scene, map) {
     this.scene = scene;
@@ -10,14 +17,113 @@ export class CityMapRenderer {
 
   draw() {
     const { scene } = this;
-    this.base = scene.add.graphics();
-    this.drawGround(this.base);
-    this.drawRoads(this.base);
-    this.drawBuildings(this.base);
+    this.textured = hasAtlas(scene);
+    if (this.textured) {
+      this.drawTextured();
+      this.base = scene.add.graphics();
+    } else {
+      this.base = scene.add.graphics();
+      this.drawGround(this.base);
+      this.drawRoads(this.base);
+      this.drawBuildings(this.base);
+    }
     this.drawDistrictBorders(this.base);
     this.markers = scene.add.graphics();
     this.drawMarkers(this.markers);
     this.hover = scene.add.graphics();
+  }
+
+  tileImage(x, y, frame) {
+    const ts = this.ts;
+    return this.scene.add
+      .image(x * ts, y * ts, ATLAS_KEY, frame)
+      .setOrigin(0)
+      .setDisplaySize(ts, ts);
+  }
+
+  inBounds(x, y) {
+    return x >= 0 && y >= 0 && x < this.map.width && y < this.map.height;
+  }
+
+  // Maska sąsiadów (N=1, E=2, S=4, W=8), dla których test(nx, ny) jest prawdą.
+  neighborMask(x, y, test) {
+    let mask = 0;
+    for (const [dx, dy, bit] of NEIGHBORS) {
+      if (this.inBounds(x + dx, y + dy) && test(x + dx, y + dy)) mask |= bit;
+    }
+    return mask;
+  }
+
+  drawTextured() {
+    const { map } = this;
+    const terrainAt = (x, y) => map.getTerrain(x, y);
+    this.waterTiles = [];
+    this.eachTile((x, y) => {
+      const t = terrainAt(x, y);
+      if (t === 'water') {
+        this.waterTiles.push(this.tileImage(x, y, 'ground.water.f0'));
+      } else if (t === 'plaza') {
+        this.tileImage(x, y, `ground.plaza.v${tileHash(x, y) % 2}`);
+      } else {
+        const shore = this.neighborMask(x, y, (nx, ny) => terrainAt(nx, ny) === 'water');
+        this.tileImage(
+          x,
+          y,
+          shore ? `ground.grass.s${shore}` : `ground.grass.v${tileHash(x, y) % 4}`,
+        );
+      }
+    });
+    this.eachTile((x, y) => {
+      const road = map.getRoad(x, y);
+      if (!road) return;
+      const mask = this.neighborMask(x, y, (nx, ny) => Boolean(map.getRoad(nx, ny)));
+      this.tileImage(x, y, `road.${road.roadType}.m${mask}`);
+    });
+    this.eachTile((x, y) => {
+      const b = map.getBuilding(x, y);
+      if (!b) return;
+      const mask = this.neighborMask(x, y, (nx, ny) => map.getBuilding(nx, ny)?.kind === b.kind);
+      this.tileImage(x, y, `bld.${b.kind}.m${mask}.v${tileHash(x, y) % 2}`);
+    });
+    this.drawTrees();
+    this.startWaterAnimation();
+  }
+
+  drawTrees() {
+    const { map, ts } = this;
+    const reserved = new Set(
+      [...map.depots, ...map.cameraSlots, ...map.intersections].map(
+        (o) => `${o.tile.x},${o.tile.y}`,
+      ),
+    );
+    this.eachTile((x, y) => {
+      if (map.getTerrain(x, y) !== 'grass' || map.getRoad(x, y) || map.getBuilding(x, y)) return;
+      if (reserved.has(`${x},${y}`) || tileHash(x, y) % 100 >= TREE_CHANCE_PERCENT) return;
+      const jitter = (seed) => (tileHash(x + seed, y) % 9) - 4;
+      this.scene.add
+        .image(
+          x * ts + jitter(5),
+          y * ts + jitter(9),
+          ATLAS_KEY,
+          `deco.tree.v${tileHash(x + 7, y + 3) % 3}`,
+        )
+        .setOrigin(0)
+        .setScale(ts / 32);
+    });
+  }
+
+  // Woda faluje: wszystkie kafle wody zmieniają klatkę razem, co kilkaset ms.
+  startWaterAnimation() {
+    if (!this.waterTiles.length) return;
+    let frame = 0;
+    this.scene.time.addEvent({
+      delay: WATER_FRAME_MS,
+      loop: true,
+      callback: () => {
+        frame = (frame + 1) % WATER_FRAMES;
+        for (const img of this.waterTiles) img.setFrame(`ground.water.f${frame}`);
+      },
+    });
   }
 
   eachTile(fn) {
@@ -97,7 +203,16 @@ export class CityMapRenderer {
     const center = (t) => ({ x: (t.x + 0.5) * ts, y: (t.y + 0.5) * ts });
     for (const n of this.map.intersections) {
       const c = center(n.tile);
-      g.fillStyle(C.intersection, 0.8);
+      if (this.textured) {
+        // Ciepła poświata latarni nad skrzyżowaniem (nocny klimat).
+        this.scene.add
+          .image(c.x, c.y, ATLAS_KEY, 'fx.glow')
+          .setBlendMode(Phaser.BlendModes.ADD)
+          .setTint(GLOW_COLOR)
+          .setAlpha(0.35)
+          .setScale(ts / 32);
+      }
+      g.fillStyle(C.intersection, this.textured ? 0.25 : 0.8);
       g.fillCircle(c.x, c.y, ts / 8);
     }
     for (const s of this.map.cameraSlots) {
@@ -105,9 +220,13 @@ export class CityMapRenderer {
       g.lineStyle(1, C.cameraSlot, 0.7);
       g.strokeCircle(c.x, c.y, ts / 5);
     }
-    // Tymczasowe znaczniki baz; docelowe ikony w osobnym zadaniu.
+    // Ikony baz z atlasu; bez grafiki - tymczasowe kwadraty w kolorze służby.
     for (const d of this.map.depots) {
       const c = center(d.tile);
+      if (this.textured && this.scene.textures.get(ATLAS_KEY).has(`icon.depot.${d.service}`)) {
+        this.scene.add.image(c.x, c.y, ATLAS_KEY, `icon.depot.${d.service}`).setScale(ts / 32);
+        continue;
+      }
       g.fillStyle(C.depot[d.service], 1);
       g.fillRect(c.x - ts / 4, c.y - ts / 4, ts / 2, ts / 2);
       g.lineStyle(2, C.background, 1);

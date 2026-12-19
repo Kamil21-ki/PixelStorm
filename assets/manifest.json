@@ -1,3 +1,7 @@
 {
-  "map.city": "maps/test-city.tmj"
+  "map.city": "maps/test-city.tmj",
+  "atlas.nexus.image": "sprites/nexus.png",
+  "atlas.nexus.data": "sprites/nexus.json",
+  "fx.fire": "sprites/fx.fire.png",
+  "fx.smoke": "sprites/fx.smoke.png"
 }
