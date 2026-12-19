@@ -94,6 +94,65 @@ export const MINIGAME_UI = {
   hintText: 'Esc - przerwij (porażka z karą)',
 };
 
+// Taktyczne gaszenie: układ nakładki (px) i kolory; liczby rozgrywki są w balance.json.
+export const FIREFIGHT_UI = {
+  building: { x: 40, y: 110, w: 720, h: 540, fill: 0x1a2236, edge: 0x4a5878 },
+  side: { x: 800, y: 110, w: 440, h: 540, fill: 0x10151f, alpha: 0.94, pad: 16 },
+  fireColors: [0xff7a1a, 0xffb02e, 0xff4a1a],
+  flickerMs: 90,
+  hotspotMaxRadius: 34,
+  nozzle: { x: 400, y: 640 },
+  streamWidth: 6,
+  tankBar: { w: 220, h: 12, bg: 0x1d2230 },
+  plan: { x: 840, y: 190, w: 360, h: 220, fill: 0x1a2236, edge: 0x4a5878 },
+  exit: { w: 70, h: 26, ok: 0x3ddc97, blocked: 0xff5d5d, idle: 0x8a96b0 },
+  smokeColor: 0x6b7280,
+  groupDot: 8,
+  distressButton: { x: 1020, y: 590, color: '#ff3b3b' },
+  stepperButton: '#8a96b0',
+};
+
+// Skaner wideo AI: układ nakładki (px) i kolory; liczby rozgrywki są w balance.json.
+export const VIDEOSCAN_UI = {
+  view: { x: 40, y: 110, w: 720, h: 540 },
+  side: { x: 800, y: 110, w: 440, h: 540, fill: 0x10151f, alpha: 0.94, pad: 16 },
+  ground: 0x2a3142,
+  road: 0x3b4254,
+  roadMark: 0xc9d1e6,
+  edge: 0x4a5878,
+  vehicle: { long: 46, short: 24, colors: [0x8a96b0, 0xc9d1e6, 0x6b7a99] },
+  objectRadius: 11,
+  boxHalf: 24,
+  box: 0x4aa8ff,
+  selected: 0xffffff,
+  ok: 0x3ddc97,
+  bad: 0xff5d5d,
+  flickerMs: 120,
+  scanMs: 2600,
+};
+
+// Ratownictwo techniczne: układ nakładki (px) i kolory; liczby rozgrywki są w balance.json.
+export const RESCUE_UI = {
+  view: { x: 40, y: 110, w: 720, h: 540 },
+  side: { x: 800, y: 110, w: 440, h: 540, fill: 0x10151f, alpha: 0.94, pad: 16 },
+  ground: 0x2a3142,
+  edge: 0x4a5878,
+  bodyWidthPx: 240, // szerokość nadwozia; długość = szerokość * vehicle.length
+  wheel: { w: 54, h: 16, color: 0x161a24, hitRadius: 0.16, chocked: 0x3ddc97 },
+  seatDotRadius: 7,
+  pillarRadius: 7,
+  zoneColors: { victim: 0xff5d5d, wiring: 0xffc857, airbag: 0xff8c42 },
+  zoneAlpha: 0.28,
+  damageColor: 0x14161d,
+  damageAlpha: 0.45,
+  batteryColor: 0xffc857,
+  ok: 0x3ddc97,
+  bad: 0xff5d5d,
+  marked: 0x4aa8ff,
+  stateColors: { stable: '#3ddc97', serious: '#ffc857', critical: '#ff5d5d', dead: '#8a96b0' },
+  sparkColors: { clean: 0x3ddc97, hazard: 0xff5d5d, miss: 0x8a96b0 },
+};
+
 // Kolory powagi zgłoszenia 1-5 (mapa i panele HTML).
 export const SEVERITY_COLORS = ['#3ddc97', '#b5e04f', '#ffc857', '#ff8c42', '#ff3b3b'];
 export const severityColor = (severity) =>
@@ -173,6 +232,18 @@ export const DATA_SCHEMAS = {
     'minigames.penalties.abort',
     'minigames.penalties.timeout',
     'minigames.types',
+    'minigames.penalties.wrongAgent',
+    'minigames.penalties.wrongExit',
+    'minigames.penalties.distressMissed',
+    'minigames.types.firefight.durationSec',
+    'minigames.types.firefight.matrix',
+    'minigames.types.firefight.agents',
+    'minigames.types.firefight.units',
+    'minigames.types.firefight.fight',
+    'minigames.types.firefight.evacuation',
+    'minigames.types.firefight.distress',
+    'minigames.types.firefight.scoring.weights',
+    'minigames.types.firefight.scoring.winScore',
     'dispatch.baseVehicleSpeed',
     'dispatch.unitReturnDelaySec',
     'incidents.randomSpawn',

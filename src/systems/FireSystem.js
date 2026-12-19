@@ -119,6 +119,19 @@ export class FireSystem {
     return done;
   }
 
+  // Podnosi ogień zgłoszenia o `points` stopni (zły środek gaśniczy), zaczynając od najsłabszych kafli.
+  intensify(incidentId, points = 1) {
+    let done = 0;
+    for (; done < points; done++) {
+      const weakest = this.tilesOf(incidentId)
+        .filter((t) => t.intensity < this.balance.maxIntensity)
+        .reduce((best, t) => (!best || t.intensity < best.intensity ? t : best), null);
+      if (!weakest) break;
+      this.setIntensity(weakest, weakest.intensity + 1);
+    }
+    return done;
+  }
+
   extinguishIncident(incidentId) {
     for (const tile of this.tilesOf(incidentId)) this.setIntensity(tile, 0);
     this.suppressAcc.delete(incidentId);
