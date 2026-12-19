@@ -97,7 +97,7 @@ export const MINIGAME_UI = {
 // Taktyczne gaszenie: układ nakładki (px) i kolory; liczby rozgrywki są w balance.json.
 export const FIREFIGHT_UI = {
   building: { x: 40, y: 110, w: 720, h: 540, fill: 0x1a2236, edge: 0x4a5878 },
-  side: { x: 800, y: 110, w: 440, h: 540 },
+  side: { x: 800, y: 110, w: 440, h: 540, fill: 0x10151f, alpha: 0.94, pad: 16 },
   fireColors: [0xff7a1a, 0xffb02e, 0xff4a1a],
   flickerMs: 90,
   hotspotMaxRadius: 34,

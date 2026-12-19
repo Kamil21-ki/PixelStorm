@@ -46,7 +46,7 @@ export class FirefightMinigame extends MinigameBase {
       penalties: balance.minigames.penalties,
     });
     this.depthBase = MINIGAME_UI.depth + 1;
-    this.layer = this.add.container(0, 0).setDepth(this.depthBase);
+    this.layer = this.add.container(0, 0).setDepth(this.depthBase + 1);
     this.gfx = this.add.graphics().setDepth(this.depthBase);
     this.units = this.cfg.units.default;
     this.shownPhase = null;
@@ -213,6 +213,13 @@ export class FirefightMinigame extends MinigameBase {
   drawBuilding() {
     const { x, y, w, h, fill, edge } = UI.building;
     const g = this.gfx;
+    const side = UI.side;
+    g.fillStyle(side.fill, side.alpha).fillRect(
+      side.x - side.pad,
+      side.y - side.pad,
+      side.w + 2 * side.pad,
+      side.h + 2 * side.pad,
+    );
     g.fillStyle(fill, 1).fillRect(x, y, w, h);
     g.lineStyle(3, edge, 1).strokeRect(x, y, w, h);
     const s = this.session;
