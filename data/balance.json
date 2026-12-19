@@ -5,6 +5,22 @@
     "max": 60
   },
   "slowMotionScale": 0.3,
+  "minigames": {
+    "slowMotionTweenMs": 600,
+    "dimAlpha": 0.65,
+    "penalties": {
+      "abort": 25,
+      "timeout": 10
+    },
+    "types": {
+      "dummy": {
+        "durationSec": 20,
+        "autoLaunch": true,
+        "services": ["fire", "ambulance", "police"],
+        "incidentTypes": ["fire", "collision", "hazard"]
+      }
+    }
+  },
   "dispatch": {
     "baseVehicleSpeed": 1,
     "unitReturnDelaySec": 5
