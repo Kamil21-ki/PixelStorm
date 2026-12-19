@@ -5,7 +5,10 @@ const S = INCIDENT_STATES;
 
 // Zgłoszenia: powstawanie (harmonogram dyżuru lub losowo), limity czasu,
 // zamykanie. incidentData: data/incidents.json; balance: balance.incidents.
-// schedule: [{ atSec, templateId, position?, districtId? }] (np. z shifts/*.json).
+// schedule: [{ atSec, templateId, position?, districtId?, then? }] (np. z shifts/*.json).
+// then: zdarzenia złożone [{ afterSec, templateId, radiusTiles?, unlessResolved?, then? }] -
+// następstwo powstaje afterSec po zgłoszeniu nadrzędnym, w pobliżu jego miejsca
+// (balance.chainRadiusTiles); unlessResolved: odwołane, jeśli nadrzędne opanowano wcześniej.
 export class IncidentSystem {
   constructor({ incidentData, balance, map, bus, clock, rng = Math.random, schedule = [] }) {
     this.data = validateTemplates(incidentData);
@@ -17,6 +20,7 @@ export class IncidentSystem {
     this.rng = rng;
     this.schedule = [...schedule].sort((a, b) => a.atSec - b.atSec);
     this.incidents = [];
+    this.followUps = []; // oczekujące następstwa łańcuchów zdarzeń
     this.timeSec = 0;
     this.counter = 0;
     this.nextRandomAtSec = balance.randomSpawn ? this.rollInterval() : Infinity;
@@ -85,12 +89,43 @@ export class IncidentSystem {
     return tiles;
   }
 
+  // Najbliższy w promieniu kafel pasujący do szablonu (poza promieniem: najbliższy w ogóle).
+  nearTile(templateId, origin, radius, districtIds = null) {
+    const tiles = this.candidates(templateId, districtIds);
+    if (tiles.length === 0) return null;
+    const dist = (t) => Math.hypot(t.x - origin.x, t.y - origin.y);
+    const near = tiles.filter((t) => dist(t) <= radius);
+    if (near.length) return near[Math.floor(this.rng() * near.length)];
+    return tiles.reduce((best, t) => (dist(t) < dist(best) ? t : best));
+  }
+
+  planFollowUps(parent, list) {
+    for (const f of list) this.followUps.push({ ...f, atSec: this.timeSec + f.afterSec, parent });
+    this.followUps.sort((a, b) => a.atSec - b.atSec);
+  }
+
+  spawnFollowUp(f) {
+    if (f.unlessResolved && f.parent.outcome === 'success') return null;
+    const radius = f.radiusTiles ?? this.balance.chainRadiusTiles;
+    const position = this.nearTile(f.templateId, f.parent.position, radius);
+    if (!position) return null;
+    return this.spawn({
+      templateId: f.templateId,
+      position,
+      then: f.then,
+      parentId: f.parent.id,
+    });
+  }
+
   // Tworzy zgłoszenie; bez templateId / position losuje. -> Incident | null.
+  // then / parentId: łańcuch zdarzeń złożonych (zob. konstruktor).
   spawn({
     templateId = this.pickTemplateId(),
     position = null,
     districtId,
     districtIds = null,
+    then = null,
+    parentId = null,
   } = {}) {
     const template = this.templates[templateId];
     if (!template) throw new Error(`IncidentSystem: nieznany szablon "${templateId}"`);
@@ -110,6 +145,7 @@ export class IncidentSystem {
       rng: this.rng,
       bounds: this.map,
     });
+    incident.parentId = parentId;
     this.incidents.push(incident);
     this.bus.emit('incident:created', {
       id: incident.id,
@@ -118,7 +154,10 @@ export class IncidentSystem {
       position: { ...incident.position },
       districtId: incident.districtId,
       severity: incident.severity,
+      parentId,
     });
+    if (parentId) this.bus.emit('incident:chained', { id: incident.id, parentId });
+    if (then?.length) this.planFollowUps(incident, then);
     return incident;
   }
 
@@ -148,6 +187,9 @@ export class IncidentSystem {
 
     while (this.schedule.length && this.schedule[0].atSec <= this.timeSec) {
       this.spawn(this.schedule.shift());
+    }
+    while (this.followUps.length && this.followUps[0].atSec <= this.timeSec) {
+      this.spawnFollowUp(this.followUps.shift());
     }
     if (this.timeSec >= this.nextRandomAtSec) {
       if (this.active().length < this.balance.maxActive) this.spawn();

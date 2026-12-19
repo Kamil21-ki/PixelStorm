@@ -27,10 +27,12 @@ import { GreenWaveSystem } from '../systems/GreenWaveSystem.js';
 import { HazardSystem } from '../systems/HazardSystem.js';
 import { IncidentSystem } from '../systems/IncidentSystem.js';
 import { MinigameManager } from '../systems/MinigameManager.js';
+import { PowerGrid } from '../systems/PowerGrid.js';
 import { RadioSystem } from '../systems/RadioSystem.js';
 import { ScoringSystem } from '../systems/ScoringSystem.js';
 import { ShiftRunner } from '../systems/ShiftRunner.js';
 import { SlowMotion } from '../systems/SlowMotion.js';
+import { WeatherSystem } from '../systems/WeatherSystem.js';
 import { buildTimeline } from '../systems/shiftTimeline.js';
 import { applyVehicleEffects } from '../systems/Upgrades.js';
 import { MINIGAME_TYPES } from '../minigames/index.js';
@@ -114,6 +116,8 @@ export class CityScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       gameClock.setTimeScale(1);
       this.shiftRunner.destroy();
+      this.power.destroy();
+      this.weatherSystem.destroy();
       this.scoring.destroy();
       this.radio.destroy();
       this.hud.destroy();
@@ -146,6 +150,20 @@ export class CityScene extends Phaser.Scene {
   // Przebieg dyżuru: komunikaty, pogoda, statystyki; koniec -> ekran podsumowania.
   createShift() {
     const { balance } = this.registry.get('data');
+    // Awarie zasilania z harmonogramu dyżuru: światła, kamery, trasy i Zielona Fala.
+    this.power = new PowerGrid({
+      map: this.map,
+      incidents: this.incidents,
+      bus: eventBus,
+      cfg: balance.power,
+      outages: this.timeline.outages,
+      lights: this.traffic.lights,
+      cameras: this.cameraSystem,
+      pathfinder: this.pathfinder,
+      fleet: this.fleet,
+    });
+    this.greenWave.power = this.power;
+    this.traffic.addModifier(this.power);
     this.scoring = new ScoringSystem({
       incidents: this.incidents,
       bus: eventBus,
@@ -158,6 +176,7 @@ export class CityScene extends Phaser.Scene {
       bus: eventBus,
       cfg: balance.shifts,
       scoring: this.scoring,
+      power: this.power,
     });
     this.onShiftEnded = (result) => this.scene.start(SCENE_KEYS.DEBRIEF, { result });
     eventBus.on('shift:ended', this.onShiftEnded);
@@ -247,6 +266,13 @@ export class CityScene extends Phaser.Scene {
       clock: gameClock,
       traffic: this.traffic,
     });
+    // Pogoda dyżuru: wolniejsze pojazdy na zakrętach i skrzyżowaniach, krótszy zasięg kamer.
+    this.weatherSystem = new WeatherSystem({
+      balance: data.balance.weather,
+      map: this.map,
+      bus: eventBus,
+    });
+    this.traffic.addModifier(this.weatherSystem);
     this.greenWave = new GreenWaveSystem({
       fleet: this.fleet,
       balance: data.balance.greenWave,
@@ -372,6 +398,12 @@ export class CityScene extends Phaser.Scene {
       enabledSlots: [...new Set([...this.shift.start.cameras, ...this.campaign.cameraSlots])],
       bonus: { fovDeg: this.upgrades.cameraFovDeg, rangeTiles: this.upgrades.cameraRangeTiles },
     });
+    const applyWeather = () =>
+      this.cameraSystem.setRangeMultiplier(this.weatherSystem.cameraRangeMultiplier());
+    eventBus.on('weather:changed', applyWeather);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+      eventBus.off('weather:changed', applyWeather),
+    );
     const coneLayer = this.add.container(0, 0);
     const iconLayer = this.add.container(0, 0);
     this.children.moveBelow(coneLayer, this.incidentLayer); // stożki pod zgłoszeniami
@@ -436,6 +468,7 @@ export class CityScene extends Phaser.Scene {
     this.fleet.update(delta);
     this.greenWave.update(delta);
     this.incidents.update(delta);
+    this.power.update();
     if (!this.minigames.isActive) this.shiftRunner.update();
     this.escalation.update();
     this.fire.update(delta);

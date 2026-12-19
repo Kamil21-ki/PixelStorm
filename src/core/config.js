@@ -62,7 +62,9 @@ export const MAP_COLORS = {
   debugPathAlpha: 0.8,
   blockedTile: 0xff3b3b,
   blockedTileAlpha: 0.45,
-  trafficLight: { green: 0x3ddc97, yellow: 0xffc857, red: 0xff3b3b },
+  trafficLight: { green: 0x3ddc97, yellow: 0xffc857, red: 0xff3b3b, off: 0x3a4152 },
+  cameraOffline: 0xff3b3b,
+  cameraOfflineAlpha: 0.4,
   greenWave: 0x3ddc97,
   routeLine: 0xff3b3b,
 };
@@ -272,6 +274,17 @@ export const DATA_SCHEMAS = {
     'incidents.spawnIntervalJitterSec',
     'incidents.maxActive',
     'incidents.onSceneResolveSec',
+    'incidents.chainRadiusTiles',
+    'weather.fog.cameraRangeMultiplier',
+    'weather.fog.speedMultiplier',
+    'weather.fog.cornerSpeedMultiplier',
+    'weather.rain.cameraRangeMultiplier',
+    'weather.rain.speedMultiplier',
+    'weather.rain.cornerSpeedMultiplier',
+    'power.repairTemplateId',
+    'power.darkIntersectionSpeedMultiplier',
+    'power.darkZoneRadiusTiles',
+    'power.darkRoutePenalty',
     'cameras.maxPreviews',
     'fire.seed',
     'fire.tickSec',
@@ -314,7 +327,13 @@ export const DATA_SCHEMAS = {
   radio: ['fallbacks', 'topics'],
   cameras: ['defaults.directionDeg', 'defaults.fovDeg', 'defaults.rangeTiles'],
   vehicles: VEHICLE_TYPES.flatMap((t) => VEHICLE_FIELDS.map((f) => `${t}.${f}`)),
-  incidents: ['types.fire.name', 'types.collision.name', 'types.hazard.name', 'templates'],
+  incidents: [
+    'types.fire.name',
+    'types.collision.name',
+    'types.hazard.name',
+    'types.technical.name',
+    'templates',
+  ],
 };
 
 // Sygnalizacja i Zielona Fala (rozmiary w kaflach, czasy w ms).
@@ -341,6 +360,7 @@ export const TRAFFIC_RENDER = {
 export const GREEN_WAVE_MESSAGES = {
   unknownIntersection: 'Nieznane skrzyżowanie',
   notOnRoute: 'Skrzyżowanie poza trasą wozu',
+  blackout: 'Brak zasilania sygnalizacji',
   alreadyActive: 'Fala już aktywna',
   cooldown: 'Skrzyżowanie odpoczywa',
   limit: 'Limit aktywnych fal',

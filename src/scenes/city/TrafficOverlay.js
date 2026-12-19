@@ -122,9 +122,12 @@ export class TrafficOverlay {
   }
 
   lightColor(state) {
-    return C.trafficLight[
-      state === LIGHT.GREEN ? 'green' : state === LIGHT.YELLOW ? 'yellow' : 'red'
-    ];
+    const names = {
+      [LIGHT.GREEN]: 'green',
+      [LIGHT.YELLOW]: 'yellow',
+      [LIGHT.OFF]: 'off',
+    };
+    return C.trafficLight[names[state] ?? 'red'];
   }
 
   drawSignals(timeMs) {

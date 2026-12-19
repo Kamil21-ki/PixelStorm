@@ -26,6 +26,7 @@
     { "atSec": 0, "rain": false, "fog": true },
     { "atSec": 300, "rain": true, "fog": true }
   ],
+  "outages": [{ "atSec": 340, "districtIds": ["office-center"] }],
   "events": [
     {
       "atSec": 10,
@@ -37,13 +38,23 @@
     {
       "atSec": 20,
       "templateId": "trafficCollision",
-      "witnessCall": "Tu kierowca ciężarówki, zablokowałem całą jezdnię po zderzeniu, nikt tędy nie przejedzie!"
+      "districtId": "residential",
+      "witnessCall": "Tu kierowca ciężarówki, zablokowałem całą jezdnię po zderzeniu, nikt tędy nie przejedzie!",
+      "then": [
+        {
+          "afterSec": 10,
+          "templateId": "apartmentFire",
+          "radiusTiles": 8,
+          "then": [{ "afterSec": 120, "templateId": "gasLeak", "radiusTiles": 6 }]
+        }
+      ]
     },
     {
       "atSec": 30,
-      "templateId": "apartmentFire",
-      "districtId": "residential",
-      "witnessCall": "Pali się mieszkanie na drugim piętrze, w środku może ktoś być!"
+      "message": {
+        "kind": "witness",
+        "text": "Pali się mieszkanie na drugim piętrze, w środku może ktoś być!"
+      }
     },
     {
       "atSec": 280,

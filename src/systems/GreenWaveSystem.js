@@ -10,6 +10,7 @@ export const GREEN_WAVE_ERRORS = Object.freeze({
   ALREADY_ACTIVE: 'alreadyActive',
   COOLDOWN: 'cooldown',
   LIMIT: 'limit',
+  BLACKOUT: 'blackout',
 });
 
 // Zielona Fala: gracz wymusza zielone na skrzyżowaniu z trasy jadącego wozu.
@@ -18,7 +19,9 @@ export const GREEN_WAVE_ERRORS = Object.freeze({
 // na skrzyżowanie wynikają z balance.greenWave.
 // fleet: FleetSystem z traffic; bus: EventBus; clock: GameClock.
 export class GreenWaveSystem {
-  constructor({ fleet, balance, bus, clock }) {
+  // power: PowerGrid (opcjonalnie) - bez zasilania sygnalizacji fala nie działa.
+  constructor({ fleet, balance, bus, clock, power = null }) {
+    this.power = power;
     this.fleet = fleet;
     this.traffic = fleet.traffic;
     this.balance = balance;
@@ -56,6 +59,7 @@ export class GreenWaveSystem {
     const best = new Map();
     for (const v of this.fleet.vehicles) {
       for (const c of this.routeIntersections(v)) {
+        if (this.power && !this.power.isIntersectionPowered(c.intersectionId)) continue;
         const old = best.get(c.intersectionId);
         if (!old || c.tilesAhead < old.tilesAhead) best.set(c.intersectionId, c);
       }
@@ -83,6 +87,8 @@ export class GreenWaveSystem {
       return { ok: false, reason };
     };
     if (!light) return fail(GREEN_WAVE_ERRORS.UNKNOWN_INTERSECTION);
+    if (this.power && !this.power.isIntersectionPowered(intersectionId))
+      return fail(GREEN_WAVE_ERRORS.BLACKOUT);
     if (this.active.has(intersectionId)) return fail(GREEN_WAVE_ERRORS.ALREADY_ACTIVE);
     const target = this.candidates().find((c) => c.intersectionId === intersectionId);
     if (!target) return fail(GREEN_WAVE_ERRORS.NOT_ON_ROUTE);
@@ -120,7 +126,11 @@ export class GreenWaveSystem {
       if (left - dtSec <= 0) this.cooldowns.delete(id);
       else this.cooldowns.set(id, left - dtSec);
     }
-    for (const [id, wave] of this.active) {
+    for (const [id, wave] of [...this.active]) {
+      if (this.power && !this.power.isIntersectionPowered(id)) {
+        this.end(id, 'blackout');
+        continue;
+      }
       wave.remainingSec -= dtSec;
       if (wave.passedAtSec !== null) wave.passedAtSec += dtSec;
       else if (this.hasPassed(id, wave)) wave.passedAtSec = 0;

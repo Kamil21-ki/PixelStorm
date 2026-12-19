@@ -12,6 +12,7 @@ export class Pathfinder {
     this.grid = map.grid;
     this.bus = bus;
     this.blocked = new Set();
+    this.penalties = new Map(); // klucz kafla -> mnożnik kosztu (np. ciemne skrzyżowanie)
     this.intersectionAt = new Map(
       (map.intersections ?? []).map((n) => [key(n.tile.x, n.tile.y), n.id]),
     );
@@ -41,9 +42,28 @@ export class Pathfinder {
       matrix.push(row);
     }
     const maxFactor = Math.max(1, ...[...types.values()].map((t) => t.speedFactor));
+    this.maxFactor = maxFactor;
     this.easystar.setGrid(matrix);
     this.easystar.setAcceptableTiles([...types.values()].map((t) => t.id));
     for (const t of types.values()) this.easystar.setTileCost(t.id, maxFactor / t.speedFactor);
+  }
+
+  // Kara dla kafla: trasa omija go, jeśli objazd kosztuje mniej (mult >= 1; brak blokady).
+  setTilePenalty(x, y, mult) {
+    if (!this.isRoad(x, y) || !(mult >= 1)) return false;
+    this.penalties.set(key(x, y), mult);
+    this.easystar.setAdditionalPointCost(
+      x,
+      y,
+      (this.maxFactor / this.grid.getSpeedFactor(x, y)) * mult,
+    );
+    return true;
+  }
+
+  clearTilePenalty(x, y) {
+    if (!this.penalties.delete(key(x, y))) return false;
+    this.easystar.removeAdditionalPointCost(x, y);
+    return true;
   }
 
   isRoad(x, y) {

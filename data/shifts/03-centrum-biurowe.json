@@ -37,7 +37,14 @@
         "text": "Uwaga, na miejscu zgłoszono zablokowane wyjście ewakuacyjne. Potrzebne wsparcie medyczne."
       }
     },
-    { "atSec": 170, "templateId": "trafficCollision", "districtId": "office-center" },
+    {
+      "atSec": 170,
+      "templateId": "trafficCollision",
+      "districtId": "office-center",
+      "then": [
+        { "afterSec": 60, "templateId": "officeFire", "radiusTiles": 6, "unlessResolved": true }
+      ]
+    },
     { "atSec": 230, "templateId": "trafficCollision", "districtId": "office-center" },
     {
       "atSec": 330,

@@ -914,7 +914,8 @@
     "spawnIntervalSec": 30,
     "spawnIntervalJitterSec": 10,
     "maxActive": 5,
-    "onSceneResolveSec": 6
+    "onSceneResolveSec": 6,
+    "chainRadiusTiles": 6
   },
   "scoring": {
     "resolvedBonus": 100,
@@ -944,12 +945,7 @@
     },
     "budget": {
       "startingBudget": 2000,
-      "perStar": [
-        0,
-        1500,
-        2500,
-        3500
-      ],
+      "perStar": [0, 1500, 2500, 3500],
       "perScorePoint": 1.5,
       "replayFraction": 0.25
     }
@@ -958,7 +954,22 @@
     "maxPreviews": 3
   },
   "weather": {
-    "rainSpeedFactor": 0.9
+    "fog": {
+      "cameraRangeMultiplier": 0.5,
+      "speedMultiplier": 0.8,
+      "cornerSpeedMultiplier": 0.6
+    },
+    "rain": {
+      "cameraRangeMultiplier": 0.8,
+      "speedMultiplier": 0.92,
+      "cornerSpeedMultiplier": 0.7
+    }
+  },
+  "power": {
+    "repairTemplateId": "powerOutage",
+    "darkIntersectionSpeedMultiplier": 0.4,
+    "darkZoneRadiusTiles": 1,
+    "darkRoutePenalty": 4
   },
   "fire": {
     "seed": 20260101,

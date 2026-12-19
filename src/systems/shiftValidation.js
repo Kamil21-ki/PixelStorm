@@ -6,9 +6,10 @@ const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const isInt = (v) => Number.isInteger(v);
 const isText = (v) => typeof v === 'string' && v.trim() !== '';
 const STAR_TIERS = ['1', '2', '3'];
+const MAX_CHAIN_DEPTH = 4; // kolizja -> pożar -> wyciek -> ... nie głębiej
 const MESSAGE_KINDS = { radio: 'shift:radio', witness: 'shift:witness' };
 const EVENT_FIELDS = {
-  incident: ['atSec', 'templateId', 'districtId', 'position', 'witnessCall'],
+  incident: ['atSec', 'templateId', 'districtId', 'position', 'witnessCall', 'then'],
   pool: ['fromSec', 'toSec', 'count', 'pool'],
   message: ['atSec', 'message'],
 };
@@ -92,9 +93,32 @@ export function validateShift(shift, ctx) {
     }
   }
 
+  validateOutages(shift, ctx, add);
   const total = validateEvents(shift, ctx, add);
   validateStars(shift, total, add);
   return issues;
+}
+
+const CHAIN_FIELDS = ['afterSec', 'templateId', 'radiusTiles', 'unlessResolved', 'then'];
+
+// Awarie zasilania: [{ atSec, districtIds }] - dzielnice muszą należeć do dyżuru.
+function validateOutages(shift, ctx, add) {
+  if (shift.outages === undefined) return;
+  if (!Array.isArray(shift.outages)) return add('outages', 'oczekiwano listy awarii zasilania');
+  const dur = isNum(shift.durationSec) ? shift.durationSec : Infinity;
+  const shiftDistricts = Array.isArray(shift.districts) ? shift.districts : [];
+  shift.outages.forEach((o, i) => {
+    const p = `outages[${i}]`;
+    if (!isObj(o)) return add(p, 'oczekiwano obiektu');
+    if (!isNum(o.atSec) || o.atSec < 0 || o.atSec > dur)
+      add(`${p}.atSec`, 'oczekiwano liczby od 0 do durationSec');
+    if (!Array.isArray(o.districtIds) || o.districtIds.length === 0)
+      return add(`${p}.districtIds`, 'oczekiwano niepustej listy dzielnic');
+    o.districtIds.forEach((d, j) => {
+      if (!shiftDistricts.includes(d))
+        add(`${p}.districtIds[${j}]`, `dzielnica "${d}" nie należy do dyżuru`);
+    });
+  });
 }
 
 function validateEvents(shift, ctx, add) {
@@ -121,6 +145,36 @@ function validateEvents(shift, ctx, add) {
         `${path}.templateId`,
         `szablon "${templateId}" nie występuje w dzielnicach dyżuru (wymaga: ${t.districts.join(', ')})`,
       );
+  };
+
+  // Zdarzenia złożone: lista następstw (afterSec od zgłoszenia nadrzędnego). -> liczba zgłoszeń.
+  const checkChain = (path, then, parentAtSec, depth) => {
+    if (!Array.isArray(then) || then.length === 0) {
+      add(path, 'oczekiwano niepustej listy następstw');
+      return 0;
+    }
+    if (depth > MAX_CHAIN_DEPTH) {
+      add(path, `łańcuch głębszy niż ${MAX_CHAIN_DEPTH} poziomy`);
+      return 0;
+    }
+    let count = 0;
+    then.forEach((f, j) => {
+      const pp = `${path}[${j}]`;
+      if (!isObj(f)) return add(pp, 'oczekiwano obiektu');
+      for (const key of Object.keys(f))
+        if (!CHAIN_FIELDS.includes(key)) add(`${pp}.${key}`, 'nieznane pole następstwa');
+      count += 1;
+      if (!isNum(f.afterSec) || f.afterSec <= 0) add(`${pp}.afterSec`, 'oczekiwano liczby > 0');
+      const at = parentAtSec + (isNum(f.afterSec) ? f.afterSec : 0);
+      if (at > dur) add(`${pp}.afterSec`, 'następstwo wypada po końcu dyżuru');
+      checkTemplate(pp, f.templateId, undefined);
+      if (f.radiusTiles !== undefined && !(isNum(f.radiusTiles) && f.radiusTiles > 0))
+        add(`${pp}.radiusTiles`, 'oczekiwano liczby > 0');
+      if (f.unlessResolved !== undefined && typeof f.unlessResolved !== 'boolean')
+        add(`${pp}.unlessResolved`, 'oczekiwano true / false');
+      if (f.then !== undefined) count += checkChain(`${pp}.then`, f.then, at, depth + 1);
+    });
+    return count;
   };
 
   shift.events.forEach((ev, i) => {
@@ -163,6 +217,7 @@ function validateEvents(shift, ctx, add) {
 
     total += 1;
     checkTemplate(p, ev.templateId, ev.districtId);
+    if (ev.then !== undefined) total += checkChain(`${p}.then`, ev.then, ev.atSec, 1);
     if (ev.witnessCall !== undefined && !isText(ev.witnessCall))
       add(`${p}.witnessCall`, 'oczekiwano tekstu zgłoszenia świadka');
     if (

@@ -247,6 +247,22 @@
         "glyph": "square"
       }
     },
+    "icon.pin.technical": {
+      "frame": {
+        "w": 28,
+        "h": 36
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "tiles": 0.875,
+      "placeholder": {
+        "shape": "pin",
+        "color": "paper",
+        "glyph": "triangle"
+      }
+    },
     "icon.camera": {
       "frame": {
         "w": 28,

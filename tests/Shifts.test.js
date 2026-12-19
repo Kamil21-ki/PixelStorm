@@ -292,10 +292,11 @@ describe('systemy dyżuru', () => {
     const { runner, events } = runShift(shift);
     expect(runner.ended).toBe(true);
     expect(runner.result.stars).toBe(0);
+    // 4 zdarzenia z harmonogramu + następstwo kolizji (nikt jej nie opanował).
     expect(runner.result.stats).toMatchObject({
-      total: 4,
+      total: 5,
       saved: 0,
-      lost: 4,
+      lost: 5,
       avgReactionSec: null,
     });
     const names = events.map(([n]) => n);

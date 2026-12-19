@@ -8,9 +8,25 @@
     },
     "hazard": {
       "name": "Zagrożenie"
+    },
+    "technical": {
+      "name": "Zgłoszenie techniczne"
     }
   },
   "templates": {
+    "powerOutage": {
+      "type": "technical",
+      "name": "Awaria zasilania",
+      "placement": "building",
+      "districts": null,
+      "weight": 0.2,
+      "severity": { "min": 2, "max": 3 },
+      "requiredServices": ["fire"],
+      "location": { "accuracy": "exact" },
+      "timeLimitSec": 300,
+      "hiddenAttributes": [],
+      "escalation": { "thresholdsSec": [120, 220] }
+    },
     "apartmentFire": {
       "type": "fire",
       "name": "Pożar mieszkania",

@@ -15,6 +15,8 @@ export class Camera {
     this.baseRange = rangeTiles;
     this.fovBonus = 0;
     this.rangeBonus = 0;
+    this.rangeMultiplier = 1; // pogoda (mgła, deszcz) skraca zasięg
+    this.powered = true; // awaria zasilania wyłącza kamerę
     this.version = 0; // rośnie przy zmianie fov / range (odświeżanie rysunku)
     this.polygonCache = null;
   }
@@ -24,19 +26,37 @@ export class Camera {
   }
 
   get range() {
-    return this.baseRange + this.rangeBonus;
+    return (this.baseRange + this.rangeBonus) * this.rangeMultiplier;
+  }
+
+  setRangeMultiplier(multiplier) {
+    if (multiplier === this.rangeMultiplier) return false;
+    this.rangeMultiplier = multiplier;
+    this.touch();
+    return true;
+  }
+
+  setPowered(powered) {
+    if (powered === this.powered) return false;
+    this.powered = powered;
+    this.touch();
+    return true;
+  }
+
+  touch() {
+    this.version++;
+    this.polygonCache = null;
   }
 
   // API pod ulepszenia: dodaje stopnie / kafle do wartości bazowych.
   upgrade({ fovDeg = 0, rangeTiles = 0 } = {}) {
     this.fovBonus += fovDeg;
     this.rangeBonus += rangeTiles;
-    this.version++;
-    this.polygonCache = null;
+    this.touch();
   }
 
   sees(point, isBlocked = null) {
-    return isPointInCameraView(this, point, isBlocked);
+    return this.powered && isPointInCameraView(this, point, isBlocked);
   }
 
   // Wielokąt widoczności (cache do zmiany parametrów); rays: promienie na fov.
