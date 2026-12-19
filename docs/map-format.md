@@ -9,8 +9,8 @@ komunikat ze wskazaniem pliku, warstwy, kafla lub obiektu oraz pola, np.:
 Mapa "test-city.tmj", warstwa "roads", kafel (2, 14) [tileset "city-placeholder", id 4]: brak właściwości "speedFactor"
 ```
 
-Mapę podpina się kluczem w `assets/manifest.json`
-(`"map.city": "maps/test-city.tmj"`). Pliki map leżą w `assets/maps/`.
+Mapę podpina się kluczem w sekcji `maps` pliku `assets/manifest.json`
+(`"maps": { "map.city": "maps/test-city.tmj" }`). Pliki map leżą w `assets/maps/`.
 
 ## Ustawienia mapy
 

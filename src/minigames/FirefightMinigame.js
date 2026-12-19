@@ -5,6 +5,7 @@ import {
   MINIGAME_UI,
   TEXT_COLOR,
 } from '../core/config.js';
+import { eventBus } from '../core/EventBus.js';
 import { createSeededRng } from '../core/seededRng.js';
 import { buildScenario } from '../systems/FirefightLogic.js';
 import { FIREFIGHT_PHASES as P, FirefightSession } from '../systems/FirefightSession.js';
@@ -50,18 +51,29 @@ export class FirefightMinigame extends MinigameBase {
     this.gfx = this.add.graphics().setDepth(this.depthBase);
     this.units = this.cfg.units.default;
     this.shownPhase = null;
+    this.lastDistress = 'pending';
   }
 
   onUpdate(delta) {
     const s = this.session;
     s.update(delta / 1000);
     for (const p of s.drainPenalties()) this.control.run.addPenalty(p.id, p.points);
+    this.announceDistress();
     if (s.phase !== this.shownPhase) this.enterPhase(s.phase);
     this.gfx.clear();
     this.drawBuilding();
     if (s.phase === P.OPERATION) this.updateOperation();
     if (s.phase !== P.DONE) this.report(s.evaluate(false));
     if (s.isDone) this.finishRun();
+  }
+
+  // Zmiana stanu zagrożenia strażaka -> zdarzenie (komunikat radiowy, alarm).
+  announceDistress() {
+    const state = this.session.distress?.state;
+    if (!state || state === this.lastDistress) return;
+    this.lastDistress = state;
+    const { incidentId, unitId } = this.params;
+    eventBus.emit('minigame:distress', { type: 'firefight', incidentId, unitId, state });
   }
 
   finishRun() {

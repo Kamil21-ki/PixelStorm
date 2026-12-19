@@ -35,7 +35,6 @@ export const MAP_COLORS = {
   districtHoverFill: 0x3ddc97,
   districtHoverAlpha: 0.08,
   districtHoverBorderAlpha: 0.9,
-  depot: { fire: 0xff5d5d, ambulance: 0xf2f5fa, police: 0x4da3ff },
   intersection: 0xffc857,
   cameraSlot: 0x8a96b0,
   camera: 0x4da3ff,
@@ -49,9 +48,6 @@ export const MAP_COLORS = {
   debugLabelText: '#0b0f1a',
   debugLabelBg: '#ffc857',
   vehicle: { fire: 0xff5d5d, ambulance: 0xf2f5fa, police: 0x4da3ff },
-  vehicleEdge: 0x0b0f1a,
-  vehicleNose: 0x0b0f1a,
-  beacon: [0xff3b3b, 0x3b8bff],
   vehicleSelected: 0xffc857,
   debugPathAlpha: 0.8,
   blockedTile: 0xff3b3b,
@@ -61,11 +57,8 @@ export const MAP_COLORS = {
   routeLine: 0xff3b3b,
 };
 
-// Placeholder pojazdu (rozmiary w kaflach) i zachowanie wizualne.
+// Zachowanie wizualne pojazdów (rozmiar sprite'a wynika z assets/manifest.json).
 export const VEHICLE_RENDER = {
-  lengthTiles: 0.8,
-  widthTiles: 0.45,
-  beaconTiles: 0.18,
   beaconBlinkMs: 250,
   turnRate: 12, // szybkość wygładzania obrotu (1/s)
   selectRadiusTiles: 0.8,
@@ -158,10 +151,8 @@ export const SEVERITY_COLORS = ['#3ddc97', '#b5e04f', '#ffc857', '#ff8c42', '#ff
 export const severityColor = (severity) =>
   SEVERITY_COLORS[Math.min(SEVERITY_COLORS.length, Math.max(1, severity)) - 1];
 
-// Placeholder ikony zgłoszenia (rozmiary w kaflach).
+// Ikona zgłoszenia (rozmiar pinezki wynika z assets/manifest.json).
 export const INCIDENT_RENDER = {
-  markerTiles: 0.75,
-  edgeColor: 0x0b0f1a,
   selectedColor: 0xffffff,
   areaFillAlpha: 0.12,
   areaBorderAlpha: 0.7,
@@ -186,7 +177,6 @@ export const FIRE_RENDER = {
   fireAlpha: { start: 0.85, end: 0 },
   smokeAlpha: { start: 0.35, end: 0 },
   zoneTiles: 0.6, // rozrzut cząsteczek w obrębie kafla
-  textureRadiusPx: 8,
   fireColor: 0xff7a1a,
   fireCoreColor: 0xffd24a,
   smokeColor: 0x6b7280,
@@ -287,7 +277,15 @@ export const DATA_SCHEMAS = {
     'greenWave.calibration.routes',
     'greenWave.calibration.seed',
     'greenWave.calibration.toleranceReduction',
+    'audio.defaults',
+    'audio.intensity',
+    'audio.radio.approachEtaSec',
+    'audio.sounds',
+    'audio.ambient',
+    'audio.events',
+    'audio.voice',
   ],
+  radio: ['fallbacks', 'topics'],
   cameras: ['defaults.directionDeg', 'defaults.fovDeg', 'defaults.rangeTiles'],
   vehicles: VEHICLE_TYPES.flatMap((t) => VEHICLE_FIELDS.map((f) => `${t}.${f}`)),
   incidents: ['types.fire.name', 'types.collision.name', 'types.hazard.name', 'templates'],
@@ -321,3 +319,59 @@ export const GREEN_WAVE_MESSAGES = {
   cooldown: 'Skrzyżowanie odpoczywa',
   limit: 'Limit aktywnych fal',
 };
+
+// Spójny język barw ikon (tokeny w placeholderach z assets/manifest.json i w docs/art-guide.md):
+// czerwony/niebieski = sygnały pojazdów, żółty/czerwony = czujniki, powaga = zielony -> czerwony.
+const hex = (css) => Number.parseInt(css.slice(1), 16);
+export const ICON_PALETTE = {
+  'signal.red': 0xff3b3b,
+  'signal.blue': 0x3b8bff,
+  'sensor.warn': 0xffc857,
+  'sensor.alarm': 0xff3b3b,
+  'vehicle.fire': MAP_COLORS.vehicle.fire,
+  'vehicle.ambulance': MAP_COLORS.vehicle.ambulance,
+  'vehicle.police': MAP_COLORS.vehicle.police,
+  camera: MAP_COLORS.camera,
+  ink: 0x0b0f1a,
+  paper: 0xffffff,
+  'effect.glow': 0xffc878,
+  'effect.fire': FIRE_RENDER.fireColor,
+  'effect.fireCore': FIRE_RENDER.fireCoreColor,
+  'effect.smoke': FIRE_RENDER.smokeColor,
+  'effect.rain': 0xb8d4ff,
+  'effect.fog': 0xc9d1e6,
+  ...Object.fromEntries(SEVERITY_COLORS.map((c, i) => [`severity.${i + 1}`, hex(c)])),
+};
+
+// Placeholdery grafik: mnożnik rozdzielczości tekstury (czytelna etykieta przy zoomie).
+export const PLACEHOLDER_RENDER = { scale: 4, labelMinPx: 7, borderPx: 1 };
+
+// Ikony przy oddaleniu mapy: poniżej zoomu 1 rosną (maks. maxBoost), by przy 50% zoomu zostały czytelne.
+export const ICON_ZOOM = { fullBelowZoom: 1, maxBoost: 1.6 };
+
+// Warstwy efektów wizualnych (UX, nie balans). Klawisze w CityScene: F6 deszcz, F7 mgła, F8 tryb dyspozytorski.
+export const FX_LAYERS = {
+  keys: { rain: 'F6', fog: 'F7', dispatcher: 'F8' },
+  depth: { rain: 20, fog: 19 },
+  rainAlpha: 0.55,
+  rainSpeedPxPerSec: { x: -90, y: 520 },
+  fogAlpha: 0.32,
+  fogSpeedPxPerSec: { x: 14, y: 4 },
+  // Tryb dyspozytorski: ciemna nakładka na teren i budynki; ikony leżą ponad nią.
+  dispatcherOverlay: { color: 0x05080f, alpha: 0.5 },
+};
+
+// Światła pojazdów: poświata pulsująca w rytmie migania (rozmiar w kaflach).
+export const BEACON_GLOW = { tiles: 1.6, minAlpha: 0.25, maxAlpha: 0.85 };
+
+// Stożek kamery z otwartym podglądem świeci mocniej i pulsuje.
+export const CAMERA_CONE_HIGHLIGHT = {
+  fillAlpha: 0.3,
+  borderAlpha: 0.95,
+  borderWidth: 2,
+  pulseMs: 1400,
+  pulseMin: 0.7,
+};
+
+// Odznaka powagi (cyfra 1-5) nad pinezką; przesunięcie w ułamkach wysokości pinezki.
+export const SEVERITY_BADGE = { offsetX: 0.42, offsetY: -0.95 };

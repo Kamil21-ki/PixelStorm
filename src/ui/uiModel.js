@@ -216,15 +216,11 @@ export function narrate(event, p, ctx) {
   }
 }
 
+// Zdarzenia dispatched / arrived / returned / rerouted / resolved nadaje RadioSystem (data/radio.json).
 export const NARRATED_EVENTS = [
   'incident:created',
   'incident:detected',
   'incident:escalated',
-  'incident:resolved',
-  'unit:dispatched',
-  'unit:arrived',
-  'unit:returned',
-  'unit:rerouted',
   'greenwave:activated',
   'greenwave:rejected',
   'minigame:start',

@@ -1,38 +1,40 @@
 import Phaser from 'phaser';
-import { INCIDENT_RENDER, severityColor } from '../../core/config.js';
+import { INCIDENT_RENDER, SEVERITY_BADGE, severityColor } from '../../core/config.js';
+import { assets } from '../../core/Assets.js';
 import { INCIDENT_STATES, LOCATION_ACCURACY } from '../../entities/Incident.js';
-import { ATLAS_KEY, hasFrame } from './atlas.js';
 
 const toColor = (css) => Phaser.Display.Color.HexStringToColor(css).color;
 const PULSING = new Set([INCIDENT_STATES.REPORTED, INCIDENT_STATES.DETECTED]);
 
-// Placeholder ikony zgłoszenia: kształt wg typu (pożar - trójkąt, kolizja -
-// romb, zagrożenie - kwadrat) w kolorze powagi; dla lokalizacji przybliżonej
-// półprzezroczysty obszar poszukiwań.
+// Ikona zgłoszenia: pinezka wg typu (pożar / kolizja / zagrożenie - różne piktogramy)
+// tonowana kolorem powagi + odznaka z cyfrą powagi 1-5 (czytelna bez rozróżniania barw);
+// dla lokalizacji przybliżonej półprzezroczysty obszar poszukiwań.
 export class IncidentMarker {
   constructor(scene, layer, incident, tileSize) {
+    this.scene = scene;
     this.incident = incident;
     this.tileSize = tileSize;
+    this.boost = 1;
     this.color = toColor(severityColor(incident.severity));
     this.area = scene.add.graphics();
-    this.icon = scene.add.graphics();
     this.outline = scene.add.graphics();
-    const frame = `icon.pin.${incident.type}`;
-    this.pinScale = tileSize / 32;
-    // Pinezka z atlasu (czubek = pozycja zgłoszenia), tonowana kolorem powagi.
-    this.pin = hasFrame(scene, frame)
-      ? scene.add.image(0, 0, ATLAS_KEY, frame).setOrigin(0.5, 1).setScale(this.pinScale)
-      : null;
-    this.iconBox = scene.add.container(0, 0, [
-      this.outline,
-      this.icon,
-      ...(this.pin ? [this.pin] : []),
-    ]);
+    // Czubek pinezki (punkt zaczepienia) = pozycja zgłoszenia.
+    this.pin = assets.image(scene, `icon.pin.${incident.type}`, tileSize);
+    this.badge = assets.image(scene, this.badgeKey(incident.severity), tileSize);
+    this.badge.setPosition(
+      SEVERITY_BADGE.offsetX * this.pin.displayWidth,
+      SEVERITY_BADGE.offsetY * this.pin.displayHeight,
+    );
+    this.iconBox = scene.add.container(0, 0, [this.outline, this.pin, this.badge]);
     layer.add([this.area, this.iconBox]);
     this.drawIcon();
     this.accuracy = null;
     this.setSelected(false);
     this.sync(0);
+  }
+
+  badgeKey(severity) {
+    return `icon.severity.${Math.min(5, Math.max(1, severity))}`;
   }
 
   // Środek znanej pozycji w pikselach świata.
@@ -41,37 +43,22 @@ export class IncidentMarker {
     return { x: (p.x + 0.5) * this.tileSize, y: (p.y + 0.5) * this.tileSize };
   }
 
-  drawShape(g, half) {
-    const type = this.incident.type;
-    if (type === 'fire') g.fillTriangle(0, -half, half, half, -half, half);
-    else if (type === 'collision') {
-      g.fillPoints([
-        { x: 0, y: -half },
-        { x: half, y: 0 },
-        { x: 0, y: half },
-        { x: -half, y: 0 },
-      ]);
-    } else g.fillRect(-half * 0.8, -half * 0.8, half * 1.6, half * 1.6);
+  // Środek główki pinezki względem punktu zgłoszenia (do obrysu zaznaczenia i trafiania).
+  get headOffsetY() {
+    return -0.55 * this.pin.displayHeight * this.boost;
   }
 
   drawIcon() {
-    if (this.pin) {
-      this.pin.setTint(this.color);
-      this.icon.clear();
-      this.outline.clear();
-      this.outline.lineStyle(2, INCIDENT_RENDER.selectedColor, 1);
-      this.outline.strokeCircle(0, -23 * this.pinScale, 19 * this.pinScale);
-      return;
-    }
-    const half = (INCIDENT_RENDER.markerTiles * this.tileSize) / 2;
-    this.icon.clear();
-    this.icon.fillStyle(INCIDENT_RENDER.edgeColor, 1);
-    this.drawShape(this.icon, half + 2);
-    this.icon.fillStyle(this.color, 1);
-    this.drawShape(this.icon, half);
+    this.pin.setTint(this.color);
+    assets.apply(this.scene, this.badge, this.badgeKey(this.incident.severity), this.tileSize);
+    this.badge.setPosition(
+      SEVERITY_BADGE.offsetX * this.pin.displayWidth,
+      SEVERITY_BADGE.offsetY * this.pin.displayHeight,
+    );
+    const head = -0.64 * this.pin.displayHeight;
     this.outline.clear();
-    this.outline.fillStyle(INCIDENT_RENDER.selectedColor, 1);
-    this.drawShape(this.outline, half + 5);
+    this.outline.lineStyle(2, INCIDENT_RENDER.selectedColor, 1);
+    this.outline.strokeCircle(0, head, 0.53 * this.pin.displayHeight);
   }
 
   drawArea() {
@@ -91,15 +78,22 @@ export class IncidentMarker {
     this.outline.setVisible(selected);
   }
 
+  // Powiększenie przy oddalonej mapie (czytelność przy 50% zoomu).
+  setBoost(boost) {
+    this.boost = boost;
+  }
+
   hitTest(worldX, worldY) {
     const { x, y } = this.worldPosition;
-    const cy = this.pin ? y - 14 * this.pinScale : y; // główka pinezki jest nad punktem
-    return Math.hypot(worldX - x, worldY - cy) <= INCIDENT_RENDER.hitRadiusTiles * this.tileSize;
+    return (
+      Math.hypot(worldX - x, worldY - (y + this.headOffsetY)) <=
+      INCIDENT_RENDER.hitRadiusTiles * this.tileSize * this.boost
+    );
   }
 
   sync(timeMs) {
     if (this.severity !== this.incident.severity) {
-      this.severity = this.incident.severity; // eskalacja zmienia kolor
+      this.severity = this.incident.severity; // eskalacja zmienia kolor i cyfrę
       this.color = toColor(severityColor(this.severity));
       this.drawIcon();
       this.drawArea();
@@ -112,7 +106,7 @@ export class IncidentMarker {
         INCIDENT_RENDER.pulseScale *
           Math.abs(Math.sin((Math.PI * timeMs) / INCIDENT_RENDER.pulseMs))
       : 1;
-    this.iconBox.setScale(pulse);
+    this.iconBox.setScale(pulse * this.boost);
   }
 
   destroy() {

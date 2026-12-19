@@ -2,6 +2,7 @@ import { CameraPreviewPanel } from './CameraPreviewPanel.js';
 import { DispatchPanel } from './DispatchPanel.js';
 import { Hotkeys } from './Hotkeys.js';
 import { IncidentList } from './IncidentList.js';
+import { AudioPanel } from './AudioPanel.js';
 import { Narrator } from './Narrator.js';
 import { RadioLog } from './RadioLog.js';
 import { StageLayout } from './StageLayout.js';
@@ -19,6 +20,11 @@ export class DispatchHud {
     const game = $('game');
 
     this.topBar = new TopBar({ bus, speeds, parent: $('topbar') });
+    this.audioPanel = new AudioPanel({
+      bus,
+      parent: this.topBar.root,
+      voiceAvailable: 'speechSynthesis' in window,
+    });
     this.incidentList = new IncidentList({ bus, parent: $('left') });
     this.dispatchPanel = new DispatchPanel({ bus, parent: game });
     this.radioLog = new RadioLog({ bus, parent: $('bottom') });
@@ -90,6 +96,7 @@ export class DispatchHud {
       this.radioLog,
       this.dispatchPanel,
       this.incidentList,
+      this.audioPanel,
       this.topBar,
     ]) {
       part.destroy();

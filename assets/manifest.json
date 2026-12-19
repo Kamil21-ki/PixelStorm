@@ -1,7 +1,483 @@
 {
-  "map.city": "maps/test-city.tmj",
-  "atlas.nexus.image": "sprites/nexus.png",
-  "atlas.nexus.data": "sprites/nexus.json",
-  "fx.fire": "sprites/fx.fire.png",
-  "fx.smoke": "sprites/fx.smoke.png"
+  "version": 1,
+  "meta": {
+    "tilePx": 32
+  },
+  "maps": {
+    "map.city": "maps/test-city.tmj"
+  },
+  "atlases": {
+    "nexus": {
+      "image": "sprites/nexus.png",
+      "data": "sprites/nexus.json"
+    }
+  },
+  "sprites": {
+    "unit.fire.off": {
+      "frame": {
+        "w": 32,
+        "h": 16
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.92,
+      "placeholder": {
+        "shape": "vehicle",
+        "color": "vehicle.fire"
+      }
+    },
+    "unit.fire.a": {
+      "frame": {
+        "w": 32,
+        "h": 16
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.92,
+      "placeholder": {
+        "shape": "vehicle",
+        "color": "vehicle.fire",
+        "beacon": "a"
+      }
+    },
+    "unit.fire.b": {
+      "frame": {
+        "w": 32,
+        "h": 16
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.92,
+      "placeholder": {
+        "shape": "vehicle",
+        "color": "vehicle.fire",
+        "beacon": "b"
+      }
+    },
+    "unit.ambulance.off": {
+      "frame": {
+        "w": 32,
+        "h": 16
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.92,
+      "placeholder": {
+        "shape": "vehicle",
+        "color": "vehicle.ambulance"
+      }
+    },
+    "unit.ambulance.a": {
+      "frame": {
+        "w": 32,
+        "h": 16
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.92,
+      "placeholder": {
+        "shape": "vehicle",
+        "color": "vehicle.ambulance",
+        "beacon": "a"
+      }
+    },
+    "unit.ambulance.b": {
+      "frame": {
+        "w": 32,
+        "h": 16
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.92,
+      "placeholder": {
+        "shape": "vehicle",
+        "color": "vehicle.ambulance",
+        "beacon": "b"
+      }
+    },
+    "unit.police.off": {
+      "frame": {
+        "w": 32,
+        "h": 16
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.92,
+      "placeholder": {
+        "shape": "vehicle",
+        "color": "vehicle.police"
+      }
+    },
+    "unit.police.a": {
+      "frame": {
+        "w": 32,
+        "h": 16
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.92,
+      "placeholder": {
+        "shape": "vehicle",
+        "color": "vehicle.police",
+        "beacon": "a"
+      }
+    },
+    "unit.police.b": {
+      "frame": {
+        "w": 32,
+        "h": 16
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.92,
+      "placeholder": {
+        "shape": "vehicle",
+        "color": "vehicle.police",
+        "beacon": "b"
+      }
+    },
+    "icon.depot.fire": {
+      "frame": {
+        "w": 28,
+        "h": 28
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.875,
+      "placeholder": {
+        "shape": "box",
+        "color": "vehicle.fire"
+      }
+    },
+    "icon.depot.ambulance": {
+      "frame": {
+        "w": 28,
+        "h": 28
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.875,
+      "placeholder": {
+        "shape": "box",
+        "color": "vehicle.ambulance"
+      }
+    },
+    "icon.depot.police": {
+      "frame": {
+        "w": 28,
+        "h": 28
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.875,
+      "placeholder": {
+        "shape": "box",
+        "color": "vehicle.police"
+      }
+    },
+    "icon.pin.fire": {
+      "frame": {
+        "w": 28,
+        "h": 36
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "tiles": 0.875,
+      "placeholder": {
+        "shape": "pin",
+        "color": "paper",
+        "glyph": "triangle"
+      }
+    },
+    "icon.pin.collision": {
+      "frame": {
+        "w": 28,
+        "h": 36
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "tiles": 0.875,
+      "placeholder": {
+        "shape": "pin",
+        "color": "paper",
+        "glyph": "diamond"
+      }
+    },
+    "icon.pin.hazard": {
+      "frame": {
+        "w": 28,
+        "h": 36
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "tiles": 0.875,
+      "placeholder": {
+        "shape": "pin",
+        "color": "paper",
+        "glyph": "square"
+      }
+    },
+    "icon.camera": {
+      "frame": {
+        "w": 28,
+        "h": 36
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "tiles": 0.875,
+      "placeholder": {
+        "shape": "pin",
+        "color": "camera",
+        "glyph": "lens"
+      }
+    },
+    "icon.sensor.warn": {
+      "frame": {
+        "w": 24,
+        "h": 24
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.75,
+      "placeholder": {
+        "shape": "disc",
+        "color": "sensor.warn"
+      }
+    },
+    "icon.sensor.alarm": {
+      "frame": {
+        "w": 24,
+        "h": 24
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.75,
+      "placeholder": {
+        "shape": "disc",
+        "color": "sensor.alarm"
+      }
+    },
+    "icon.severity.1": {
+      "frame": {
+        "w": 16,
+        "h": 16
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.5,
+      "placeholder": {
+        "shape": "disc",
+        "color": "severity.1",
+        "label": "1"
+      }
+    },
+    "icon.severity.2": {
+      "frame": {
+        "w": 16,
+        "h": 16
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.5,
+      "placeholder": {
+        "shape": "disc",
+        "color": "severity.2",
+        "label": "2"
+      }
+    },
+    "icon.severity.3": {
+      "frame": {
+        "w": 16,
+        "h": 16
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.5,
+      "placeholder": {
+        "shape": "disc",
+        "color": "severity.3",
+        "label": "3"
+      }
+    },
+    "icon.severity.4": {
+      "frame": {
+        "w": 16,
+        "h": 16
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.5,
+      "placeholder": {
+        "shape": "disc",
+        "color": "severity.4",
+        "label": "4"
+      }
+    },
+    "icon.severity.5": {
+      "frame": {
+        "w": 16,
+        "h": 16
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.5,
+      "placeholder": {
+        "shape": "disc",
+        "color": "severity.5",
+        "label": "5"
+      }
+    },
+    "fx.glow": {
+      "frame": {
+        "w": 64,
+        "h": 64
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 2,
+      "placeholder": {
+        "shape": "glow",
+        "color": "paper"
+      }
+    },
+    "fx.fire": {
+      "file": "sprites/fx.fire.png",
+      "frame": {
+        "w": 16,
+        "h": 16
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.5,
+      "placeholder": {
+        "shape": "particle",
+        "resolution": 1,
+        "color": "effect.fire",
+        "core": "effect.fireCore"
+      }
+    },
+    "fx.smoke": {
+      "file": "sprites/fx.smoke.png",
+      "frame": {
+        "w": 16,
+        "h": 16
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.5,
+      "placeholder": {
+        "shape": "particle",
+        "resolution": 1,
+        "color": "effect.smoke"
+      }
+    },
+    "fx.rain": {
+      "standalone": true,
+      "frame": {
+        "w": 64,
+        "h": 64
+      },
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "tiles": 2,
+      "placeholder": {
+        "shape": "rain",
+        "resolution": 1,
+        "color": "effect.rain"
+      }
+    },
+    "fx.fog": {
+      "standalone": true,
+      "frame": {
+        "w": 128,
+        "h": 128
+      },
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "tiles": 4,
+      "placeholder": {
+        "shape": "fog",
+        "resolution": 1,
+        "color": "effect.fog"
+      }
+    }
+  },
+  "audio": {
+    "ui.click": {
+      "file": "audio/ui-click.ogg",
+      "bus": "ui"
+    },
+    "radio.roger": {
+      "file": "audio/radio-roger.ogg",
+      "bus": "radio"
+    },
+    "siren": {
+      "file": "audio/siren.ogg",
+      "bus": "sfx"
+    },
+    "alarm": {
+      "file": "audio/alarm.ogg",
+      "bus": "sfx"
+    },
+    "ambient.room": {
+      "file": "audio/ambient-room.ogg",
+      "bus": "ambient"
+    }
+  }
 }
