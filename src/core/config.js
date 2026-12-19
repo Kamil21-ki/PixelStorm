@@ -131,6 +131,28 @@ export const VIDEOSCAN_UI = {
   scanMs: 2600,
 };
 
+// Ratownictwo techniczne: układ nakładki (px) i kolory; liczby rozgrywki są w balance.json.
+export const RESCUE_UI = {
+  view: { x: 40, y: 110, w: 720, h: 540 },
+  side: { x: 800, y: 110, w: 440, h: 540, fill: 0x10151f, alpha: 0.94, pad: 16 },
+  ground: 0x2a3142,
+  edge: 0x4a5878,
+  bodyWidthPx: 240, // szerokość nadwozia; długość = szerokość * vehicle.length
+  wheel: { w: 54, h: 16, color: 0x161a24, hitRadius: 0.16, chocked: 0x3ddc97 },
+  seatDotRadius: 7,
+  pillarRadius: 7,
+  zoneColors: { victim: 0xff5d5d, wiring: 0xffc857, airbag: 0xff8c42 },
+  zoneAlpha: 0.28,
+  damageColor: 0x14161d,
+  damageAlpha: 0.45,
+  batteryColor: 0xffc857,
+  ok: 0x3ddc97,
+  bad: 0xff5d5d,
+  marked: 0x4aa8ff,
+  stateColors: { stable: '#3ddc97', serious: '#ffc857', critical: '#ff5d5d', dead: '#8a96b0' },
+  sparkColors: { clean: 0x3ddc97, hazard: 0xff5d5d, miss: 0x8a96b0 },
+};
+
 // Kolory powagi zgłoszenia 1-5 (mapa i panele HTML).
 export const SEVERITY_COLORS = ['#3ddc97', '#b5e04f', '#ffc857', '#ff8c42', '#ff3b3b'];
 export const severityColor = (severity) =>

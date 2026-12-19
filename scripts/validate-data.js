@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { DataLoader } from '../src/core/DataLoader.js';
 import { DATA_SCHEMAS } from '../src/core/config.js';
 import { validateFirefightConfig } from '../src/systems/FirefightLogic.js';
+import { validateRescueConfig } from '../src/systems/RescueLogic.js';
 import { validateVideoScanConfig } from '../src/systems/VideoScanLogic.js';
 import { validateTemplates } from '../src/entities/Incident.js';
 
@@ -21,6 +22,7 @@ try {
   validateTemplates(data.incidents);
   validateFirefightConfig(data.balance.minigames.types.firefight);
   validateVideoScanConfig(data.balance.minigames.types.videoscan);
+  validateRescueConfig(data.balance.minigames.types.rescue, data.incidents.templates);
   console.log('Dane poprawne.');
 } catch (err) {
   console.error(err.message);

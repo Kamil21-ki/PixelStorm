@@ -16,7 +16,16 @@
       "distressMissed": 20,
       "scanWrong": 8,
       "scanFalseAlarm": 5,
-      "scanMissed": 12
+      "scanMissed": 12,
+      "rescueTypeWrong": 5,
+      "rescueFalseMark": 3,
+      "rescueBatteryWrong": 4,
+      "rescueSafetySkipped": 8,
+      "rescueUnstable": 4,
+      "rescueCutAirbag": 10,
+      "rescueCutWiring": 10,
+      "rescueCutVictim": 20,
+      "rescueLiveWire": 10
     },
     "types": {
       "dummy": {
@@ -266,6 +275,624 @@
             "discipline": 0.35
           },
           "winScore": 0.5
+        }
+      },
+      "rescue": {
+        "durationSec": 60,
+        "autoLaunch": true,
+        "services": ["fire"],
+        "incidentTypes": ["collision"],
+        "seed": 20260215,
+        "debugSeverity": 2,
+        "phaseSec": {
+          "recon": 10,
+          "safety": 14
+        },
+        "revealOnRecon": "trappedDriver",
+        "victims": {
+          "min": 1,
+          "max": 2
+        },
+        "damage": {
+          "min": 1,
+          "max": 2
+        },
+        "victimRadius": 0.15,
+        "hazards": {
+          "airbagChance": 0.6,
+          "wiringChance": 0.6,
+          "maxAttempts": 30
+        },
+        "cut": {
+          "perVictim": 2,
+          "snapRadius": 0.05,
+          "durationSec": 1.5,
+          "missLockSec": 0.6
+        },
+        "safety": {
+          "chocksRequired": 3
+        },
+        "injury": {
+          "base": 0.1,
+          "perSeverity": 0.05,
+          "jitter": 0.05,
+          "perSec": 0.004,
+          "damageBonus": 0.15,
+          "victimHit": 0.35,
+          "liveWire": 0.25,
+          "airbagHit": 0.1,
+          "unstableCut": 0.08,
+          "serious": 0.4,
+          "critical": 0.7
+        },
+        "scoring": {
+          "winScore": 0.6,
+          "injuryFactor": 0.6,
+          "weights": {
+            "recon": 0.15,
+            "safety": 0.2,
+            "precision": 0.25,
+            "victims": 0.25,
+            "time": 0.15
+          }
+        },
+        "vehicles": {
+          "car": {
+            "name": "Samochód osobowy",
+            "length": 2.4,
+            "color": "#6b8fd6",
+            "seats": [
+              {
+                "id": "fl",
+                "name": "Kierowca",
+                "x": 0.64,
+                "y": 0.28
+              },
+              {
+                "id": "fr",
+                "name": "Pasażer z przodu",
+                "x": 0.64,
+                "y": 0.72
+              },
+              {
+                "id": "rl",
+                "name": "Pasażer z tyłu (lewy)",
+                "x": 0.36,
+                "y": 0.28
+              },
+              {
+                "id": "rr",
+                "name": "Pasażer z tyłu (prawy)",
+                "x": 0.36,
+                "y": 0.72
+              }
+            ],
+            "pillars": [
+              {
+                "id": "A-l",
+                "name": "Słupek A (lewy)",
+                "x": 0.78,
+                "y": 0.08,
+                "seats": ["fl"]
+              },
+              {
+                "id": "B-l",
+                "name": "Słupek B (lewy)",
+                "x": 0.5,
+                "y": 0.08,
+                "seats": ["fl", "rl"]
+              },
+              {
+                "id": "C-l",
+                "name": "Słupek C (lewy)",
+                "x": 0.24,
+                "y": 0.08,
+                "seats": ["rl"]
+              },
+              {
+                "id": "A-r",
+                "name": "Słupek A (prawy)",
+                "x": 0.78,
+                "y": 0.92,
+                "seats": ["fr"]
+              },
+              {
+                "id": "B-r",
+                "name": "Słupek B (prawy)",
+                "x": 0.5,
+                "y": 0.92,
+                "seats": ["fr", "rr"]
+              },
+              {
+                "id": "C-r",
+                "name": "Słupek C (prawy)",
+                "x": 0.24,
+                "y": 0.92,
+                "seats": ["rr"]
+              },
+              {
+                "id": "roofF",
+                "name": "Dach (przód)",
+                "x": 0.64,
+                "y": 0.5,
+                "seats": ["fl", "fr"]
+              },
+              {
+                "id": "roofR",
+                "name": "Dach (tył)",
+                "x": 0.36,
+                "y": 0.5,
+                "seats": ["rl", "rr"]
+              }
+            ],
+            "airbags": [
+              {
+                "id": "curtainL",
+                "name": "Poduszka kurtynowa (lewa)",
+                "x": 0.5,
+                "y": 0.14,
+                "r": 0.13
+              },
+              {
+                "id": "curtainR",
+                "name": "Poduszka kurtynowa (prawa)",
+                "x": 0.5,
+                "y": 0.86,
+                "r": 0.13
+              },
+              {
+                "id": "kneeL",
+                "name": "Poduszka drzwiowa (lewa)",
+                "x": 0.78,
+                "y": 0.14,
+                "r": 0.13
+              }
+            ],
+            "wiring": [
+              {
+                "id": "harnessL",
+                "name": "Wiązka (lewa)",
+                "x": 0.24,
+                "y": 0.14,
+                "r": 0.12
+              },
+              {
+                "id": "harnessR",
+                "name": "Wiązka (prawa)",
+                "x": 0.24,
+                "y": 0.86,
+                "r": 0.12
+              },
+              {
+                "id": "roofHarness",
+                "name": "Wiązka dachowa",
+                "x": 0.64,
+                "y": 0.5,
+                "r": 0.1
+              }
+            ],
+            "battery": {
+              "x": 0.9,
+              "y": 0.5,
+              "r": 0.16,
+              "hint": "pod maską (przód)"
+            },
+            "wheels": [
+              {
+                "id": "fl",
+                "name": "Koło przednie lewe",
+                "x": 0.8,
+                "y": 0
+              },
+              {
+                "id": "fr",
+                "name": "Koło przednie prawe",
+                "x": 0.8,
+                "y": 1
+              },
+              {
+                "id": "rl",
+                "name": "Koło tylne lewe",
+                "x": 0.2,
+                "y": 0
+              },
+              {
+                "id": "rr",
+                "name": "Koło tylne prawe",
+                "x": 0.2,
+                "y": 1
+              }
+            ],
+            "damageSites": [
+              {
+                "id": "front",
+                "name": "przód",
+                "x": 0.75,
+                "y": 0.5,
+                "r": 0.55
+              },
+              {
+                "id": "left",
+                "name": "lewy bok",
+                "x": 0.5,
+                "y": 0.1,
+                "r": 0.45
+              },
+              {
+                "id": "right",
+                "name": "prawy bok",
+                "x": 0.5,
+                "y": 0.9,
+                "r": 0.45
+              },
+              {
+                "id": "rear",
+                "name": "tył",
+                "x": 0.25,
+                "y": 0.5,
+                "r": 0.55
+              }
+            ]
+          },
+          "van": {
+            "name": "Furgon dostawczy",
+            "length": 2.7,
+            "color": "#c9a45c",
+            "seats": [
+              {
+                "id": "fl",
+                "name": "Kierowca",
+                "x": 0.8,
+                "y": 0.28
+              },
+              {
+                "id": "fr",
+                "name": "Pasażer z przodu",
+                "x": 0.8,
+                "y": 0.72
+              },
+              {
+                "id": "ml",
+                "name": "Środkowy rząd (lewy)",
+                "x": 0.52,
+                "y": 0.28
+              },
+              {
+                "id": "mr",
+                "name": "Środkowy rząd (prawy)",
+                "x": 0.52,
+                "y": 0.72
+              },
+              {
+                "id": "rl",
+                "name": "Tylny rząd (lewy)",
+                "x": 0.27,
+                "y": 0.28
+              },
+              {
+                "id": "rr",
+                "name": "Tylny rząd (prawy)",
+                "x": 0.27,
+                "y": 0.72
+              }
+            ],
+            "pillars": [
+              {
+                "id": "A-l",
+                "name": "Słupek A (lewy)",
+                "x": 0.92,
+                "y": 0.08,
+                "seats": ["fl"]
+              },
+              {
+                "id": "B-l",
+                "name": "Słupek B (lewy)",
+                "x": 0.66,
+                "y": 0.08,
+                "seats": ["fl", "ml"]
+              },
+              {
+                "id": "C-l",
+                "name": "Słupek C (lewy)",
+                "x": 0.4,
+                "y": 0.08,
+                "seats": ["ml", "rl"]
+              },
+              {
+                "id": "D-l",
+                "name": "Słupek D (lewy)",
+                "x": 0.14,
+                "y": 0.08,
+                "seats": ["rl"]
+              },
+              {
+                "id": "A-r",
+                "name": "Słupek A (prawy)",
+                "x": 0.92,
+                "y": 0.92,
+                "seats": ["fr"]
+              },
+              {
+                "id": "B-r",
+                "name": "Słupek B (prawy)",
+                "x": 0.66,
+                "y": 0.92,
+                "seats": ["fr", "mr"]
+              },
+              {
+                "id": "C-r",
+                "name": "Słupek C (prawy)",
+                "x": 0.4,
+                "y": 0.92,
+                "seats": ["mr", "rr"]
+              },
+              {
+                "id": "D-r",
+                "name": "Słupek D (prawy)",
+                "x": 0.14,
+                "y": 0.92,
+                "seats": ["rr"]
+              },
+              {
+                "id": "roofF",
+                "name": "Dach (przód)",
+                "x": 0.8,
+                "y": 0.5,
+                "seats": ["fl", "fr"]
+              },
+              {
+                "id": "roofM",
+                "name": "Dach (środek)",
+                "x": 0.52,
+                "y": 0.5,
+                "seats": ["ml", "mr"]
+              },
+              {
+                "id": "roofR",
+                "name": "Dach (tył)",
+                "x": 0.27,
+                "y": 0.5,
+                "seats": ["rl", "rr"]
+              }
+            ],
+            "airbags": [
+              {
+                "id": "curtainL",
+                "name": "Poduszka kurtynowa (lewa)",
+                "x": 0.66,
+                "y": 0.14,
+                "r": 0.13
+              },
+              {
+                "id": "curtainR",
+                "name": "Poduszka kurtynowa (prawa)",
+                "x": 0.66,
+                "y": 0.86,
+                "r": 0.13
+              }
+            ],
+            "wiring": [
+              {
+                "id": "harness",
+                "name": "Wiązka środkowa",
+                "x": 0.52,
+                "y": 0.5,
+                "r": 0.1
+              },
+              {
+                "id": "cargoHarness",
+                "name": "Wiązka przestrzeni ładunkowej",
+                "x": 0.14,
+                "y": 0.14,
+                "r": 0.12
+              }
+            ],
+            "battery": {
+              "x": 0.06,
+              "y": 0.5,
+              "r": 0.16,
+              "hint": "w tylnej części (pod podłogą)"
+            },
+            "wheels": [
+              {
+                "id": "fl",
+                "name": "Koło przednie lewe",
+                "x": 0.82,
+                "y": 0
+              },
+              {
+                "id": "fr",
+                "name": "Koło przednie prawe",
+                "x": 0.82,
+                "y": 1
+              },
+              {
+                "id": "rl",
+                "name": "Koło tylne lewe",
+                "x": 0.18,
+                "y": 0
+              },
+              {
+                "id": "rr",
+                "name": "Koło tylne prawe",
+                "x": 0.18,
+                "y": 1
+              }
+            ],
+            "damageSites": [
+              {
+                "id": "front",
+                "name": "przód",
+                "x": 0.85,
+                "y": 0.5,
+                "r": 0.55
+              },
+              {
+                "id": "left",
+                "name": "lewy bok",
+                "x": 0.5,
+                "y": 0.1,
+                "r": 0.45
+              },
+              {
+                "id": "right",
+                "name": "prawy bok",
+                "x": 0.5,
+                "y": 0.9,
+                "r": 0.45
+              },
+              {
+                "id": "rear",
+                "name": "tył",
+                "x": 0.15,
+                "y": 0.5,
+                "r": 0.55
+              }
+            ]
+          },
+          "truck": {
+            "name": "Kabina ciężarówki",
+            "length": 1.9,
+            "color": "#d6704a",
+            "seats": [
+              {
+                "id": "fl",
+                "name": "Kierowca",
+                "x": 0.6,
+                "y": 0.28
+              },
+              {
+                "id": "fr",
+                "name": "Pasażer",
+                "x": 0.6,
+                "y": 0.72
+              }
+            ],
+            "pillars": [
+              {
+                "id": "A-l",
+                "name": "Słupek A (lewy)",
+                "x": 0.85,
+                "y": 0.08,
+                "seats": ["fl"]
+              },
+              {
+                "id": "door-l",
+                "name": "Drzwi (lewe)",
+                "x": 0.6,
+                "y": 0.08,
+                "seats": ["fl"]
+              },
+              {
+                "id": "B-l",
+                "name": "Słupek B (lewy)",
+                "x": 0.3,
+                "y": 0.08,
+                "seats": ["fl"]
+              },
+              {
+                "id": "A-r",
+                "name": "Słupek A (prawy)",
+                "x": 0.85,
+                "y": 0.92,
+                "seats": ["fr"]
+              },
+              {
+                "id": "door-r",
+                "name": "Drzwi (prawe)",
+                "x": 0.6,
+                "y": 0.92,
+                "seats": ["fr"]
+              },
+              {
+                "id": "B-r",
+                "name": "Słupek B (prawy)",
+                "x": 0.3,
+                "y": 0.92,
+                "seats": ["fr"]
+              },
+              {
+                "id": "roof",
+                "name": "Dach kabiny",
+                "x": 0.6,
+                "y": 0.5,
+                "seats": ["fl", "fr"]
+              }
+            ],
+            "airbags": [
+              {
+                "id": "kneeL",
+                "name": "Poduszka drzwiowa (lewa)",
+                "x": 0.85,
+                "y": 0.14,
+                "r": 0.13
+              }
+            ],
+            "wiring": [
+              {
+                "id": "harness",
+                "name": "Wiązka kabiny",
+                "x": 0.3,
+                "y": 0.14,
+                "r": 0.12
+              }
+            ],
+            "battery": {
+              "x": 0.45,
+              "y": 0.96,
+              "r": 0.16,
+              "hint": "z boku, pod kabiną"
+            },
+            "wheels": [
+              {
+                "id": "fl",
+                "name": "Koło przednie lewe",
+                "x": 0.78,
+                "y": 0
+              },
+              {
+                "id": "fr",
+                "name": "Koło przednie prawe",
+                "x": 0.78,
+                "y": 1
+              },
+              {
+                "id": "rl",
+                "name": "Koło tylne lewe",
+                "x": 0.22,
+                "y": 0
+              },
+              {
+                "id": "rr",
+                "name": "Koło tylne prawe",
+                "x": 0.22,
+                "y": 1
+              }
+            ],
+            "damageSites": [
+              {
+                "id": "front",
+                "name": "przód",
+                "x": 0.8,
+                "y": 0.5,
+                "r": 0.55
+              },
+              {
+                "id": "left",
+                "name": "lewy bok",
+                "x": 0.5,
+                "y": 0.1,
+                "r": 0.45
+              },
+              {
+                "id": "right",
+                "name": "prawy bok",
+                "x": 0.5,
+                "y": 0.9,
+                "r": 0.45
+              }
+            ]
+          }
         }
       }
     }

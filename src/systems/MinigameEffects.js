@@ -7,6 +7,8 @@
 //   revealAttributes?: string[]              (id ukrytych atrybutów do ujawnienia)
 //   revealedAttributes?: string[]            (jw. - nazwa z wyniku skanera wideo AI)
 //   recommendedUnits?: string[]              (zalecane służby; zapis w incident.recommendedUnits)
+//   extractionSec?: number | null            (czas wydobycia ostatniego poszkodowanego; ratownictwo techniczne)
+//   victimStates?: { stable, serious, critical, dead, trapped }  (stan poszkodowanych; jw.)
 // }
 export const EFFECT_OUTCOMES = Object.freeze(['success', 'failed']);
 
@@ -36,6 +38,13 @@ export function applyMinigameEffects({ effects = {}, success, incident, incident
   if (effects.recommendedUnits?.length) {
     incident.recommendedUnits = [...effects.recommendedUnits];
     applied.recommendedUnits = [...effects.recommendedUnits];
+  }
+  if (effects.victimStates) {
+    incident.rescueReport = {
+      extractionSec: effects.extractionSec ?? null,
+      victimStates: { ...effects.victimStates },
+    };
+    applied.rescueReport = incident.rescueReport;
   }
   const toReveal = [...(effects.revealAttributes ?? []), ...(effects.revealedAttributes ?? [])];
   for (const attrId of toReveal) {

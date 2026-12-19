@@ -25,15 +25,17 @@ W trakcie minigry (i oczekiwania w kolejce) zgłoszenie nie zamyka się samo po
 
 ## effects
 
-| Pole                 | Znaczenie                                                                                                     |
-| -------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `outcome`            | `'success'` / `'failed'` - jak zamknąć zgłoszenie; brak = z `success`; `null` = zostaje otwarte               |
-| `fireSuppress`       | o ile stopni obniżyć ogień zgłoszenia (`FireSystem.suppress`)                                                 |
-| `fireBoost`          | o ile stopni podnieść ogień zgłoszenia (`FireSystem.intensify`), np. zły środek gaśniczy                      |
-| `peopleSaved`        | uratowani cywile; dopisywani do `incident.peopleSaved`, w `applied.peopleSaved`                               |
-| `revealedAttributes` | to samo co `revealAttributes` (nazwa z wyniku skanera wideo AI); obie listy są sumowane                       |
-| `recommendedUnits`   | zalecane służby (id) po ujawnieniu; zapis w `incident.recommendedUnits`, wiersz "Zalecane (skan AI)" w panelu |
-| `revealAttributes`   | id ukrytych atrybutów do ujawnienia (`incident:attribute-revealed`, `source` = typ minigry)                   |
+| Pole                 | Znaczenie                                                                                                                                |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `outcome`            | `'success'` / `'failed'` - jak zamknąć zgłoszenie; brak = z `success`; `null` = zostaje otwarte                                          |
+| `fireSuppress`       | o ile stopni obniżyć ogień zgłoszenia (`FireSystem.suppress`)                                                                            |
+| `fireBoost`          | o ile stopni podnieść ogień zgłoszenia (`FireSystem.intensify`), np. zły środek gaśniczy                                                 |
+| `peopleSaved`        | uratowani cywile; dopisywani do `incident.peopleSaved`, w `applied.peopleSaved`                                                          |
+| `revealedAttributes` | to samo co `revealAttributes` (nazwa z wyniku skanera wideo AI); obie listy są sumowane                                                  |
+| `recommendedUnits`   | zalecane służby (id) po ujawnieniu; zapis w `incident.recommendedUnits`, wiersz "Zalecane (skan AI)" w panelu                            |
+| `extractionSec`      | czas wydobycia ostatniego poszkodowanego w s (`null`, gdy nie wszyscy uwolnieni); razem z `victimStates` zapis w `incident.rescueReport` |
+| `victimStates`       | stan poszkodowanych `{ stable, serious, critical, dead, trapped }` (ratownictwo techniczne); zapis w `incident.rescueReport`             |
+| `revealAttributes`   | id ukrytych atrybutów do ujawnienia (`incident:attribute-revealed`, `source` = typ minigry)                                              |
 
 Zamknięcie jako `success` wymaga stanu `onScene` (wóz dojechał); debug bez zgłoszenia nic nie zmienia.
 
@@ -81,6 +83,29 @@ Start na żądanie gracza: przycisk "Skanuj obraz z kamery (AI)" w panelu zgłos
    `outcome: null`, `revealedAttributes`, `recommendedUnits` (także częściowe przy timeoucie).
 
 `MinigameManager` dodaje do `extra.incident`: `knownServices`, `hiddenAttributes` (id, name, addsService).
+
+## Ratownictwo techniczne (`rescue`) - rozszerzenie spoza MVP
+
+Start automatyczny po przyjeździe wozu straży na zgłoszenie `collision`. Logika w `RescueLogic` / `RescueSession`
+(bez Phasera), scena `RescueMinigame`; liczby w `balance.minigames.types.rescue` i `penalties` (`rescue*`).
+Parametry wraku z szablonu zgłoszenia (`rescue` w `data/incidents.json`: `vehicleTypes` (wagi), `victims`, `damage`);
+bez bloku używane są wartości domyślne z balance. Geometria pojazdów (miejsca, słupki, poduszki, instalacja, akumulator,
+koła, miejsca uszkodzeń) jest w `rescue.vehicles`; współrzędne 0-1, odległości w szerokościach nadwozia.
+
+1. Rozpoznanie (`phaseSec.recon`): wybór typu pojazdu i klikanie miejsc z poszkodowanymi. Zły typ i fałszywe
+   zaznaczenia = kary. Poduszki i instalację widać w kroku 3 tylko przy poprawnym typie, poszkodowanych tylko oznaczonych.
+2. Zabezpieczenie (`phaseSec.safety`): odcięcie akumulatora (klik w jego miejsce; wskazówka zależy od wybranego typu)
+   i podkładki pod `safety.chocksRequired` kół. Pominięcie = `rescueSafetySkipped` za każdy brak.
+3. Cięcie: klik = punkt cięcia (nożyce zajęte `cut.durationSec`). Trafienie w strefę poszkodowanego / instalacji /
+   poduszki = kara (`rescueCutVictim` / `rescueCutWiring` / `rescueCutAirbag`) i obrażenia; instalacja pod napięciem
+   (zasilanie nieodcięte) dodatkowo `rescueLiveWire`; brak stabilizacji = `rescueUnstable` przy każdym cięciu.
+   Słupek w zasięgu `cut.snapRadius` liczy się; poszkodowany jest wolny po `cut.perVictim` przeciętych słupkach z dostępem do jego miejsca.
+4. Stan: uwięzieni słabną (`injury.perSec`), start zależy od powagi i zgniotu przy miejscu. Zgon kończy minigrę porażką.
+5. Wynik: `scoring.weights` (rozpoznanie, zabezpieczenie, precyzja cięcia, stan uwolnionych, czas); wygrana = wszyscy
+   uwolnieni żywi i wynik >= `winScore`. Skutki: `peopleSaved`, `extractionSec`, `victimStates`,
+   `revealedAttributes` (`revealOnRecon` po znalezieniu poszkodowanych); wynik częściowy ma `outcome: null`.
+
+Generator scenariusza gwarantuje rozwiązywalność (`isSolvable`); `npm run validate:data` sprawdza też dane pojazdów.
 
 ## Debug
 
