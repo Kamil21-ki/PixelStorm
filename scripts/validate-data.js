@@ -2,6 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { DataLoader } from '../src/core/DataLoader.js';
 import { DATA_SCHEMAS } from '../src/core/config.js';
+import { validateFirefightConfig } from '../src/systems/FirefightLogic.js';
 import { validateTemplates } from '../src/entities/Incident.js';
 
 const dir = new URL('../data/', import.meta.url);
@@ -17,6 +18,7 @@ const sources = Object.fromEntries(
 try {
   const data = await new DataLoader(sources).loadAll(Object.keys(DATA_SCHEMAS));
   validateTemplates(data.incidents);
+  validateFirefightConfig(data.balance.minigames.types.firefight);
   console.log('Dane poprawne.');
 } catch (err) {
   console.error(err.message);

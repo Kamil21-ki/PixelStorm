@@ -96,7 +96,7 @@ export class MinigameManager {
       incidentId,
       unitId,
       durationSec,
-      extra,
+      extra: { ...this.buildContext(incidentId), ...extra },
       dimAlpha: this.config.dimAlpha,
       control: {
         run,
@@ -106,6 +106,22 @@ export class MinigameManager {
       },
     });
     return this.active;
+  }
+
+  // Dane zgłoszenia i pożaru dla minigry (puste przy starcie z panelu debug bez zgłoszenia).
+  buildContext(incidentId) {
+    const incident = incidentId ? this.incidents.get(incidentId) : null;
+    if (!incident) return {};
+    return {
+      incident: {
+        id: incident.id,
+        type: incident.type,
+        severity: incident.severity,
+        templateId: incident.templateId,
+      },
+      template: this.incidents.templates?.[incident.templateId] ?? null,
+      fireTiles: this.fire ? this.fire.tilesOf(incident.id) : [],
+    };
   }
 
   // Skala czasu: ruch tweenu zależy od surowej delty klatki.

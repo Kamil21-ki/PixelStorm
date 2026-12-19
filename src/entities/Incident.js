@@ -150,6 +150,7 @@ export class Incident {
     this.escalationLevel = 0; // ile progów czasowych już przekroczono
     this.peopleAtRisk = 0; // liczniki do oceny (P15)
     this.infrastructureLoss = 0;
+    this.peopleSaved = 0; // uratowani w minigrach (effects.peopleSaved)
   }
 
   // Wymagane służby = bazowe + dodane przez ukryte atrybuty (obecne, nie tylko odkryte).

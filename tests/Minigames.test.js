@@ -142,6 +142,10 @@ describe('MinigameRun: agregacja wyniku', () => {
 
 describe('MinigameManager', () => {
   const fireBalance = { ...balance.fire, baseSpreadChance: 0, growChance: 0 };
+  // Testy frameworku używają atrapy; minigry właściwe mają własne testy.
+  const managerBalance = structuredClone(balance);
+  managerBalance.minigames.types.dummy.autoLaunch = true;
+  managerBalance.minigames.types.firefight.autoLaunch = false;
 
   function setup({ service = 'fire', template = 'officeFire', intensity = 3 } = {}) {
     const map = asciiMap(['BBB']);
@@ -171,7 +175,7 @@ describe('MinigameManager', () => {
       fleet,
       fire,
       slowMotion,
-      balance,
+      balance: managerBalance,
       launcher: {
         open: (type, params) => opened.push([type, params]),
         close: (t) => closed.push(t),
@@ -258,7 +262,13 @@ describe('MinigameManager', () => {
       success: true,
       effects: { fireSuppress: 2, revealAttributes: ['a1', 'nieistniejacy'], outcome: null },
     });
-    expect(res.applied).toEqual({ outcome: null, suppressed: 2, revealed: ['a1'] });
+    expect(res.applied).toEqual({
+      outcome: null,
+      suppressed: 2,
+      boosted: 0,
+      peopleSaved: 0,
+      revealed: ['a1'],
+    });
     expect(t.fire.intensityAt(0, 0)).toBe(1);
     expect(t.inc.hiddenAttributes[0].revealed).toBe(true);
     expect(t.inc.isClosed).toBe(false);
@@ -318,7 +328,13 @@ describe('MinigameManager', () => {
     const t = setup();
     t.manager.start({ type: 'dummy' });
     const res = t.manager.complete({ success: true });
-    expect(res.applied).toEqual({ outcome: null, suppressed: 0, revealed: [] });
+    expect(res.applied).toEqual({
+      outcome: null,
+      suppressed: 0,
+      boosted: 0,
+      peopleSaved: 0,
+      revealed: [],
+    });
     expect(t.inc.isClosed).toBe(false);
     expect(() => t.manager.start({ type: 'brak' })).toThrow(/nieznana minigra/);
   });

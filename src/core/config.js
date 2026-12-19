@@ -94,6 +94,24 @@ export const MINIGAME_UI = {
   hintText: 'Esc - przerwij (porażka z karą)',
 };
 
+// Taktyczne gaszenie: układ nakładki (px) i kolory; liczby rozgrywki są w balance.json.
+export const FIREFIGHT_UI = {
+  building: { x: 40, y: 110, w: 720, h: 540, fill: 0x1a2236, edge: 0x4a5878 },
+  side: { x: 800, y: 110, w: 440, h: 540 },
+  fireColors: [0xff7a1a, 0xffb02e, 0xff4a1a],
+  flickerMs: 90,
+  hotspotMaxRadius: 34,
+  nozzle: { x: 400, y: 640 },
+  streamWidth: 6,
+  tankBar: { w: 220, h: 12, bg: 0x1d2230 },
+  plan: { x: 840, y: 190, w: 360, h: 220, fill: 0x1a2236, edge: 0x4a5878 },
+  exit: { w: 70, h: 26, ok: 0x3ddc97, blocked: 0xff5d5d, idle: 0x8a96b0 },
+  smokeColor: 0x6b7280,
+  groupDot: 8,
+  distressButton: { x: 1020, y: 590, color: '#ff3b3b' },
+  stepperButton: '#8a96b0',
+};
+
 // Kolory powagi zgłoszenia 1-5 (mapa i panele HTML).
 export const SEVERITY_COLORS = ['#3ddc97', '#b5e04f', '#ffc857', '#ff8c42', '#ff3b3b'];
 export const severityColor = (severity) =>
@@ -173,6 +191,18 @@ export const DATA_SCHEMAS = {
     'minigames.penalties.abort',
     'minigames.penalties.timeout',
     'minigames.types',
+    'minigames.penalties.wrongAgent',
+    'minigames.penalties.wrongExit',
+    'minigames.penalties.distressMissed',
+    'minigames.types.firefight.durationSec',
+    'minigames.types.firefight.matrix',
+    'minigames.types.firefight.agents',
+    'minigames.types.firefight.units',
+    'minigames.types.firefight.fight',
+    'minigames.types.firefight.evacuation',
+    'minigames.types.firefight.distress',
+    'minigames.types.firefight.scoring.weights',
+    'minigames.types.firefight.scoring.winScore',
     'dispatch.baseVehicleSpeed',
     'dispatch.unitReturnDelaySec',
     'incidents.randomSpawn',

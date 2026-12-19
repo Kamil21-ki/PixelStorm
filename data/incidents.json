@@ -42,6 +42,16 @@
       ],
       "escalation": {
         "thresholdsSec": [45, 90, 150]
+      },
+      "firefight": {
+        "fireClasses": {
+          "ordinary": 3,
+          "liquid": 1
+        },
+        "people": {
+          "min": 2,
+          "max": 5
+        }
       }
     },
     "officeFire": {
@@ -69,6 +79,16 @@
       ],
       "escalation": {
         "thresholdsSec": [40, 80, 130]
+      },
+      "firefight": {
+        "fireClasses": {
+          "ordinary": 2,
+          "electrical": 3
+        },
+        "people": {
+          "min": 3,
+          "max": 6
+        }
       }
     },
     "trafficCollision": {

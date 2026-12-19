@@ -10,14 +10,163 @@
     "dimAlpha": 0.65,
     "penalties": {
       "abort": 25,
-      "timeout": 10
+      "timeout": 10,
+      "wrongAgent": 15,
+      "wrongExit": 5,
+      "distressMissed": 20
     },
     "types": {
       "dummy": {
         "durationSec": 20,
-        "autoLaunch": true,
+        "autoLaunch": false,
         "services": ["fire", "ambulance", "police"],
         "incidentTypes": ["fire", "collision", "hazard"]
+      },
+      "firefight": {
+        "durationSec": 60,
+        "autoLaunch": true,
+        "services": ["fire"],
+        "incidentTypes": ["fire"],
+        "seed": 20260113,
+        "phaseSec": {
+          "recon": 6,
+          "agent": 8,
+          "units": 8
+        },
+        "defaultAgent": "water",
+        "defaultFireClass": "ordinary",
+        "fireClasses": {
+          "ordinary": {
+            "name": "Zwykły (materiały stałe)"
+          },
+          "liquid": {
+            "name": "Paliwa i ciecze palne"
+          },
+          "electrical": {
+            "name": "Instalacja elektryczna pod napięciem"
+          }
+        },
+        "agents": {
+          "water": {
+            "name": "Woda",
+            "hint": "Tania i skuteczna na materiały stałe.",
+            "color": "#4aa8ff"
+          },
+          "foam": {
+            "name": "Piana",
+            "hint": "Odcina dopływ tlenu; dobra na ciecze palne.",
+            "color": "#e6f2ff"
+          },
+          "powder": {
+            "name": "Proszek",
+            "hint": "Nieprzewodzący; bezpieczny przy instalacji pod napięciem.",
+            "color": "#ffd966"
+          }
+        },
+        "matrix": {
+          "water": {
+            "ordinary": {
+              "efficacy": 1,
+              "worsen": 0
+            },
+            "liquid": {
+              "efficacy": 0,
+              "worsen": 1
+            },
+            "electrical": {
+              "efficacy": 0,
+              "worsen": 0.6
+            }
+          },
+          "foam": {
+            "ordinary": {
+              "efficacy": 0.8,
+              "worsen": 0
+            },
+            "liquid": {
+              "efficacy": 1,
+              "worsen": 0
+            },
+            "electrical": {
+              "efficacy": 0,
+              "worsen": 0.4
+            }
+          },
+          "powder": {
+            "ordinary": {
+              "efficacy": 0.6,
+              "worsen": 0
+            },
+            "liquid": {
+              "efficacy": 0.8,
+              "worsen": 0
+            },
+            "electrical": {
+              "efficacy": 1,
+              "worsen": 0
+            }
+          }
+        },
+        "units": {
+          "min": 1,
+          "max": 6,
+          "default": 1,
+          "perIntensity": 1.5,
+          "perExtraTile": 0.5,
+          "errorPenaltyPerUnit": 0.3
+        },
+        "people": {
+          "min": 2,
+          "max": 6
+        },
+        "fight": {
+          "hotspotsPerIntensity": 2,
+          "hotspotHp": 100,
+          "area": {
+            "x": [0.12, 0.88],
+            "y": [0.15, 0.7]
+          },
+          "streamRadius": 0.09,
+          "damagePerSecPerUnit": 14,
+          "consumePerSecPerUnit": 1,
+          "agentPerUnit": 20,
+          "regrowPerSecPerIntensity": 2,
+          "worsenPerSec": 30,
+          "worsenCap": 2
+        },
+        "evacuation": {
+          "exits": 3,
+          "blockedExits": 1,
+          "smokeHintChance": 0.7,
+          "groupSize": 2,
+          "travelSec": 3,
+          "wrongExitDelaySec": 3,
+          "wrongExitLossRate": 0.25,
+          "dispatchCooldownSec": 0.8
+        },
+        "distress": {
+          "windowSec": {
+            "min": 8,
+            "max": 22
+          },
+          "respondLimitSec": 4
+        },
+        "scoring": {
+          "weights": {
+            "agent": 0.2,
+            "units": 0.15,
+            "time": 0.25,
+            "saved": 0.25,
+            "mayday": 0.15
+          },
+          "winScore": 0.6,
+          "timeFloor": 0.4,
+          "slowReactionLoss": 0.5
+        },
+        "effects": {
+          "boostFactor": 1
+        },
+        "debugSeverity": 3
       }
     }
   },
