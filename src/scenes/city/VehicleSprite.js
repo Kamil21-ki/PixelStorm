@@ -1,16 +1,18 @@
 import Phaser from 'phaser';
-import { MAP_COLORS, VEHICLE_RENDER } from '../../core/config.js';
+import { BEACON_GLOW, ICON_PALETTE, MAP_COLORS, VEHICLE_RENDER } from '../../core/config.js';
+import { assets } from '../../core/Assets.js';
 import { VEHICLE_STATES } from '../../entities/Vehicle.js';
-import { ATLAS_KEY, hasFrame } from './atlas.js';
 
 const BEACON_STATES = new Set([
   VEHICLE_STATES.DISPATCHED,
   VEHICLE_STATES.EN_ROUTE,
   VEHICLE_STATES.ON_SCENE,
 ]);
+const [RED, BLUE] = [ICON_PALETTE['signal.red'], ICON_PALETTE['signal.blue']];
 
-// Placeholder pojazdu: prostokąt w kolorze służby, nos w kierunku jazdy,
-// migający "kogut" na dachu. Rysowany przodem na wschód (rotation 0).
+// Wóz: sprite z manifestu (klucze unit.<służba>.off/a/b; bez pliku - placeholder),
+// przodem na wschód, obracany razem z kontenerem. Migające światła to klatki a/b
+// plus pulsująca poświata w kolorze aktualnego sygnału (czerwony / niebieski).
 export class VehicleSprite {
   constructor(scene, vehicle, tileSize) {
     this.scene = scene;
@@ -18,40 +20,38 @@ export class VehicleSprite {
     this.tileSize = tileSize;
     this.rotation = vehicle.heading;
     this.selected = false;
+    this.boost = 1;
+    this.spriteKey = `unit.${vehicle.service}`;
+    this.frameKey = `${this.spriteKey}.off`;
 
-    const len = VEHICLE_RENDER.lengthTiles * tileSize;
-    const wid = VEHICLE_RENDER.widthTiles * tileSize;
-    this.spriteFrame = `unit.${vehicle.service}`;
-    this.textured = hasFrame(scene, `${this.spriteFrame}.off`);
-    let body;
-    if (this.textured) {
-      // Sprite narysowany przodem na wschód, obracany razem z kontenerem.
-      body = scene.add.image(0, 0, ATLAS_KEY, `${this.spriteFrame}.off`);
-      body.setScale((len * 1.15) / body.width);
-    } else {
-      body = scene.add.graphics();
-      body.fillStyle(MAP_COLORS.vehicle[vehicle.service] ?? MAP_COLORS.vehicleSelected, 1);
-      body.lineStyle(1, MAP_COLORS.vehicleEdge, 1);
-      body.fillRect(-len / 2, -wid / 2, len, wid);
-      body.strokeRect(-len / 2, -wid / 2, len, wid);
-      body.fillStyle(MAP_COLORS.vehicleNose, 1);
-      body.fillTriangle(len / 2, 0, len / 4, -wid / 3, len / 4, wid / 3);
-    }
-    this.body = body;
+    this.glow = assets
+      .image(scene, 'fx.glow', tileSize)
+      .setDisplaySize(BEACON_GLOW.tiles * tileSize, BEACON_GLOW.tiles * tileSize)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setVisible(false);
+    this.body = assets.image(scene, this.frameKey, tileSize);
 
-    this.beacon = scene.add.graphics();
+    const len = this.body.displayWidth;
+    const wid = this.body.displayHeight;
     this.outline = scene.add.graphics();
     this.outline.lineStyle(2, MAP_COLORS.vehicleSelected, 1);
     this.outline.strokeRect(-len / 2 - 2, -wid / 2 - 2, len + 4, wid + 4);
     this.outline.setVisible(false);
 
-    this.container = scene.add.container(0, 0, [this.outline, body, this.beacon]);
+    this.container = scene.add.container(0, 0, [this.glow, this.outline, this.body]);
     this.sync(0, 0);
   }
 
   setSelected(selected) {
     this.selected = selected;
     this.outline.setVisible(selected);
+  }
+
+  // Powiększenie przy oddalonej mapie (czytelność przy 50% zoomu).
+  setBoost(boost) {
+    if (boost === this.boost) return;
+    this.boost = boost;
+    this.container.setScale(boost);
   }
 
   // Najkrótszy obrót do kierunku pojazdu, wygładzony w czasie rzeczywistym.
@@ -67,29 +67,21 @@ export class VehicleSprite {
   }
 
   drawBeacon(timeMs) {
-    if (this.textured) {
-      // Migające światła są częścią sprite'a: klatki off / a / b.
-      let suffix = 'off';
-      if (BEACON_STATES.has(this.vehicle.state)) {
-        suffix = Math.floor(timeMs / VEHICLE_RENDER.beaconBlinkMs) % 2 ? 'a' : 'b';
-      }
-      const frame = `${this.spriteFrame}.${suffix}`;
-      if (this.frameName !== frame) {
-        this.frameName = frame;
-        this.body.setFrame(frame);
-      }
-      return;
-    }
-    const g = this.beacon;
-    g.clear();
-    if (!BEACON_STATES.has(this.vehicle.state)) return;
-    const s = VEHICLE_RENDER.beaconTiles * this.tileSize;
+    const active = BEACON_STATES.has(this.vehicle.state);
     const phase = Math.floor(timeMs / VEHICLE_RENDER.beaconBlinkMs) % 2;
-    const [a, b] = MAP_COLORS.beacon;
-    g.fillStyle(phase ? a : b, 1);
-    g.fillRect(-s / 2, -s, s, s);
-    g.fillStyle(phase ? b : a, 1);
-    g.fillRect(-s / 2, 0, s, s);
+    const frameKey = `${this.spriteKey}.${active ? (phase ? 'a' : 'b') : 'off'}`;
+    if (frameKey !== this.frameKey) {
+      this.frameKey = frameKey;
+      assets.apply(this.scene, this.body, frameKey, this.tileSize);
+    }
+    this.glow.setVisible(active);
+    if (!active) return;
+    // Każdy kolor błyska: zero na granicy fazy, maksimum w jej połowie.
+    const pulse = Math.abs(Math.sin((Math.PI * timeMs) / VEHICLE_RENDER.beaconBlinkMs));
+    this.glow.setTint(phase ? RED : BLUE);
+    this.glow.setAlpha(
+      BEACON_GLOW.minAlpha + (BEACON_GLOW.maxAlpha - BEACON_GLOW.minAlpha) * pulse,
+    );
   }
 
   destroy() {

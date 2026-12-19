@@ -5,6 +5,8 @@ import {
   DEBUG_KEY,
   DEBUG_MINIGAME_KEY,
   FONT_FAMILY,
+  FX_LAYERS,
+  ICON_ZOOM,
   INCIDENT_UI,
   MAP_CAMERA,
   MAP_COLORS,
@@ -12,17 +14,20 @@ import {
   VEHICLE_RENDER,
   minigameSceneKey,
 } from '../core/config.js';
+import { iconBoost } from '../core/assetManifest.js';
 import { eventBus, gameClock } from '../core/index.js';
 import { createSeededRng } from '../core/seededRng.js';
 import { DispatchSystem } from '../systems/DispatchSystem.js';
 import { CameraSystem } from '../systems/CameraSystem.js';
 import { EscalationSystem } from '../systems/EscalationSystem.js';
 import { FireSystem } from '../systems/FireSystem.js';
+import { FxLayers } from '../systems/FxLayers.js';
 import { FleetSystem } from '../systems/FleetSystem.js';
 import { GreenWaveSystem } from '../systems/GreenWaveSystem.js';
 import { HazardSystem } from '../systems/HazardSystem.js';
 import { IncidentSystem } from '../systems/IncidentSystem.js';
 import { MinigameManager } from '../systems/MinigameManager.js';
+import { RadioSystem } from '../systems/RadioSystem.js';
 import { SlowMotion } from '../systems/SlowMotion.js';
 import { MINIGAME_TYPES } from '../minigames/index.js';
 import { DispatchHud } from '../ui/DispatchHud.js';
@@ -33,12 +38,14 @@ import { TrafficModel } from '../world/TrafficModel.js';
 import { CameraMarker } from './city/CameraMarker.js';
 import { CameraPreviews } from './city/CameraPreviews.js';
 import { CityMapRenderer } from './city/CityMapRenderer.js';
+import { DispatcherFilter } from './city/DispatcherFilter.js';
 import { FireRenderer } from './city/FireRenderer.js';
 import { IncidentMarker } from './city/IncidentMarker.js';
 import { MapCameraController } from './city/MapCameraController.js';
 import { TrafficOverlay } from './city/TrafficOverlay.js';
 import { UiBridge } from './city/UiBridge.js';
 import { VehicleSprite } from './city/VehicleSprite.js';
+import { WeatherLayers } from './city/WeatherLayers.js';
 
 export class CityScene extends Phaser.Scene {
   constructor() {
@@ -51,7 +58,9 @@ export class CityScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(MAP_COLORS.background);
 
     this.mapRenderer = new CityMapRenderer(this, this.map);
+    this.mapRenderer.onBaseDrawn = () => this.createDispatcherFilter();
     this.mapRenderer.draw();
+    this.createFxLayers();
     this.createHud();
     this.cameraCtl = new MapCameraController(this, this.map.width * ts, this.map.height * ts, ts);
     this.hud = new MapHud();
@@ -70,6 +79,8 @@ export class CityScene extends Phaser.Scene {
     this.createHazards();
     this.createMinigames();
     this.createBridge();
+    const { radio, balance } = this.registry.get('data');
+    this.radio = new RadioSystem({ bus: eventBus, data: radio, cfg: balance.audio.radio });
 
     this.hoverDistrictId = undefined;
     this.hoverTile = null;
@@ -77,6 +88,9 @@ export class CityScene extends Phaser.Scene {
     this.input.on('gameout', () => this.setHover(null, null));
     this.input.on('pointerup', (p) => this.onPointerUp(p));
 
+    for (const [layer, key] of Object.entries(FX_LAYERS.keys)) {
+      this.input.keyboard.addKey(key, true).on('down', () => this.fxLayers.toggle(layer));
+    }
     this.input.keyboard.addKey(DEBUG_KEY, true).on('down', () => this.toggleDebug());
     this.input.keyboard.addKey(DEBUG_BLOCK_KEY).on('down', () => this.toggleBlockAtCursor());
     this.input.keyboard.addKey(DEBUG_INCIDENT_KEY).on('down', () => this.spawnDebugIncident());
@@ -84,6 +98,7 @@ export class CityScene extends Phaser.Scene {
       .addKey(DEBUG_MINIGAME_KEY, true)
       .on('down', () => this.minigamePanel.toggle());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.radio.destroy();
       this.hud.destroy();
       this.minigamePanel.destroy();
       this.minigames.destroy();
@@ -91,6 +106,9 @@ export class CityScene extends Phaser.Scene {
       this.dispatchHud.destroy();
       eventBus.off('ui:layout', this.onLayout);
       this.cameraPreviews.destroy();
+      this.fxLayers.destroy();
+      this.weather.destroy();
+      this.dispatcherFilter.destroy();
       this.cameraSystem.destroy();
       this.fireRenderer.destroy();
       this.fire.destroy();
@@ -106,6 +124,30 @@ export class CityScene extends Phaser.Scene {
       height: this.map.height,
       districts: this.map.districts.map(({ id, name }) => ({ id, name })),
     });
+  }
+
+  // Nakładka trybu dyspozytorskiego: wstawiana przez renderer mapy tuż po terenie.
+  createDispatcherFilter() {
+    const margin = MAP_CAMERA.boundsMarginTiles * this.map.tileSize;
+    this.dispatcherFilter = new DispatcherFilter(this, {
+      x: -margin,
+      y: -margin,
+      width: this.map.width * this.map.tileSize + 2 * margin,
+      height: this.map.height * this.map.tileSize + 2 * margin,
+    });
+  }
+
+  // Warstwy efektów (deszcz, mgła, tryb dyspozytorski): stan w FxLayers, rysunek w scenie.
+  createFxLayers() {
+    this.weather = new WeatherLayers(this, this.map.tileSize);
+    this.fxLayers = new FxLayers({ bus: eventBus });
+    const apply = ({ layer, on }) => {
+      if (layer === 'dispatcher') this.dispatcherFilter.setEnabled(on);
+      else this.weather.setEnabled(layer, on);
+    };
+    const handler = (e) => apply(e);
+    eventBus.on('fx:changed', handler);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => eventBus.off('fx:changed', handler));
   }
 
   // Interfejs HTML (kolumny, góra, dół). Mapa dostaje obszar bez prawej kolumny.
@@ -287,7 +329,7 @@ export class CityScene extends Phaser.Scene {
       scene: this,
       panel: this.dispatchHud.cameraPanel,
       tileSize: this.map.tileSize,
-      ignored: [coneLayer],
+      ignored: [coneLayer, this.dispatcherFilter.overlay, ...this.weather.objects],
       onChange: (id, open) => this.cameraMarkers.get(id)?.setSelected(open),
     });
   }
@@ -300,6 +342,7 @@ export class CityScene extends Phaser.Scene {
   addMarker(id) {
     const inc = this.incidents.get(id);
     const marker = new IncidentMarker(this, this.incidentLayer, inc, this.map.tileSize);
+    marker.setBoost(this.iconBoost ?? 1);
     this.incidentMarkers.set(id, marker);
   }
 
@@ -340,10 +383,12 @@ export class CityScene extends Phaser.Scene {
     this.escalation.update();
     this.fire.update(delta);
     this.fireRenderer.sync();
+    this.applyIconBoost();
+    this.weather.sync(delta);
     for (const s of this.vehicleSprites) s.sync(time, delta);
     this.trafficOverlay.sync(time);
     for (const m of this.incidentMarkers.values()) m.sync(time);
-    for (const m of this.cameraMarkers.values()) m.sync();
+    for (const m of this.cameraMarkers.values()) m.sync(time);
     this.cameraPreviews.update();
     this.panelRefreshMs += delta;
     if (this.panelRefreshMs >= INCIDENT_UI.refreshMs) {
@@ -355,6 +400,17 @@ export class CityScene extends Phaser.Scene {
       this.drawDebugRoutes();
       this.refreshDebug();
     }
+  }
+
+  // Przy oddalonej mapie ikony rosną, żeby przy 50% zoomu zostały czytelne.
+  applyIconBoost() {
+    const boost = iconBoost(this.cameras.main.zoom, ICON_ZOOM);
+    if (boost === this.iconBoost) return;
+    this.iconBoost = boost;
+    this.mapRenderer.setIconBoost(boost);
+    for (const s of this.vehicleSprites) s.setBoost(boost);
+    for (const m of this.cameraMarkers.values()) m.setBoost(boost);
+    for (const m of this.incidentMarkers.values()) m.setBoost(boost);
   }
 
   // Klik w ikonę zgłoszenia wybiera je. Debug (F3): klik w pojazd zaznacza,

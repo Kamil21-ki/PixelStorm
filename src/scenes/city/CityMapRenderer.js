@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { MAP_COLORS as C } from '../../core/config.js';
+import { assets } from '../../core/Assets.js';
 import { ATLAS_KEY, NEIGHBORS, hasAtlas, tileHash } from './atlas.js';
 
 const WATER_FRAMES = 4;
@@ -28,6 +29,8 @@ export class CityMapRenderer {
       this.drawBuildings(this.base);
     }
     this.drawDistrictBorders(this.base);
+    // Teren gotowy: scena wstawia tu nakładkę trybu dyspozytorskiego (ikony będą ponad nią).
+    this.onBaseDrawn?.();
     this.markers = scene.add.graphics();
     this.drawMarkers(this.markers);
     this.hover = scene.add.graphics();
@@ -205,12 +208,11 @@ export class CityMapRenderer {
       const c = center(n.tile);
       if (this.textured) {
         // Ciepła poświata latarni nad skrzyżowaniem (nocny klimat).
-        this.scene.add
-          .image(c.x, c.y, ATLAS_KEY, 'fx.glow')
+        assets
+          .image(this.scene, 'fx.glow', ts, c.x, c.y)
           .setBlendMode(Phaser.BlendModes.ADD)
           .setTint(GLOW_COLOR)
-          .setAlpha(0.35)
-          .setScale(ts / 32);
+          .setAlpha(0.35);
       }
       g.fillStyle(C.intersection, this.textured ? 0.25 : 0.8);
       g.fillCircle(c.x, c.y, ts / 8);
@@ -220,17 +222,19 @@ export class CityMapRenderer {
       g.lineStyle(1, C.cameraSlot, 0.7);
       g.strokeCircle(c.x, c.y, ts / 5);
     }
-    // Ikony baz z atlasu; bez grafiki - tymczasowe kwadraty w kolorze służby.
+    // Ikony baz z manifestu (plik, atlas albo placeholder), ponad nakładką trybu dyspozytorskiego.
+    this.depotIcons = [];
     for (const d of this.map.depots) {
       const c = center(d.tile);
-      if (this.textured && this.scene.textures.get(ATLAS_KEY).has(`icon.depot.${d.service}`)) {
-        this.scene.add.image(c.x, c.y, ATLAS_KEY, `icon.depot.${d.service}`).setScale(ts / 32);
-        continue;
-      }
-      g.fillStyle(C.depot[d.service], 1);
-      g.fillRect(c.x - ts / 4, c.y - ts / 4, ts / 2, ts / 2);
-      g.lineStyle(2, C.background, 1);
-      g.strokeRect(c.x - ts / 4, c.y - ts / 4, ts / 2, ts / 2);
+      this.depotIcons.push(assets.image(this.scene, `icon.depot.${d.service}`, ts, c.x, c.y));
+    }
+  }
+
+  // Powiększenie ikon baz przy oddalonej mapie.
+  setIconBoost(boost) {
+    for (const icon of this.depotIcons ?? []) {
+      icon.baseSize ??= { w: icon.displayWidth, h: icon.displayHeight };
+      icon.setDisplaySize(icon.baseSize.w * boost, icon.baseSize.h * boost);
     }
   }
 

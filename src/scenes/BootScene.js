@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { ASSET_KEYS, SCENE_KEYS } from '../core/config.js';
 import { dataLoader } from '../core/index.js';
-import { getAssetUrl, getMapSource } from '../core/assetSources.js';
-import { ATLAS_KEY } from './city/atlas.js';
+import { getMapSource } from '../core/assetSources.js';
+import { assets } from '../core/Assets.js';
+import { startAudio } from '../audio.js';
 import { CityMap } from '../world/CityMap.js';
 
 async function loadCityMap(key) {
@@ -24,24 +25,16 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload() {
-    // Grafika jest opcjonalna: bez plików gra rysuje placeholdery.
-    const image = getAssetUrl('atlas.nexus.image');
-    const data = getAssetUrl('atlas.nexus.data');
-    if (image && data) this.load.atlas(ATLAS_KEY, image, data);
-    for (const key of ['fx.fire', 'fx.smoke']) {
-      const url = getAssetUrl(key);
-      if (url) this.load.image(key, url);
-    }
+    // Grafika jest opcjonalna: bez plików Assets generuje placeholdery.
+    assets.preload(this);
   }
 
   async create() {
-    // Pixel art: bez wygładzania przy powiększaniu.
-    for (const key of [ATLAS_KEY, 'fx.fire', 'fx.smoke']) {
-      if (this.textures.exists(key))
-        this.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
-    }
+    assets.create(this);
     try {
-      this.registry.set('data', await dataLoader.loadAll());
+      const data = await dataLoader.loadAll();
+      this.registry.set('data', data);
+      startAudio(data.balance);
       this.registry.set('cityMap', await loadCityMap(ASSET_KEYS.CITY_MAP));
     } catch (err) {
       console.error(err);

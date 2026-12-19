@@ -7,7 +7,7 @@ const SMOKE_TEXTURE = 'fx.smoke';
 // Ogień i dym jako emitery cząsteczek Phasera. Pula emiterów o stałym rozmiarze
 // (balance.fire.maxEmitters): najsilniejsze kafle dostają emiter, reszta -
 // tani półprzezroczysty kwadrat. Intensywność 1-3 steruje liczbą cząsteczek.
-// Tekstury powstają w kodzie (placeholder), bez plików graficznych.
+// Tekstury cząsteczek (fx.fire, fx.smoke) pochodzą z Assets: plik albo placeholder z kodu.
 export class FireRenderer {
   constructor({ scene, layer, fire, tileSize, maxEmitters, bus }) {
     this.scene = scene;
@@ -16,28 +16,11 @@ export class FireRenderer {
     this.bus = bus;
     this.dirty = true;
     this.assigned = new Map(); // klucz kafla -> slot
-    this.makeTextures();
     this.overflow = scene.add.graphics().setDepth(R.depth);
     layer.add(this.overflow);
     this.slots = Array.from({ length: maxEmitters }, () => this.createSlot(layer));
     this.onChange = () => (this.dirty = true);
     bus.on('fire:intensity', this.onChange);
-  }
-
-  makeTextures() {
-    const { textures } = this.scene;
-    const r = R.textureRadiusPx;
-    const make = (key, color, core) => {
-      if (textures.exists(key)) return;
-      const g = this.scene.add.graphics();
-      g.fillStyle(color, 0.35).fillCircle(r, r, r);
-      g.fillStyle(color, 0.7).fillCircle(r, r, r * 0.66);
-      if (core) g.fillStyle(core, 1).fillCircle(r, r, r * 0.33);
-      g.generateTexture(key, r * 2, r * 2);
-      g.destroy();
-    };
-    make(FIRE_TEXTURE, R.fireColor, R.fireCoreColor);
-    make(SMOKE_TEXTURE, R.smokeColor, null);
   }
 
   createSlot(layer) {

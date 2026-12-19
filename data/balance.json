@@ -977,5 +977,241 @@
       "warmupMaxSec": 60,
       "wavesPerRoute": 2
     }
+  },
+  "audio": {
+    "defaults": {
+      "master": 0.8,
+      "sfx": 0.8,
+      "radio": 0.9,
+      "ambient": 0.5,
+      "ui": 0.6,
+      "muted": false,
+      "voice": false
+    },
+    "storageKey": "nexus.audio.settings",
+    "masterRampSec": 0.05,
+    "intensity": {
+      "severityWeights": {
+        "1": 0.1,
+        "2": 0.2,
+        "3": 0.35,
+        "4": 0.55,
+        "5": 0.8
+      },
+      "stateFactors": {
+        "reported": 1,
+        "detected": 1,
+        "dispatched": 0.7,
+        "enRoute": 0.7,
+        "onScene": 0.35
+      },
+      "saturation": 1.5,
+      "riseSec": 4,
+      "fallSec": 20,
+      "updateMs": 250,
+      "staleSec": 3
+    },
+    "radio": {
+      "approachEtaSec": 20,
+      "approachUnitStates": ["enRoute"],
+      "maxQueuedVoices": 2
+    },
+    "voice": {
+      "lang": "pl-PL",
+      "rate": 1.05,
+      "pitch": 0.95
+    },
+    "events": [
+      {
+        "event": "unit:dispatched",
+        "sound": "siren"
+      },
+      {
+        "event": "incident:created",
+        "sound": "alarm",
+        "minSeverity": 4
+      },
+      {
+        "event": "incident:escalated",
+        "sound": "alarm"
+      },
+      {
+        "event": "minigame:distress",
+        "sound": "alarm",
+        "match": {
+          "state": "active"
+        }
+      }
+    ],
+    "sounds": {
+      "ui.click": {
+        "bus": "ui",
+        "tones": [
+          {
+            "type": "square",
+            "freq": 1800,
+            "endFreq": 1100,
+            "at": 0,
+            "dur": 0.035,
+            "gain": 0.25,
+            "filter": {
+              "type": "lowpass",
+              "freq": 4000
+            }
+          }
+        ]
+      },
+      "radio.roger": {
+        "bus": "radio",
+        "tones": [
+          {
+            "type": "noise",
+            "at": 0,
+            "dur": 0.05,
+            "gain": 0.12,
+            "filter": {
+              "type": "bandpass",
+              "freq": 2400
+            }
+          },
+          {
+            "type": "sine",
+            "freq": 1320,
+            "at": 0.05,
+            "dur": 0.07,
+            "gain": 0.3
+          },
+          {
+            "type": "sine",
+            "freq": 990,
+            "at": 0.14,
+            "dur": 0.09,
+            "gain": 0.3
+          }
+        ]
+      },
+      "siren": {
+        "bus": "sfx",
+        "cooldownSec": 6,
+        "repeat": 3,
+        "period": 1.4,
+        "tones": [
+          {
+            "type": "triangle",
+            "freq": 620,
+            "endFreq": 940,
+            "at": 0,
+            "dur": 0.7,
+            "gain": 0.22,
+            "attack": 0.1,
+            "release": 0.15,
+            "filter": {
+              "type": "lowpass",
+              "freq": 2200
+            }
+          },
+          {
+            "type": "triangle",
+            "freq": 940,
+            "endFreq": 620,
+            "at": 0.7,
+            "dur": 0.7,
+            "gain": 0.22,
+            "attack": 0.1,
+            "release": 0.15,
+            "filter": {
+              "type": "lowpass",
+              "freq": 2200
+            }
+          }
+        ]
+      },
+      "alarm": {
+        "bus": "sfx",
+        "cooldownSec": 3,
+        "repeat": 3,
+        "period": 0.5,
+        "tones": [
+          {
+            "type": "square",
+            "freq": 880,
+            "at": 0,
+            "dur": 0.2,
+            "gain": 0.2,
+            "filter": {
+              "type": "lowpass",
+              "freq": 3000
+            }
+          },
+          {
+            "type": "square",
+            "freq": 660,
+            "at": 0.25,
+            "dur": 0.2,
+            "gain": 0.2,
+            "filter": {
+              "type": "lowpass",
+              "freq": 3000
+            }
+          }
+        ]
+      }
+    },
+    "ambient": {
+      "noiseSec": 2,
+      "rampSec": 1.2,
+      "room": {
+        "humFreqs": [50, 100, 150],
+        "humGain": 0.05,
+        "noiseFilterHz": {
+          "min": 350,
+          "max": 900
+        },
+        "noiseGain": {
+          "min": 0.08,
+          "max": 0.12
+        },
+        "fanFilterHz": 1800,
+        "fanGain": 0.015
+      },
+      "tension": {
+        "freqs": [110, 164.8, 220.5],
+        "detuneCents": 9,
+        "filterHz": {
+          "min": 180,
+          "max": 1600
+        },
+        "gain": {
+          "min": 0,
+          "max": 0.1
+        },
+        "startIntensity": 0.1
+      },
+      "pulse": {
+        "bpm": {
+          "min": 50,
+          "max": 120
+        },
+        "startIntensity": 0.3,
+        "freq": 440,
+        "dur": 0.06,
+        "gain": {
+          "min": 0.01,
+          "max": 0.06
+        },
+        "lookaheadSec": 0.3,
+        "tickMs": 100
+      },
+      "alert": {
+        "startIntensity": 0.7,
+        "freq": 700,
+        "depthHz": 140,
+        "lfoHz": 0.45,
+        "gain": {
+          "min": 0,
+          "max": 0.04
+        }
+      }
+    }
   }
 }

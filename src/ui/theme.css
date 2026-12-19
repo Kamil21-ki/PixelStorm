@@ -921,3 +921,38 @@ body.is-minigame .map-hud {
   font: inherit;
   cursor: pointer;
 }
+
+/* Ustawienia dźwięku */
+.topbar {
+  position: relative;
+}
+
+.audio-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 8px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 280px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+}
+
+.audio-panel[hidden] {
+  display: none;
+}
+
+.audio-panel__row {
+  display: grid;
+  grid-template-columns: 1fr 120px;
+  align-items: center;
+  gap: 8px;
+}
+
+.audio-panel__row--check {
+  grid-template-columns: auto 1fr;
+}

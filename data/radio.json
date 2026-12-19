@@ -1,0 +1,126 @@
+{
+  "fallbacks": {
+    "unit": "Jednostka",
+    "location": "rejon zdarzenia",
+    "incidentType": "zdarzenie",
+    "incident": "zgłoszenie",
+    "eta": "chwilę"
+  },
+  "topics": {
+    "dispatch": {
+      "event": "unit:dispatched",
+      "from": "{unit}",
+      "priority": "normal",
+      "beep": true,
+      "variants": [
+        "Przyjęto, wyjeżdżamy: {incidentType}, {location}. ETA {eta}.",
+        "{unit} potwierdza, jedziemy na {incidentType} ({location}), ETA {eta}.",
+        "Odebrałem, jesteśmy w drodze: {location}, {incidentType}. Dojazd za {eta}.",
+        "Zrozumiałem, wyjazd. {incidentType} - {location}. ETA {eta}."
+      ]
+    },
+    "reroute": {
+      "event": "unit:rerouted",
+      "from": "{unit}",
+      "priority": "normal",
+      "beep": true,
+      "variants": [
+        "Droga zablokowana, jedziemy objazdem. Nowe ETA {eta}.",
+        "Przeszkoda na trasie, zmieniamy drogę. ETA {eta}.",
+        "Objazd, ruch stoi - nowe ETA {eta}."
+      ]
+    },
+    "approaching": {
+      "event": "unit:approaching",
+      "from": "{unit}",
+      "priority": "normal",
+      "beep": true,
+      "variants": [
+        "Zbliżamy się do miejsca zdarzenia, ETA {eta}.",
+        "Jesteśmy blisko: {location}, dojazd za {eta}.",
+        "Dojeżdżamy na {incidentType}, jeszcze {eta}."
+      ]
+    },
+    "onScene": {
+      "event": "unit:arrived",
+      "from": "{unit}",
+      "priority": "normal",
+      "beep": true,
+      "variants": [
+        "Jesteśmy na miejscu: {incidentType}, {location}. Rozpoznajemy sytuację.",
+        "Na miejscu. {location}, {incidentType}. Przystępujemy do działań.",
+        "{unit} melduje przybycie na miejsce zdarzenia ({location})."
+      ]
+    },
+    "firefighterDanger": {
+      "event": "minigame:distress",
+      "match": { "state": "active" },
+      "from": "Dowódca akcji",
+      "priority": "critical",
+      "beep": true,
+      "variants": [
+        "MAYDAY, MAYDAY! Strażak w zagrożeniu, potrzebna natychmiastowa pomoc!",
+        "Zagrożenie strażaka! Wewnątrz budynku, wzywam rotę ratunkową!",
+        "Uwaga, strażak utracił łączność - alarm ratunkowy, {location}!"
+      ]
+    },
+    "firefighterSafe": {
+      "event": "minigame:distress",
+      "match": { "state": "responded" },
+      "from": "Dowódca akcji",
+      "priority": "high",
+      "beep": true,
+      "variants": [
+        "Strażak wyprowadzony, jest bezpieczny. Wracamy do działań.",
+        "Rota ratunkowa dotarła - strażak cały i zdrowy.",
+        "Mayday odwołany, strażak poza strefą zagrożenia."
+      ]
+    },
+    "firefighterLost": {
+      "event": "minigame:distress",
+      "match": { "state": "missed" },
+      "from": "Dowódca akcji",
+      "priority": "critical",
+      "beep": false,
+      "variants": [
+        "Brak reakcji na wezwanie ratunkowe! Strażak nadal w strefie zagrożenia!",
+        "Spóźniona pomoc - sytuacja strażaka krytyczna!"
+      ]
+    },
+    "resolvedSuccess": {
+      "event": "incident:resolved",
+      "match": { "outcome": "success" },
+      "from": "Dyspozytornia",
+      "priority": "normal",
+      "beep": true,
+      "variants": [
+        "Zdarzenie zakończone: {incidentType}, {location}. Czas akcji {eta}.",
+        "Sytuacja opanowana - {incidentType} ({location}). Dobra robota.",
+        "{incident}: zakończono pomyślnie, czas {eta}."
+      ]
+    },
+    "resolvedFailed": {
+      "event": "incident:resolved",
+      "match": { "outcome": ["failed", "timeout"] },
+      "from": "Dyspozytornia",
+      "priority": "high",
+      "beep": true,
+      "variants": [
+        "Akcja nieudana: {incidentType}, {location}. Zamykam zgłoszenie.",
+        "{incident}: nie udało się opanować sytuacji.",
+        "Zgłoszenie zamknięte z niepowodzeniem - {incidentType}, {location}."
+      ]
+    },
+    "returned": {
+      "event": "unit:returned",
+      "from": "{unit}",
+      "priority": "normal",
+      "beep": true,
+      "variants": [
+        "Wracamy do bazy, gotowi do kolejnego wyjazdu.",
+        "Jednostka w bazie, status: wolna.",
+        "Zakończyliśmy, jesteśmy w remizie. Gotowość."
+      ]
+    }
+  }
+}

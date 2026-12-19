@@ -1,22 +1,24 @@
-import { CAMERA_RENDER, MAP_COLORS as C } from '../../core/config.js';
-import { ATLAS_KEY, hasFrame } from './atlas.js';
+import { CAMERA_CONE_HIGHLIGHT as HL, CAMERA_RENDER, MAP_COLORS as C } from '../../core/config.js';
+import { assets } from '../../core/Assets.js';
 
 // Ikona kamery AI i podświetlony stożek widoczności (z przesłanianiem przez budynki).
+// Kamera z otwartym podglądem ma stożek jaśniejszy, z grubszą krawędzią i pulsującą poświatą.
 export class CameraMarker {
   constructor(scene, coneLayer, iconLayer, camera, map) {
+    this.scene = scene;
     this.camera = camera;
     this.map = map;
     this.ts = map.tileSize;
     this.drawnVersion = -1;
+    this.boost = 1;
     this.cone = scene.add.graphics();
     this.icon = scene.add.graphics();
     coneLayer.add(this.cone);
     iconLayer.add(this.icon);
-    this.pinScale = this.ts / 32;
-    this.pin = hasFrame(scene, 'icon.camera')
-      ? scene.add.image(0, 0, ATLAS_KEY, 'icon.camera').setOrigin(0.5, 1).setScale(this.pinScale)
-      : null;
-    if (this.pin) iconLayer.add(this.pin);
+    this.pin = assets.image(scene, 'icon.camera', this.ts);
+    iconLayer.add(this.pin);
+    this.pinWidth = this.pin.displayWidth;
+    this.pinHeight = this.pin.displayHeight;
     this.setSelected(false);
   }
 
@@ -31,60 +33,69 @@ export class CameraMarker {
     const points = cam
       .polygon(isBlocked, CAMERA_RENDER.coneRays)
       .map((p) => ({ x: (p.x + 0.5) * this.ts, y: (p.y + 0.5) * this.ts }));
+    const sel = this.selected;
     this.cone.clear();
-    this.cone.fillStyle(C.camera, C.cameraConeAlpha);
+    this.cone.fillStyle(C.camera, sel ? HL.fillAlpha : C.cameraConeAlpha);
     this.cone.fillPoints(points, true);
-    this.cone.lineStyle(1, C.camera, C.cameraConeBorderAlpha);
+    this.cone.lineStyle(
+      sel ? HL.borderWidth : 1,
+      C.camera,
+      sel ? HL.borderAlpha : C.cameraConeBorderAlpha,
+    );
     this.cone.strokePoints(points, true, true);
     this.drawnVersion = cam.version;
+    this.drawnSelected = sel;
   }
 
   setSelected(selected) {
     this.selected = selected;
+    if (!selected) this.cone.setAlpha(1);
+    this.drawIcon();
+  }
+
+  setBoost(boost) {
+    if (boost === this.boost) return;
+    this.boost = boost;
     this.drawIcon();
   }
 
   drawIcon() {
     const { x, y } = this.worldPosition;
-    if (this.pin) {
-      this.pin.setPosition(x, y);
-      this.icon.clear();
-      if (this.selected) {
-        this.icon.lineStyle(2, C.cameraSelected, 1);
-        this.icon.strokeCircle(x, y - 23 * this.pinScale, 19 * this.pinScale);
-      }
-      return;
-    }
-    const r = (CAMERA_RENDER.iconTiles * this.ts) / 2;
-    const dir = (this.camera.directionDeg * Math.PI) / 180;
-    const g = this.icon;
-    g.clear();
+    this.pin
+      .setPosition(x, y)
+      .setDisplaySize(this.pinWidth * this.boost, this.pinHeight * this.boost);
+    this.icon.clear();
     if (this.selected) {
-      g.lineStyle(2, C.cameraSelected, 1);
-      g.strokeCircle(x, y, r + 4);
+      this.icon.lineStyle(2, C.cameraSelected, 1);
+      this.icon.strokeCircle(
+        x,
+        y - 0.64 * this.pinHeight * this.boost,
+        0.53 * this.pinHeight * this.boost,
+      );
     }
-    g.fillStyle(C.cameraEdge, 1);
-    g.fillCircle(x, y, r + 2);
-    g.fillStyle(C.camera, 1);
-    g.fillCircle(x, y, r);
-    // Obiektyw wskazuje kierunek patrzenia.
-    g.fillStyle(C.cameraEdge, 1);
-    g.fillCircle(x + Math.cos(dir) * r * 0.6, y + Math.sin(dir) * r * 0.6, r * 0.35);
   }
 
   hitTest(worldX, worldY) {
     const { x, y } = this.worldPosition;
-    const cy = this.pin ? y - 14 * this.pinScale : y;
-    return Math.hypot(worldX - x, worldY - cy) <= CAMERA_RENDER.hitRadiusTiles * this.ts;
+    const cy = y - 0.4 * this.pinHeight * this.boost;
+    return (
+      Math.hypot(worldX - x, worldY - cy) <= CAMERA_RENDER.hitRadiusTiles * this.ts * this.boost
+    );
   }
 
-  sync() {
-    if (this.drawnVersion !== this.camera.version) this.drawCone();
+  sync(timeMs = 0) {
+    if (this.drawnVersion !== this.camera.version || this.drawnSelected !== this.selected) {
+      this.drawCone();
+    }
+    if (this.selected) {
+      const wave = Math.abs(Math.sin((Math.PI * timeMs) / HL.pulseMs));
+      this.cone.setAlpha(HL.pulseMin + (1 - HL.pulseMin) * wave);
+    }
   }
 
   destroy() {
     this.cone.destroy();
     this.icon.destroy();
-    this.pin?.destroy();
+    this.pin.destroy();
   }
 }
