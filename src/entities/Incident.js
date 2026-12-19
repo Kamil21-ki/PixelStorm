@@ -151,6 +151,8 @@ export class Incident {
     this.peopleAtRisk = 0; // liczniki do oceny (P15)
     this.infrastructureLoss = 0;
     this.peopleSaved = 0; // uratowani w minigrach (effects.peopleSaved)
+    this.recommendedUnits = null; // zalecane służby po skanie wideo AI (effects.recommendedUnits)
+    this.scanned = false; // skaner wideo AI już użyty
   }
 
   // Wymagane służby = bazowe + dodane przez ukryte atrybuty (obecne, nie tylko odkryte).

@@ -13,7 +13,10 @@
       "timeout": 10,
       "wrongAgent": 15,
       "wrongExit": 5,
-      "distressMissed": 20
+      "distressMissed": 20,
+      "scanWrong": 8,
+      "scanFalseAlarm": 5,
+      "scanMissed": 12
     },
     "types": {
       "dummy": {
@@ -167,6 +170,103 @@
           "boostFactor": 1
         },
         "debugSeverity": 3
+      },
+      "videoscan": {
+        "durationSec": 45,
+        "autoLaunch": false,
+        "services": ["fire", "ambulance", "police"],
+        "incidentTypes": ["fire", "collision", "hazard"],
+        "seed": 20260114,
+        "classes": {
+          "victim": {
+            "name": "Poszkodowany",
+            "color": "#ff5d5d"
+          },
+          "fuelLeak": {
+            "name": "Wyciek paliwa",
+            "color": "#ffc857"
+          },
+          "fire": {
+            "name": "Ogień",
+            "color": "#ff7a1a"
+          },
+          "sparks": {
+            "name": "Iskrzące kable",
+            "color": "#4aa8ff"
+          },
+          "none": {
+            "name": "Brak zagrożenia",
+            "color": "#8a96b0"
+          }
+        },
+        "attributeClasses": {
+          "trappedResident": "victim",
+          "trappedDriver": "victim",
+          "unconsciousPerson": "victim",
+          "blockedExit": "victim",
+          "toxicCloud": "fuelLeak",
+          "fuelLeak": "fuelLeak",
+          "gasCylinder": "fire"
+        },
+        "defaultAttributeClass": "victim",
+        "debugKnownServices": ["police"],
+        "debugAttributes": [
+          {
+            "id": "trappedDriver",
+            "name": "Uwięziony kierowca",
+            "addsService": "ambulance"
+          },
+          {
+            "id": "fuelLeak",
+            "name": "Wyciek paliwa",
+            "addsService": "fire"
+          }
+        ],
+        "debugSeverity": 3,
+        "scene": {
+          "area": {
+            "x": [0.12, 0.88],
+            "y": [0.18, 0.82]
+          },
+          "minDistance": 0.14,
+          "vehicleArea": {
+            "x": [0.1, 0.9],
+            "y": [0.1, 0.9]
+          },
+          "vehicleGap": 0.1,
+          "vehicles": {
+            "base": 1,
+            "perSeverity": 1,
+            "jitter": 1,
+            "max": 6
+          }
+        },
+        "decoys": {
+          "min": 2,
+          "max": 4
+        },
+        "appearWindowSec": {
+          "min": 2,
+          "max": 22
+        },
+        "confidence": {
+          "real": {
+            "min": 0.55,
+            "max": 0.95
+          },
+          "decoy": {
+            "min": 0.35,
+            "max": 0.75
+          }
+        },
+        "falseAlarmLockSec": 3,
+        "scoring": {
+          "weights": {
+            "detection": 0.65,
+            "discipline": 0.35
+          },
+          "winScore": 0.5
+        }
       }
     }
   },

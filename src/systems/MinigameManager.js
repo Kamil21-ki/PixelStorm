@@ -19,13 +19,16 @@ export class MinigameManager {
     this.queue = []; // oczekujące przyjazdy: { unitId, incidentId }
 
     this.onArrived = ({ unitId, incidentId }) => this.handleArrival(unitId, incidentId);
+    this.onRequest = ({ type, incidentId }) => this.handleRequest(type, incidentId);
     bus.on('unit:arrived', this.onArrived);
+    bus.on('minigame:request', this.onRequest);
     // Do końca minigry zgłoszenie nie może się zamknąć "po czasie na miejscu".
     incidents.addResolveGuard((inc) => !this.isBusyWith(inc.id));
   }
 
   destroy() {
     this.bus.off('unit:arrived', this.onArrived);
+    this.bus.off('minigame:request', this.onRequest);
     if (this.active) this.launcher.close(this.active.type);
     this.active = null;
     this.queue = [];
@@ -63,6 +66,14 @@ export class MinigameManager {
     if (!this.selectType(unit.service, incident.type)) return;
     this.queue.push({ unitId, incidentId });
     this.startNext();
+  }
+
+  // Minigra na żądanie gracza (np. skaner wideo AI z panelu zgłoszenia), bez wozu na miejscu.
+  handleRequest(type, incidentId) {
+    const incident = this.incidents.get(incidentId);
+    if (!incident || incident.isClosed || !this.config.types[type] || this.active) return null;
+    if (type === 'videoscan') incident.scanned = true;
+    return this.start({ type, incidentId });
   }
 
   startNext() {
@@ -118,6 +129,13 @@ export class MinigameManager {
         type: incident.type,
         severity: incident.severity,
         templateId: incident.templateId,
+        knownServices: incident.knownServices,
+        // Ukryte atrybuty to materiał do generowania sceny skanera; nie są pokazywane graczowi.
+        hiddenAttributes: incident.hiddenAttributes.map(({ id, name, addsService }) => ({
+          id,
+          name,
+          addsService,
+        })),
       },
       template: this.incidents.templates?.[incident.templateId] ?? null,
       fireTiles: this.fire ? this.fire.tilesOf(incident.id) : [],

@@ -5,12 +5,20 @@
 //   fireBoost?: number                       (o ile stopni podnieść ogień, np. zły środek)
 //   peopleSaved?: number                     (uratowani cywile; dopisywani do zgłoszenia)
 //   revealAttributes?: string[]              (id ukrytych atrybutów do ujawnienia)
+//   revealedAttributes?: string[]            (jw. - nazwa z wyniku skanera wideo AI)
+//   recommendedUnits?: string[]              (zalecane służby; zapis w incident.recommendedUnits)
 // }
 export const EFFECT_OUTCOMES = Object.freeze(['success', 'failed']);
 
 // -> { outcome, suppressed, revealed } (to, co faktycznie zastosowano)
 export function applyMinigameEffects({ effects = {}, success, incident, incidents, fire, source }) {
-  const applied = { outcome: null, suppressed: 0, boosted: 0, peopleSaved: 0, revealed: [] };
+  const applied = {
+    outcome: null,
+    suppressed: 0,
+    boosted: 0,
+    peopleSaved: 0,
+    revealed: [],
+  };
   if (!incident || incident.isClosed) return applied;
 
   // Najpierw wzrost, potem gaszenie: wynik netto zależy od obu.
@@ -24,7 +32,13 @@ export function applyMinigameEffects({ effects = {}, success, incident, incident
     incident.peopleSaved += effects.peopleSaved;
     applied.peopleSaved = effects.peopleSaved;
   }
-  for (const attrId of effects.revealAttributes ?? []) {
+  // Zalecenia przed ujawnieniem: odświeżony panel (incident:attribute-revealed) ma już komplet.
+  if (effects.recommendedUnits?.length) {
+    incident.recommendedUnits = [...effects.recommendedUnits];
+    applied.recommendedUnits = [...effects.recommendedUnits];
+  }
+  const toReveal = [...(effects.revealAttributes ?? []), ...(effects.revealedAttributes ?? [])];
+  for (const attrId of toReveal) {
     if (incidents.revealAttribute(incident.id, attrId, source)) applied.revealed.push(attrId);
   }
 

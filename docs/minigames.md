@@ -25,13 +25,15 @@ W trakcie minigry (i oczekiwania w kolejce) zgłoszenie nie zamyka się samo po
 
 ## effects
 
-| Pole               | Znaczenie                                                                                       |
-| ------------------ | ----------------------------------------------------------------------------------------------- |
-| `outcome`          | `'success'` / `'failed'` - jak zamknąć zgłoszenie; brak = z `success`; `null` = zostaje otwarte |
-| `fireSuppress`     | o ile stopni obniżyć ogień zgłoszenia (`FireSystem.suppress`)                                   |
-| `fireBoost`        | o ile stopni podnieść ogień zgłoszenia (`FireSystem.intensify`), np. zły środek gaśniczy        |
-| `peopleSaved`      | uratowani cywile; dopisywani do `incident.peopleSaved`, w `applied.peopleSaved`                 |
-| `revealAttributes` | id ukrytych atrybutów do ujawnienia (`incident:attribute-revealed`, `source` = typ minigry)     |
+| Pole                 | Znaczenie                                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `outcome`            | `'success'` / `'failed'` - jak zamknąć zgłoszenie; brak = z `success`; `null` = zostaje otwarte               |
+| `fireSuppress`       | o ile stopni obniżyć ogień zgłoszenia (`FireSystem.suppress`)                                                 |
+| `fireBoost`          | o ile stopni podnieść ogień zgłoszenia (`FireSystem.intensify`), np. zły środek gaśniczy                      |
+| `peopleSaved`        | uratowani cywile; dopisywani do `incident.peopleSaved`, w `applied.peopleSaved`                               |
+| `revealedAttributes` | to samo co `revealAttributes` (nazwa z wyniku skanera wideo AI); obie listy są sumowane                       |
+| `recommendedUnits`   | zalecane służby (id) po ujawnieniu; zapis w `incident.recommendedUnits`, wiersz "Zalecane (skan AI)" w panelu |
+| `revealAttributes`   | id ukrytych atrybutów do ujawnienia (`incident:attribute-revealed`, `source` = typ minigry)                   |
 
 Zamknięcie jako `success` wymaga stanu `onScene` (wóz dojechał); debug bez zgłoszenia nic nie zmienia.
 
@@ -62,6 +64,23 @@ Typ ognia i liczba osób: `firefight` w szablonie zgłoszenia (`data/incidents.j
    (timeout) z częściowymi skutkami.
 
 `MinigameManager` przekazuje minigrze `extra: { incident, template, fireTiles }`.
+
+## Skaner wideo AI (`videoscan`)
+
+Start na żądanie gracza: przycisk "Skanuj obraz z kamery (AI)" w panelu zgłoszenia emituje `minigame:request`
+(bez wozu na miejscu, raz na zgłoszenie). Logika w `VideoScanLogic` / `VideoScanSession` (bez Phasera), scena
+`VideoScanMinigame`; liczby w `balance.minigames.types.videoscan` i `penalties` (`scan*`).
+
+1. Scena z ukrytych atrybutów zgłoszenia (`extra.incident.hiddenAttributes`): każdy atrybut to prawdziwy obiekt
+   (klasa z `attributeClasses`), do tego fałszywe alarmy (`decoys`) i pojazdy (z powagi). Deterministyczna dla ziarna.
+2. Ramki AI pojawiają się w `appearWindowSec` z pewnością (%); fałszywe alarmy wyglądają jak zagrożenie.
+3. Klik w ramkę + klasa: trafna na prawdziwym obiekcie ujawnia atrybut i dopisuje służbę; zła klasa = kara `scanWrong`;
+   fałszywy alarm uznany za zagrożenie = `scanFalseAlarm` + blokada `falseAlarmLockSec` (traci czas);
+   przeoczony prawdziwy obiekt przy zakończeniu = `scanMissed` (przy upływie czasu bez kary za przeoczenie).
+4. Wynik: wykrycie (trafione/prawdziwe) i dyscyplina (błędy/obiekty) wg `scoring.weights`; skutki zawsze
+   `outcome: null`, `revealedAttributes`, `recommendedUnits` (także częściowe przy timeoucie).
+
+`MinigameManager` dodaje do `extra.incident`: `knownServices`, `hiddenAttributes` (id, name, addsService).
 
 ## Debug
 

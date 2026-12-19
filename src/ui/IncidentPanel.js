@@ -27,6 +27,7 @@ const REFRESH_EVENTS = [
   'unit:returned',
   'incident:escalated',
   'incident:attribute-revealed',
+  'minigame:end',
 ];
 
 function el(tag, className, text) {
@@ -212,16 +213,29 @@ export class IncidentPanel {
         inc.knownServices.map((s) => SERVICE_LABELS[s]).join(', '),
       ],
       ...inc.hiddenAttributes.filter((a) => a.revealed).map((a) => ['Ustalono', a.name]),
+      ...(inc.recommendedUnits
+        ? [['Zalecane (skan AI)', inc.recommendedUnits.map((s) => SERVICE_LABELS[s]).join(', ')]]
+        : []),
       ['Zadysponowane', assigned.length ? assigned.join(', ') : '-'],
     ]) {
       facts.append(el('dt', null, k), el('dd', null, v));
     }
+    const scan = el(
+      'button',
+      'dispatch-panel__scan',
+      inc.scanned ? 'Obraz przeanalizowany' : 'Skanuj obraz z kamery (AI)',
+    );
+    scan.disabled = inc.scanned || inc.isClosed;
+    scan.addEventListener('click', () =>
+      this.bus.emit('minigame:request', { type: 'videoscan', incidentId: inc.id }),
+    );
     this.units = el('ul', 'dispatch-panel__units');
     this.status = el('p', 'dispatch-panel__status', this.message ?? '');
     this.panel.replaceChildren(
       close,
       title,
       facts,
+      scan,
       el('h3', null, 'Wolne jednostki'),
       this.units,
       this.status,

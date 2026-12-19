@@ -277,6 +277,20 @@ body {
   cursor: default;
 }
 
+.dispatch-panel__scan {
+  margin: 4px 12px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-accent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  color: var(--color-text);
+}
+
+.dispatch-panel__scan:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .dispatch-panel__status {
   margin: 0;
   padding: 8px 12px;

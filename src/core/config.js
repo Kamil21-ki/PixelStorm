@@ -112,6 +112,25 @@ export const FIREFIGHT_UI = {
   stepperButton: '#8a96b0',
 };
 
+// Skaner wideo AI: układ nakładki (px) i kolory; liczby rozgrywki są w balance.json.
+export const VIDEOSCAN_UI = {
+  view: { x: 40, y: 110, w: 720, h: 540 },
+  side: { x: 800, y: 110, w: 440, h: 540, fill: 0x10151f, alpha: 0.94, pad: 16 },
+  ground: 0x2a3142,
+  road: 0x3b4254,
+  roadMark: 0xc9d1e6,
+  edge: 0x4a5878,
+  vehicle: { long: 46, short: 24, colors: [0x8a96b0, 0xc9d1e6, 0x6b7a99] },
+  objectRadius: 11,
+  boxHalf: 24,
+  box: 0x4aa8ff,
+  selected: 0xffffff,
+  ok: 0x3ddc97,
+  bad: 0xff5d5d,
+  flickerMs: 120,
+  scanMs: 2600,
+};
+
 // Kolory powagi zgłoszenia 1-5 (mapa i panele HTML).
 export const SEVERITY_COLORS = ['#3ddc97', '#b5e04f', '#ffc857', '#ff8c42', '#ff3b3b'];
 export const severityColor = (severity) =>
