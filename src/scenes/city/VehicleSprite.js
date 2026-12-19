@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { MAP_COLORS, VEHICLE_RENDER } from '../../core/config.js';
 import { VEHICLE_STATES } from '../../entities/Vehicle.js';
+import { ATLAS_KEY, hasFrame } from './atlas.js';
 
 const BEACON_STATES = new Set([
   VEHICLE_STATES.DISPATCHED,
@@ -20,13 +21,23 @@ export class VehicleSprite {
 
     const len = VEHICLE_RENDER.lengthTiles * tileSize;
     const wid = VEHICLE_RENDER.widthTiles * tileSize;
-    const body = scene.add.graphics();
-    body.fillStyle(MAP_COLORS.vehicle[vehicle.service] ?? MAP_COLORS.vehicleSelected, 1);
-    body.lineStyle(1, MAP_COLORS.vehicleEdge, 1);
-    body.fillRect(-len / 2, -wid / 2, len, wid);
-    body.strokeRect(-len / 2, -wid / 2, len, wid);
-    body.fillStyle(MAP_COLORS.vehicleNose, 1);
-    body.fillTriangle(len / 2, 0, len / 4, -wid / 3, len / 4, wid / 3);
+    this.spriteFrame = `unit.${vehicle.service}`;
+    this.textured = hasFrame(scene, `${this.spriteFrame}.off`);
+    let body;
+    if (this.textured) {
+      // Sprite narysowany przodem na wschód, obracany razem z kontenerem.
+      body = scene.add.image(0, 0, ATLAS_KEY, `${this.spriteFrame}.off`);
+      body.setScale((len * 1.15) / body.width);
+    } else {
+      body = scene.add.graphics();
+      body.fillStyle(MAP_COLORS.vehicle[vehicle.service] ?? MAP_COLORS.vehicleSelected, 1);
+      body.lineStyle(1, MAP_COLORS.vehicleEdge, 1);
+      body.fillRect(-len / 2, -wid / 2, len, wid);
+      body.strokeRect(-len / 2, -wid / 2, len, wid);
+      body.fillStyle(MAP_COLORS.vehicleNose, 1);
+      body.fillTriangle(len / 2, 0, len / 4, -wid / 3, len / 4, wid / 3);
+    }
+    this.body = body;
 
     this.beacon = scene.add.graphics();
     this.outline = scene.add.graphics();
@@ -56,6 +67,19 @@ export class VehicleSprite {
   }
 
   drawBeacon(timeMs) {
+    if (this.textured) {
+      // Migające światła są częścią sprite'a: klatki off / a / b.
+      let suffix = 'off';
+      if (BEACON_STATES.has(this.vehicle.state)) {
+        suffix = Math.floor(timeMs / VEHICLE_RENDER.beaconBlinkMs) % 2 ? 'a' : 'b';
+      }
+      const frame = `${this.spriteFrame}.${suffix}`;
+      if (this.frameName !== frame) {
+        this.frameName = frame;
+        this.body.setFrame(frame);
+      }
+      return;
+    }
     const g = this.beacon;
     g.clear();
     if (!BEACON_STATES.has(this.vehicle.state)) return;

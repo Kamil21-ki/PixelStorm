@@ -14,3 +14,16 @@ export function getMapSource(key) {
   if (!loader) throw new Error(`Manifest: klucz "${key}" wskazuje brakujący plik "${path}"`);
   return { file: path.split('/').pop(), load: async () => JSON.parse(await loader()) };
 }
+
+// Obrazy i atlasy (png/json) jako adresy URL spakowane przez Vite.
+const urlModules = import.meta.glob('../../assets/sprites/*.{png,json}', {
+  query: '?url',
+  import: 'default',
+  eager: true,
+});
+
+// Klucz z manifestu -> adres pliku graficznego albo null, gdy brak (wtedy placeholdery).
+export function getAssetUrl(key) {
+  const path = manifest[key];
+  return (path && urlModules[`../../assets/${path}`]) || null;
+}
