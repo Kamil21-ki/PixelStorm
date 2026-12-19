@@ -31,6 +31,7 @@ const ctx = {
   districtIds: m.districts.map((d) => d.id),
   cameraSlotIds: m.cameraSlots.map((s) => s.id),
   radioEvents: Object.values(radio.topics).map((t) => t.event),
+  zones: read('../../data/zones.json'),
 };
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const good = () => clone(shifts['01-szkolenie']);
@@ -199,7 +200,10 @@ describe('postęp i odblokowywanie', () => {
 
   it('pierwszy dyżur jest otwarty, kolejny po ukończeniu poprzedniego', () => {
     const p = new ShiftProgress(memory(), 'k');
-    expect(list.map((s) => p.isUnlocked(s, list))).toEqual([true, false, false, false]);
+    expect(list.map((s) => p.isUnlocked(s, list))).toEqual([
+      true,
+      ...list.slice(1).map(() => false),
+    ]);
     p.record(list[0].id, 1);
     expect(p.isUnlocked(list[1], list)).toBe(true);
     expect(p.isUnlocked(list[2], list)).toBe(false);

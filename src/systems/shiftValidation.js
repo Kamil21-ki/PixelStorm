@@ -14,7 +14,7 @@ const EVENT_FIELDS = {
   message: ['atSec', 'message'],
 };
 
-// ctx: { templates, vehicles, districtIds[], cameraSlotIds[], radioEvents[] }
+// ctx: { templates, vehicles, districtIds[], cameraSlotIds[], radioEvents[], zones (data/zones.json) }
 export function validateShift(shift, ctx) {
   const issues = [];
   const add = (path, message) => issues.push({ path, message });
@@ -94,8 +94,13 @@ export function validateShift(shift, ctx) {
   }
 
   validateOutages(shift, ctx, add);
+  validateZoneFields(shift, ctx, add);
   const total = validateEvents(shift, ctx, add);
-  validateStars(shift, total, add);
+  validateStars(
+    shift,
+    total + (Array.isArray(shift.sensorEvents) ? shift.sensorEvents.length : 0),
+    add,
+  );
   return issues;
 }
 
@@ -118,6 +123,73 @@ function validateOutages(shift, ctx, add) {
       if (!shiftDistricts.includes(d))
         add(`${p}.districtIds[${j}]`, `dzielnica "${d}" nie należy do dyżuru`);
     });
+  });
+}
+
+// Czujniki IoT, przekaźniki tunelu i pojazdy LPR: id muszą istnieć w data/zones.json (ctx.zones).
+function validateZoneFields(shift, ctx, add) {
+  const list = (v) => v.map((x) => `"${x}"`).join(', ');
+  const zones = Object.values(ctx.zones?.zones ?? {});
+  const sensorIds = zones.flatMap((z) => (z.sensors ?? []).map((s) => s.id));
+  const relayIds = zones.flatMap((z) => (z.relays ?? []).map((r) => r.id));
+  const dur = isNum(shift.durationSec) ? shift.durationSec : Infinity;
+  const tile = (v) => isObj(v) && isInt(v.x) && isInt(v.y);
+
+  if (shift.sensorEvents !== undefined) {
+    if (!Array.isArray(shift.sensorEvents)) add('sensorEvents', 'oczekiwano listy odczytów');
+    else
+      shift.sensorEvents.forEach((e, i) => {
+        const p = `sensorEvents[${i}]`;
+        if (!isObj(e)) return add(p, 'oczekiwano obiektu');
+        if (!isNum(e.atSec) || e.atSec < 0 || e.atSec > dur)
+          add(`${p}.atSec`, 'oczekiwano liczby od 0 do durationSec');
+        if (!sensorIds.includes(e.sensorId))
+          add(`${p}.sensorId`, `nieznany czujnik "${e.sensorId}" (dostępne: ${list(sensorIds)})`);
+        if (!['yellow', 'red'].includes(e.level)) add(`${p}.level`, 'oczekiwano: yellow / red');
+      });
+  }
+
+  const c = shift.comms;
+  if (c !== undefined) {
+    if (!isObj(c)) add('comms', 'oczekiwano obiektu { relaysAvailable, active }');
+    else {
+      if (c.relaysAvailable !== undefined && !(isInt(c.relaysAvailable) && c.relaysAvailable >= 0))
+        add('comms.relaysAvailable', 'oczekiwano liczby całkowitej >= 0');
+      if (c.active !== undefined) {
+        if (!Array.isArray(c.active)) add('comms.active', 'oczekiwano listy przekaźników');
+        else
+          c.active.forEach((id, i) => {
+            if (!relayIds.includes(id))
+              add(
+                `comms.active[${i}]`,
+                `nieznany przekaźnik "${id}" (dostępne: ${list(relayIds)})`,
+              );
+          });
+      }
+    }
+  }
+
+  const l = shift.lpr;
+  if (l === undefined) return;
+  if (!isObj(l) || !Array.isArray(l.vehicles)) return add('lpr', 'oczekiwano { vehicles: [...] }');
+  const seen = new Set();
+  l.vehicles.forEach((v, i) => {
+    const p = `lpr.vehicles[${i}]`;
+    if (!isObj(v)) return add(p, 'oczekiwano obiektu');
+    if (!isText(v.id) || seen.has(v.id)) add(`${p}.id`, 'oczekiwano unikalnego identyfikatora');
+    seen.add(v.id);
+    if (!isText(v.plate)) add(`${p}.plate`, 'brak numeru rejestracyjnego');
+    if (!isText(v.label)) add(`${p}.label`, 'brak opisu pojazdu');
+    if (!['hazmat', 'civil'].includes(v.cargo)) add(`${p}.cargo`, 'oczekiwano: hazmat / civil');
+    if (!isNum(v.startSec) || v.startSec < 0 || v.startSec > dur)
+      add(`${p}.startSec`, 'oczekiwano liczby od 0 do durationSec');
+    for (const k of ['from', 'to'])
+      if (!tile(v[k])) add(`${p}.${k}`, 'oczekiwano { x, y } (kafle)');
+    if (
+      v.route !== undefined &&
+      !(Array.isArray(v.route) && v.route.length > 1 && v.route.every(tile))
+    )
+      add(`${p}.route`, 'oczekiwano listy kafli { x, y }');
   });
 }
 

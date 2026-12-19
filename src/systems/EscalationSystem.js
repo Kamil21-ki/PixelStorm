@@ -15,7 +15,7 @@ export class EscalationSystem {
       const elapsedSec = now - inc.createdAtSec;
       while (
         inc.escalationLevel < thresholds.length &&
-        elapsedSec >= thresholds[inc.escalationLevel]
+        elapsedSec >= thresholds[inc.escalationLevel] * inc.escalationScale
       ) {
         inc.escalationLevel += 1;
         const previous = inc.severity;

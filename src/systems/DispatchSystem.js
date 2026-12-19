@@ -7,6 +7,7 @@ export const DISPATCH_ERRORS = Object.freeze({
   UNIT_BUSY: 'unitBusy',
   INCIDENT_CLOSED: 'incidentClosed',
   NO_ROUTE: 'noRoute',
+  NO_COMMS: 'noComms',
 });
 
 // Dysponowanie: dobór wolnych jednostek z ETA i wysyłanie ich do zgłoszeń.
@@ -70,6 +71,8 @@ export class DispatchSystem {
     if (!incident) return { ok: false, reason: DISPATCH_ERRORS.UNKNOWN_INCIDENT };
     if (!incident.canDispatch) return { ok: false, reason: DISPATCH_ERRORS.INCIDENT_CLOSED };
     if (v.state !== VEHICLE_STATES.IDLE) return { ok: false, reason: DISPATCH_ERRORS.UNIT_BUSY };
+    if (this.fleet.comms && !this.fleet.comms.isUnitLinked(v))
+      return { ok: false, reason: DISPATCH_ERRORS.NO_COMMS };
     const target = this.targetFor(incident);
     if (!target || !(await this.fleet.dispatch(unitId, target, incidentId))) {
       return { ok: false, reason: DISPATCH_ERRORS.NO_ROUTE };

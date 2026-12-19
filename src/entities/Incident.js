@@ -148,6 +148,8 @@ export class Incident {
     this.closedAtSec = null;
     this.outcome = null;
     this.escalationLevel = 0; // ile progów czasowych już przekroczono
+    this.escalationScale = 1; // mnożnik progów eskalacji (<1 = szybciej; np. czujnik czerwony)
+    this.sensorId = null; // czujnik IoT, który wywołał zgłoszenie
     this.peopleAtRisk = 0; // liczniki do oceny (P15)
     this.infrastructureLoss = 0;
     this.peopleSaved = 0; // uratowani w minigrach (effects.peopleSaved)

@@ -44,3 +44,20 @@ przywraca zasilanie. Gdy zgłoszenie przepadnie, dzielnica zostaje ciemna do ko�
 jego miejsca (`radiusTiles`, domyślnie `balance.incidents.chainRadiusTiles`; gdy brak miejsca w promieniu - najbliższe pasujące).
 `unlessResolved: true` odwołuje następstwo, jeśli nadrzędne zgłoszenie opanowano przed czasem. Łańcuchy można zagnieżdżać
 (kolizja -> pożar -> wyciek; do 4 poziomów). Następstwa liczą się do liczby zdarzeń dyżuru, a dyżur nie kończy się, dopóki któreś czeka.
+
+## Czujniki IoT, tunel i LPR (`data/zones.json`)
+
+Strefy (przemysłowe i tunele) opisuje `data/zones.json`: prostokąt kafli, liczba obecnych osób (`occupants`), czujniki (`id`, `type`, `tile`,
+`alertTemplateId`, `redTemplateId`) i, w tunelu, `portals` oraz przekaźniki (`relays`). Dyżur korzysta z nich przez opcjonalne sekcje:
+
+- `sensorEvents`: `[{ "atSec", "sensorId", "level": "yellow" | "red" }]`. **Żółty** tworzy zgłoszenie ostrzegawcze (limit czasu =
+  `balance.sensors.alertWarnWindowSec`). Opanowane - katastrofie zapobieżono; zignorowane - czujnik robi się **czerwony** i powstaje zgłoszenie
+  z `redTemplateId`, eskalujące szybciej (`redEscalationScale`), dopóki pierwszy wóz nie wyjedzie w ciągu `fastReactionSec`. Czerwony można też
+  zadać wprost. Przycisk "Ostrzeż obecnych w strefie" ratuje `warnSavedFraction` osób ze strefy i wydłuża limit czasu czerwonego zgłoszenia.
+  Każdy odczyt liczy się do zdarzeń dyżuru przy progach gwiazdek.
+- `comms`: `{ "relaysAvailable"?, "active"?: [relayId] }`. Obecność sekcji włącza zanik łączności w tunelach: poniżej głębokości
+  `balance.comms.deadDepthTiles` wóz nie przyjmuje rozkazów i nie melduje przybycia. Gracz klika przekaźnik na mapie (limit `relaysAvailable`,
+  uruchomienie `relayActivationSec`, zasięg `relayRadiusTiles`).
+- `lpr`: `{ "vehicles": [{ id, plate, label, cargo: "hazmat" | "civil", startSec, from, to, route? }] }`. Pojazd jedzie trasą (`route` albo
+  najkrótsza `from` -> `to`) z prędkością `balance.lpr.tilesPerSec`. Ślad i ostrzeżenie wymagają ulepszenia `ext-lpr`; bez niego cysterna
+  i tak wywoła `balance.lpr.consequenceTemplateId`, jeśli dojedzie do aktywnego pożaru.

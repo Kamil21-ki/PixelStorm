@@ -1,0 +1,144 @@
+{
+  "id": "05-tunel-przemysl",
+  "order": 5,
+  "name": "Tunel i strefa przemysłowa",
+  "districts": ["office-center", "residential"],
+  "durationSec": 600,
+  "seed": 505,
+  "briefing": {
+    "title": "Czujniki, tunel i ładunek niebezpieczny",
+    "paragraphs": [
+      "W strefie przemysłowej Południe i w Tunelu Wschodnim działają czujniki IoT. Żółty alarm to podwyższone ryzyko: jeśli wyślesz jednostkę od razu, zapobiegniesz katastrofie. Zignorowany zamieni się w czerwony, a pożar będzie się rozwijał szybciej.",
+      "W głębi tunelu łączność radiowa zanika. Wóz, który tam wjedzie, nie przyjmie rozkazów i nie zamelduje przybycia, więc uruchom przekaźniki (kliknij trójkąt w tunelu), zanim wyślesz tam służby. Masz ich tylko dwa, a uruchomienie trwa.",
+      "Jeśli kupiłeś moduł LPR, kamery AI wykryją pojazd z materiałami niebezpiecznymi zmierzający w rejon pożaru. Kliknij go na mapie, aby ostrzec służby i zawrócić go, zanim dojedzie."
+    ],
+    "objectives": [
+      "Zapobiegaj awariom: reaguj na żółte alarmy czujników.",
+      "Uruchom przekaźniki w tunelu przed wysłaniem wozów w głąb.",
+      "Nie dopuść, by cysterna z ładunkiem niebezpiecznym dojechała do pożaru."
+    ]
+  },
+  "start": {
+    "units": {
+      "fireTruck": 3,
+      "ambulance": 2,
+      "policeCar": 2
+    },
+    "cameras": [6, 7, 8],
+    "budget": 9500
+  },
+  "weather": [
+    {
+      "atSec": 0,
+      "rain": false,
+      "fog": false
+    }
+  ],
+  "comms": {
+    "relaysAvailable": 2
+  },
+  "sensorEvents": [
+    {
+      "atSec": 20,
+      "sensorId": "ind-gas-1",
+      "level": "yellow"
+    },
+    {
+      "atSec": 150,
+      "sensorId": "tun-smoke-1",
+      "level": "yellow"
+    },
+    {
+      "atSec": 330,
+      "sensorId": "ind-gas-2",
+      "level": "red"
+    }
+  ],
+  "lpr": {
+    "vehicles": [
+      {
+        "id": "veh-haz-1",
+        "plate": "WX 7741K",
+        "label": "Cysterna ADR",
+        "cargo": "hazmat",
+        "startSec": 230,
+        "from": {
+          "x": 37,
+          "y": 14
+        },
+        "to": {
+          "x": 9,
+          "y": 17
+        }
+      },
+      {
+        "id": "veh-civ-1",
+        "plate": "WX 4821C",
+        "label": "Furgon dostawczy",
+        "cargo": "civil",
+        "startSec": 215,
+        "from": {
+          "x": 2,
+          "y": 14
+        },
+        "to": {
+          "x": 30,
+          "y": 14
+        }
+      }
+    ]
+  },
+  "events": [
+    {
+      "atSec": 5,
+      "message": {
+        "kind": "radio",
+        "text": "Centrala: w tunelu zasięg radiowy zanika. Uruchom przekaźniki, zanim wyślesz tam wozy."
+      }
+    },
+    {
+      "atSec": 60,
+      "templateId": "tunnelCollision",
+      "districtId": "residential",
+      "position": {
+        "x": 30,
+        "y": 18
+      },
+      "witnessCall": "Zderzyliśmy się w tunelu, w środku ktoś jest uwięziony, czuć paliwo!",
+      "then": [
+        {
+          "afterSec": 80,
+          "templateId": "tunnelFire",
+          "radiusTiles": 2,
+          "unlessResolved": true
+        }
+      ]
+    },
+    {
+      "atSec": 200,
+      "templateId": "industrialFire",
+      "districtId": "office-center",
+      "position": {
+        "x": 13,
+        "y": 17
+      }
+    }
+  ],
+  "stars": {
+    "1": {
+      "maxAvgReactionSec": 140,
+      "minSaved": 3,
+      "maxLost": 4
+    },
+    "2": {
+      "maxAvgReactionSec": 105,
+      "minSaved": 4,
+      "maxLost": 2
+    },
+    "3": {
+      "maxAvgReactionSec": 80,
+      "minSaved": 5,
+      "maxLost": 1
+    }
+  }
+}

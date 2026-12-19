@@ -5,7 +5,11 @@
     "location": "rejon zdarzenia",
     "incidentType": "zdarzenie",
     "incident": "zgłoszenie",
-    "eta": "chwilę"
+    "eta": "chwilę",
+    "zone": "strefa",
+    "sensor": "czujnik",
+    "plate": "nieznana tablica",
+    "vehicle": "pojazd"
   },
   "topics": {
     "dispatch": {
@@ -135,6 +139,112 @@
         "Wracamy do bazy, gotowi do kolejnego wyjazdu.",
         "Jednostka w bazie, status: wolna.",
         "Zakończyliśmy, jesteśmy w remizie. Gotowość."
+      ]
+    },
+    "sensorYellow": {
+      "event": "sensor:state",
+      "match": {
+        "state": "yellow"
+      },
+      "from": "Czujniki IoT",
+      "priority": "high",
+      "beep": true,
+      "variants": [
+        "Podwyższone ryzyko: {sensor} ({zone}). Wyślij jednostkę, zanim dojdzie do zagrożenia.",
+        "Żółty alarm czujnika: {sensor}, {zone}. Pilna reakcja może zapobiec katastrofie."
+      ]
+    },
+    "sensorRed": {
+      "event": "sensor:state",
+      "match": {
+        "state": "red"
+      },
+      "from": "Czujniki IoT",
+      "priority": "critical",
+      "beep": true,
+      "variants": [
+        "Czerwony alarm: {sensor} ({zone}) wykrył zagrożenie! Eskalacja przyspiesza.",
+        "Wykryto zagrożenie: {sensor}, {zone}. Natychmiast wyślij jednostki."
+      ]
+    },
+    "sensorPrevented": {
+      "event": "sensor:prevented",
+      "from": "Czujniki IoT",
+      "priority": "normal",
+      "beep": true,
+      "variants": [
+        "Zagrożenie opanowane na wczesnym etapie: {zone}. Katastrofie zapobieżono.",
+        "Alarm odwołany: {zone} bezpieczna dzięki szybkiej reakcji."
+      ]
+    },
+    "sensorWarned": {
+      "event": "sensor:warned",
+      "from": "Czujniki IoT",
+      "priority": "normal",
+      "beep": true,
+      "variants": [
+        "Obecni w strefie ostrzeżeni: {zone}. Ewakuacja w toku.",
+        "Ostrzeżenie nadane: {zone}, ludzie opuszczają teren."
+      ]
+    },
+    "commsLost": {
+      "event": "comms:lost",
+      "from": "{unit}",
+      "priority": "high",
+      "beep": false,
+      "variants": [
+        "…szum… {unit} traci łączność w głębi tunelu.",
+        "Centrala, tracimy zasięg… {unit} bez łączności."
+      ]
+    },
+    "commsRestored": {
+      "event": "comms:restored",
+      "from": "{unit}",
+      "priority": "normal",
+      "beep": true,
+      "variants": [
+        "Łączność odzyskana. {unit} znów melduje.",
+        "Centrala, słychać was ponownie. {unit} na łączu."
+      ]
+    },
+    "relayActivated": {
+      "event": "relay:activated",
+      "from": "Łączność radiowa",
+      "priority": "normal",
+      "beep": true,
+      "variants": [
+        "Przekaźnik w strefie {zone} działa. Zasięg przywrócony w jego rejonie.",
+        "{zone}: przekaźnik uruchomiony, łączność w zasięgu przekaźnika wróciła."
+      ]
+    },
+    "lprApproaching": {
+      "event": "lpr:hazmat-approaching",
+      "from": "LPR",
+      "priority": "critical",
+      "beep": true,
+      "variants": [
+        "Uwaga! Pojazd z materiałami niebezpiecznymi ({vehicle}, {plate}) zmierza w rejon pożaru, ETA {eta}. Kliknij go na mapie, aby ostrzec służby.",
+        "Ładunek niebezpieczny w drodze do pożaru: {vehicle}, {plate}, za {eta}. Kliknij pojazd na mapie, by go zawrócić."
+      ]
+    },
+    "lprWarned": {
+      "event": "lpr:warned",
+      "from": "LPR",
+      "priority": "normal",
+      "beep": true,
+      "variants": [
+        "Służby ostrzeżone: {vehicle} ({plate}) zawraca z rejonu pożaru.",
+        "{vehicle} ({plate}) wstrzymany, nie wjedzie w rejon pożaru."
+      ]
+    },
+    "lprArrived": {
+      "event": "lpr:hazmat-arrived",
+      "from": "LPR",
+      "priority": "critical",
+      "beep": true,
+      "variants": [
+        "Pojazd {plate} dotarł do pożaru z ładunkiem niebezpiecznym! Zdarzenie wtórne.",
+        "Za późno: {vehicle} ({plate}) jest przy pożarze, ładunek zagraża akcji."
       ]
     }
   }

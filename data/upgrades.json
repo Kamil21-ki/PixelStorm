@@ -157,7 +157,7 @@
       "branch": "extensions",
       "tier": 3,
       "name": "Moduł LPR (rozpoznawanie tablic)",
-      "description": "Odblokowuje rozszerzenie LPR dla kamer AI. Wymaga rozbudowanej sieci kamer. Funkcja pojawi się w kolejnej wersji gry.",
+      "description": "Moduł LPR: kamery AI odczytują tablice rejestracyjne i śledzą trasę pojazdu z materiałami niebezpiecznymi, co pozwala ostrzec służby przed jego przybyciem w rejon pożaru. Wymaga rozbudowanej sieci kamer.",
       "cost": 4000,
       "requires": ["cam-install-2", "cam-range-1"],
       "minStars": 6,
