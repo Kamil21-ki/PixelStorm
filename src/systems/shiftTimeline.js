@@ -14,7 +14,7 @@ function pickWeighted(pool, rng) {
 
 // -> { incidents: [{ atSec, templateId, districtIds, position?, then? }],
 //      messages: [{ atSec, event, payload }], weather: [{ atSec, rain, fog }],
-//      outages: [{ atSec, districtIds }] }
+//      outages: [{ atSec, districtIds }], sensorEvents: [{ atSec, sensorId, level }] }
 export function buildTimeline(shift, rng, defaults) {
   const incidents = [];
   const messages = [];
@@ -57,5 +57,6 @@ export function buildTimeline(shift, rng, defaults) {
   messages.sort(byTime);
   const weather = [...(shift.weather ?? [])].sort(byTime);
   const outages = [...(shift.outages ?? [])].sort(byTime);
-  return { incidents, messages, weather, outages };
+  const sensorEvents = [...(shift.sensorEvents ?? [])].sort(byTime);
+  return { incidents, messages, weather, outages, sensorEvents };
 }

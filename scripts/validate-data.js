@@ -9,6 +9,7 @@ import { validateRadioData } from '../src/systems/radioTemplates.js';
 import { formatIssue, validateShifts } from '../src/systems/shiftValidation.js';
 import { validateUpgrades } from '../src/systems/Upgrades.js';
 import { validateTemplates } from '../src/entities/Incident.js';
+import { validateZones } from '../src/world/zones.js';
 import { CityMap } from '../src/world/CityMap.js';
 
 const dir = new URL('../data/', import.meta.url);
@@ -42,7 +43,9 @@ function checkShifts(data) {
     districtIds: map.districts.map((d) => d.id),
     cameraSlotIds: map.cameraSlots.map((s) => s.id),
     radioEvents: Object.values(data.radio.topics).map((t) => t.event),
+    zones: data.zones,
   };
+  problems.push(...validateZones(data.zones, { templates: data.incidents.templates, map }));
   problems.push(...validateShifts(shifts, ctx).map(formatIssue));
   problems.push(
     ...validateUpgrades(data.upgrades, {

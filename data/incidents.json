@@ -20,12 +20,19 @@
       "placement": "building",
       "districts": null,
       "weight": 0.2,
-      "severity": { "min": 2, "max": 3 },
+      "severity": {
+        "min": 2,
+        "max": 3
+      },
       "requiredServices": ["fire"],
-      "location": { "accuracy": "exact" },
+      "location": {
+        "accuracy": "exact"
+      },
       "timeLimitSec": 300,
       "hiddenAttributes": [],
-      "escalation": { "thresholdsSec": [120, 220] }
+      "escalation": {
+        "thresholdsSec": [120, 220]
+      }
     },
     "apartmentFire": {
       "type": "fire",
@@ -210,6 +217,176 @@
       ],
       "escalation": {
         "thresholdsSec": [50, 100, 150]
+      }
+    },
+    "sensorAlert": {
+      "type": "hazard",
+      "name": "Alarm czujnika: podwyższone ryzyko",
+      "placement": "building",
+      "districts": null,
+      "weight": 0.1,
+      "severity": {
+        "min": 1,
+        "max": 2
+      },
+      "requiredServices": ["fire"],
+      "location": {
+        "accuracy": "exact"
+      },
+      "timeLimitSec": 90,
+      "hiddenAttributes": [],
+      "escalation": {
+        "thresholdsSec": [45, 70]
+      }
+    },
+    "tunnelAlert": {
+      "type": "hazard",
+      "name": "Alarm czujnika: dym w tunelu",
+      "placement": "road",
+      "districts": null,
+      "weight": 0.1,
+      "severity": {
+        "min": 1,
+        "max": 2
+      },
+      "requiredServices": ["fire", "police"],
+      "location": {
+        "accuracy": "exact"
+      },
+      "timeLimitSec": 90,
+      "hiddenAttributes": [],
+      "escalation": {
+        "thresholdsSec": [45, 70]
+      }
+    },
+    "industrialFire": {
+      "type": "fire",
+      "name": "Pożar w hali przemysłowej",
+      "placement": "building",
+      "districts": ["office-center"],
+      "weight": 0.1,
+      "severity": {
+        "min": 3,
+        "max": 5
+      },
+      "requiredServices": ["fire"],
+      "location": {
+        "accuracy": "exact"
+      },
+      "timeLimitSec": 200,
+      "hiddenAttributes": [
+        {
+          "id": "trappedWorker",
+          "name": "Pracownik w hali",
+          "chance": 0.5,
+          "addsService": "ambulance"
+        }
+      ],
+      "escalation": {
+        "thresholdsSec": [35, 70, 110]
+      },
+      "firefight": {
+        "fireClasses": {
+          "ordinary": 2,
+          "electrical": 3
+        },
+        "people": {
+          "min": 3,
+          "max": 6
+        }
+      }
+    },
+    "tunnelFire": {
+      "type": "fire",
+      "name": "Pożar w tunelu",
+      "placement": "road",
+      "districts": ["residential"],
+      "weight": 0.1,
+      "severity": {
+        "min": 3,
+        "max": 5
+      },
+      "requiredServices": ["fire", "ambulance"],
+      "location": {
+        "accuracy": "exact"
+      },
+      "timeLimitSec": 200,
+      "hiddenAttributes": [],
+      "escalation": {
+        "thresholdsSec": [35, 70, 110]
+      },
+      "firefight": {
+        "fireClasses": {
+          "ordinary": 2,
+          "electrical": 3
+        },
+        "people": {
+          "min": 3,
+          "max": 6
+        }
+      }
+    },
+    "tunnelCollision": {
+      "type": "collision",
+      "name": "Kolizja w tunelu",
+      "placement": "road",
+      "districts": ["residential"],
+      "weight": 0.1,
+      "severity": {
+        "min": 2,
+        "max": 4
+      },
+      "requiredServices": ["police", "ambulance"],
+      "location": {
+        "accuracy": "exact"
+      },
+      "timeLimitSec": 200,
+      "hiddenAttributes": [
+        {
+          "id": "fuelLeak",
+          "name": "Wyciek paliwa",
+          "chance": 0.6,
+          "addsService": "fire"
+        }
+      ],
+      "escalation": {
+        "thresholdsSec": [50, 100]
+      },
+      "blocksRoad": true,
+      "rescue": {
+        "vehicleTypes": {
+          "car": 5,
+          "van": 2,
+          "truck": 1
+        },
+        "victims": {
+          "min": 1,
+          "max": 2
+        },
+        "damage": {
+          "min": 1,
+          "max": 2
+        }
+      }
+    },
+    "hazmatExplosion": {
+      "type": "hazard",
+      "name": "Wybuch cysterny z materiałem niebezpiecznym",
+      "placement": "building",
+      "districts": null,
+      "weight": 0.1,
+      "severity": {
+        "min": 4,
+        "max": 5
+      },
+      "requiredServices": ["fire", "ambulance"],
+      "location": {
+        "accuracy": "exact"
+      },
+      "timeLimitSec": 150,
+      "hiddenAttributes": [],
+      "escalation": {
+        "thresholdsSec": [30, 60, 90]
       }
     }
   }

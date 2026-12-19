@@ -1,0 +1,102 @@
+{
+  "zones": {
+    "industrial-south": {
+      "kind": "industrial",
+      "name": "Strefa przemysłowa Południe",
+      "rect": {
+        "x": 11,
+        "y": 16,
+        "w": 6,
+        "h": 9
+      },
+      "occupants": 14,
+      "sensors": [
+        {
+          "id": "ind-gas-1",
+          "name": "Czujnik gazu — hala A",
+          "type": "gas",
+          "tile": {
+            "x": 12,
+            "y": 17
+          },
+          "alertTemplateId": "sensorAlert",
+          "redTemplateId": "industrialFire"
+        },
+        {
+          "id": "ind-gas-2",
+          "name": "Czujnik gazu — magazyn B",
+          "type": "gas",
+          "tile": {
+            "x": 15,
+            "y": 22
+          },
+          "alertTemplateId": "sensorAlert",
+          "redTemplateId": "chemicalSpill"
+        },
+        {
+          "id": "ind-temp-1",
+          "name": "Czujnik temperatury — hala C",
+          "type": "temperature",
+          "tile": {
+            "x": 12,
+            "y": 24
+          },
+          "alertTemplateId": "sensorAlert",
+          "redTemplateId": "industrialFire"
+        }
+      ]
+    },
+    "tunnel-east": {
+      "kind": "tunnel",
+      "name": "Tunel Wschodni",
+      "rect": {
+        "x": 30,
+        "y": 15,
+        "w": 1,
+        "h": 7
+      },
+      "portals": [
+        {
+          "x": 30,
+          "y": 14
+        },
+        {
+          "x": 30,
+          "y": 22
+        }
+      ],
+      "occupants": 8,
+      "sensors": [
+        {
+          "id": "tun-smoke-1",
+          "name": "Czujnik dymu — tunel",
+          "type": "smoke",
+          "tile": {
+            "x": 30,
+            "y": 18
+          },
+          "alertTemplateId": "tunnelAlert",
+          "redTemplateId": "tunnelFire"
+        }
+      ],
+      "relays": [
+        {
+          "id": "relay-1",
+          "name": "Przekaźnik północny",
+          "tile": {
+            "x": 30,
+            "y": 17
+          }
+        },
+        {
+          "id": "relay-2",
+          "name": "Przekaźnik południowy",
+          "tile": {
+            "x": 30,
+            "y": 19
+          }
+        }
+      ]
+    }
+  }
+}

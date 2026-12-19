@@ -1265,5 +1265,32 @@
         }
       }
     }
+  },
+  "sensors": {
+    "alertWarnWindowSec": 90,
+    "redEscalationScale": 0.6,
+    "fastReactionSec": 30,
+    "warnSavedFraction": 0.5,
+    "warnedTimeLimitMultiplier": 1.5,
+    "stateColors": {
+      "green": "#4cc38a",
+      "yellow": "#ffd23f",
+      "red": "#ff4d4d"
+    }
+  },
+  "comms": {
+    "deadDepthTiles": 1,
+    "relayRadiusTiles": 1,
+    "relayActivationSec": 20,
+    "defaultRelaysAvailable": 2
+  },
+  "lpr": {
+    "tilesPerSec": 0.3,
+    "sightingCooldownSec": 6,
+    "warnLeadSec": 40,
+    "impactRadiusTiles": 4,
+    "fireIncidentType": "fire",
+    "consequenceTemplateId": "hazmatExplosion",
+    "trailLength": 12
   }
 }

@@ -18,6 +18,7 @@ export class FleetSystem {
     this.traffic = traffic;
     this.vehicles = [];
     this.routeTokens = new Map(); // unitId -> numer ostatniego zapytania o trasę
+    this.comms = null; // CommsSystem (opcjonalnie): bez zasięgu brak meldunku o przybyciu
 
     this.onTileBlocked = (tile) => this.rerouteThrough(tile);
     this.onTileUnblocked = () => this.retryWaiting();
@@ -186,6 +187,7 @@ export class FleetSystem {
       if (result === 'arrived') this.onArrived(v);
       else if (result === 'sceneDone') this.returnToBase(v);
     }
+    this.releaseHeldArrivals();
   }
 
   // ETA z uwzględnieniem korków i świateł (bez ruchu: koszt trasy ze stałą prędkością).
@@ -207,9 +209,25 @@ export class FleetSystem {
     if (eta !== null && !v.waitingForRoute) v.etaSec = eta;
   }
 
+  // Wóz, który dojechał poza zasięgiem, czeka na łączność; dopiero wtedy melduje przybycie.
+  releaseHeldArrivals() {
+    for (const v of this.vehicles) {
+      if (!v.heldArrival || !this.comms.isUnitLinked(v)) continue;
+      const { incidentId } = v.heldArrival;
+      v.heldArrival = null;
+      v.sceneTimerSec = this.balance.unitReturnDelaySec;
+      this.bus.emit('unit:arrived', { unitId: v.id, incidentId });
+    }
+  }
+
   onArrived(v) {
     if (v.state === S.EN_ROUTE) {
       const incidentId = v.incidentId;
+      if (this.comms && !this.comms.isUnitLinked(v)) {
+        v.setOnScene(Number.POSITIVE_INFINITY);
+        v.heldArrival = { incidentId };
+        return;
+      }
       v.setOnScene(this.balance.unitReturnDelaySec);
       this.bus.emit('unit:arrived', { unitId: v.id, incidentId });
     } else if (v.state === S.RETURNING) {

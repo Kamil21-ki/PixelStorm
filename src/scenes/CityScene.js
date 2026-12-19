@@ -27,7 +27,12 @@ import { GreenWaveSystem } from '../systems/GreenWaveSystem.js';
 import { HazardSystem } from '../systems/HazardSystem.js';
 import { IncidentSystem } from '../systems/IncidentSystem.js';
 import { MinigameManager } from '../systems/MinigameManager.js';
+import { CommsSystem } from '../systems/CommsSystem.js';
+import { LprSystem } from '../systems/LprSystem.js';
 import { PowerGrid } from '../systems/PowerGrid.js';
+import { SensorSystem } from '../systems/SensorSystem.js';
+import { ZoneMap } from '../world/zones.js';
+import { ZoneOverlay } from './city/ZoneOverlay.js';
 import { RadioSystem } from '../systems/RadioSystem.js';
 import { ScoringSystem } from '../systems/ScoringSystem.js';
 import { ShiftRunner } from '../systems/ShiftRunner.js';
@@ -117,6 +122,8 @@ export class CityScene extends Phaser.Scene {
       gameClock.setTimeScale(1);
       this.shiftRunner.destroy();
       this.power.destroy();
+      this.sensors.destroy();
+      this.zoneOverlay?.destroy();
       this.weatherSystem.destroy();
       this.scoring.destroy();
       this.radio.destroy();
@@ -163,6 +170,7 @@ export class CityScene extends Phaser.Scene {
       fleet: this.fleet,
     });
     this.greenWave.power = this.power;
+    this.createZones();
     this.traffic.addModifier(this.power);
     this.scoring = new ScoringSystem({
       incidents: this.incidents,
@@ -177,6 +185,7 @@ export class CityScene extends Phaser.Scene {
       cfg: balance.shifts,
       scoring: this.scoring,
       power: this.power,
+      pending: [this.sensors, this.lpr],
     });
     this.onShiftEnded = (result) => this.scene.start(SCENE_KEYS.DEBRIEF, { result });
     eventBus.on('shift:ended', this.onShiftEnded);
@@ -188,6 +197,53 @@ export class CityScene extends Phaser.Scene {
       total: this.campaign.budget,
       delta: 0,
       reason: 'shiftStart',
+    });
+  }
+
+  // Czujniki IoT, łączność w tunelu i LPR (strefy z data/zones.json, zdarzenia z pliku dyżuru).
+  createZones() {
+    const data = this.registry.get('data');
+    const { balance } = data;
+    const shift = this.shift;
+    this.zones = new ZoneMap(data.zones);
+    this.comms = new CommsSystem({
+      zones: this.zones,
+      incidents: this.incidents,
+      bus: eventBus,
+      cfg: balance.comms,
+      fleet: this.fleet,
+      relays: { available: shift.comms?.relaysAvailable, active: shift.comms?.active },
+    });
+    // Tunel odcina łączność tylko w dyżurach, które to zapowiadają (sekcja "comms").
+    if (shift.comms) this.fleet.comms = this.comms;
+    this.sensors = new SensorSystem({
+      zones: this.zones,
+      incidents: this.incidents,
+      bus: eventBus,
+      cfg: balance.sensors,
+      events: this.timeline.sensorEvents,
+    });
+    this.bridge.attachSensors(this.sensors);
+    this.lpr = new LprSystem({
+      incidents: this.incidents,
+      bus: eventBus,
+      cfg: balance.lpr,
+      cameras: this.cameraSystem,
+      findRoute: async (from, to) => (await this.pathfinder.findPath(from, to))?.path ?? null,
+      vehicles: shift.lpr?.vehicles ?? [],
+      enabled: this.upgrades.features.includes('lpr'),
+    });
+    if (!shift.comms && !shift.sensorEvents && !shift.lpr) return;
+    const zoneLayer = this.add.container(0, 0);
+    this.children.moveBelow(zoneLayer, this.incidentLayer);
+    this.zoneOverlay = new ZoneOverlay({
+      scene: this,
+      layer: zoneLayer,
+      zones: this.zones,
+      sensors: this.sensors,
+      comms: this.comms,
+      lpr: this.lpr,
+      tileSize: this.map.tileSize,
     });
   }
 
@@ -469,6 +525,10 @@ export class CityScene extends Phaser.Scene {
     this.greenWave.update(delta);
     this.incidents.update(delta);
     this.power.update();
+    this.comms.update();
+    this.sensors.update();
+    this.lpr.update();
+    this.zoneOverlay?.sync(time);
     if (!this.minigames.isActive) this.shiftRunner.update();
     this.escalation.update();
     this.fire.update(delta);
@@ -511,6 +571,7 @@ export class CityScene extends Phaser.Scene {
     if (pointer.event?.target !== this.game.canvas || this.cameraCtl.isDragging) return;
     const world = this.cameraCtl.screenToWorld(pointer.x, pointer.y);
     if (!this.debugOn || !this.selectedUnitId) {
+      if (this.handleZoneClick(world)) return;
       const incidentId = this.incidentAt(world.x, world.y);
       if (incidentId) {
         eventBus.emit('incident:focus', { id: incidentId, source: 'map' });
@@ -542,6 +603,21 @@ export class CityScene extends Phaser.Scene {
     const tile = this.map.worldToTile(world.x, world.y);
     const target = this.pathfinder.nearestRoadTile(tile.x, tile.y);
     if (target) this.fleet.dispatch(this.selectedUnitId, target);
+  }
+
+  // Klik w przekaźnik tunelu uruchamia go; klik w wykryty pojazd LPR ostrzega służby.
+  handleZoneClick(world) {
+    const relay = this.zoneOverlay?.relayAt(world.x, world.y);
+    if (relay) {
+      const result = this.comms.activate(relay.id);
+      if (!result.ok) eventBus.emit('relay:rejected', { relayId: relay.id, reason: result.reason });
+      return true;
+    }
+    const vehicle = this.zoneOverlay?.lprVehicleAt(world.x, world.y);
+    if (!vehicle) return false;
+    const result = this.lpr.warn(vehicle.id);
+    if (!result.ok) eventBus.emit('lpr:rejected', { vehicleId: vehicle.id, reason: result.reason });
+    return true;
   }
 
   selectUnit(unitId) {

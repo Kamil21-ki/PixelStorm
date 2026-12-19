@@ -38,6 +38,7 @@ export class Vehicle {
     this.incidentId = null;
     this.etaSec = 0;
     this.sceneTimerSec = 0;
+    this.heldArrival = null; // przybycie wstrzymane do czasu odzyskania łączności
     this.waitingForRoute = false;
     this.stoppedAtLight = false; // stoi na czerwonym
     this.lostAtLightsSec = 0; // suma czasu straconego na światłach

@@ -12,6 +12,10 @@ const REPUBLISH_EVENTS = [
   'unit:arrived',
   'unit:returned',
   'incident:attribute-revealed',
+  'sensor:state',
+  'sensor:warned',
+  'comms:lost',
+  'comms:restored',
 ];
 
 export class UiBridge {
@@ -24,6 +28,7 @@ export class UiBridge {
       ['ui:dispatch-request', (req) => this.sendDispatch(req)],
       ['ui:greenwave-request', ({ unitId }) => this.greenWaveFor(unitId)],
       ['ui:menu-request', () => this.onMenu?.()],
+      ['ui:warn-request', ({ incidentId }) => this.warn(incidentId)],
       ...REPUBLISH_EVENTS.map((e) => [e, () => this.publish()]),
     ];
     for (const [name, fn] of this.handlers) bus.on(name, fn);
@@ -31,6 +36,17 @@ export class UiBridge {
 
   destroy() {
     for (const [name, fn] of this.handlers) this.bus.off(name, fn);
+  }
+
+  // Czujniki IoT podpinane po utworzeniu (powstają razem z dyżurem).
+  attachSensors(sensors) {
+    this.sensors = sensors;
+  }
+
+  warn(incidentId) {
+    const result = this.sensors?.warn(incidentId) ?? { ok: false, reason: 'notSensor' };
+    this.bus.emit('ui:warn-result', { incidentId, ...result });
+    this.publish();
   }
 
   // Skala czasu zmienia się tylko poza minigrą (ta ma własne slow-motion).
@@ -90,6 +106,7 @@ export class UiBridge {
       revealed: inc.hiddenAttributes.filter((a) => a.revealed).map((a) => a.name),
       recommendedUnits: inc.recommendedUnits ? [...inc.recommendedUnits] : null,
       scanned: inc.scanned,
+      sensor: this.sensors?.incidentInfo(inc.id) ?? null,
       assigned: inc.assignedUnits.map(({ unitId }) => ({
         unitId,
         name: this.fleet.get(unitId)?.spec.name ?? unitId,
@@ -106,6 +123,7 @@ export class UiBridge {
       state: v.waitingForRoute ? 'waiting' : v.state,
       etaSec: v.isMoving ? v.etaSec : null,
       incidentId: v.incidentId,
+      linked: this.fleet.comms ? this.fleet.comms.isUnitLinked(v) : true,
       canGreenWave:
         v.state === VEHICLE_STATES.EN_ROUTE && this.greenWave.routeIntersections(v).length > 0,
     };

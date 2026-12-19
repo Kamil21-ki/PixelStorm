@@ -205,6 +205,29 @@ export const CAMERA_RENDER = {
   coneRays: 40, // promienie na cały kąt widzenia (gładkość stożka)
 };
 
+// Strefy specjalne na mapie: kolory (0xRRGGBB), rozmiary w kaflach.
+export const ZONE_RENDER = {
+  colors: {
+    industrial: 0xff9f43,
+    tunnel: 0x6c8cff,
+    dead: 0x000000,
+    relayIdle: 0x8a8f98,
+    relayBusy: 0xffd23f,
+    relayOn: 0x4cc38a,
+    green: 0x4cc38a,
+    yellow: 0xffd23f,
+    red: 0xff4d4d,
+    lpr: 0xd68cff,
+  },
+  zoneFillAlpha: 0.08,
+  deadAlpha: 0.35,
+  sensorRadiusTiles: 0.22,
+  relayRadiusTiles: 0.3,
+  hitRadiusTiles: 0.7,
+  lprRadiusTiles: 0.28,
+  pulseMs: 500,
+};
+
 // Podglądy kamer: liczba i rozmiar miejsc wynikają z układu HTML (prawa kolumna).
 export const CAMERA_PREVIEW = {
   fillRatio: 1.15, // ile zasięgu kamery mieści się w krótszym boku podglądu
@@ -285,6 +308,17 @@ export const DATA_SCHEMAS = {
     'power.darkIntersectionSpeedMultiplier',
     'power.darkZoneRadiusTiles',
     'power.darkRoutePenalty',
+    'sensors.alertWarnWindowSec',
+    'sensors.redEscalationScale',
+    'sensors.fastReactionSec',
+    'sensors.warnSavedFraction',
+    'sensors.warnedTimeLimitMultiplier',
+    'comms.deadDepthTiles',
+    'comms.relayRadiusTiles',
+    'comms.relayActivationSec',
+    'lpr.tilesPerSec',
+    'lpr.impactRadiusTiles',
+    'lpr.consequenceTemplateId',
     'cameras.maxPreviews',
     'fire.seed',
     'fire.tickSec',
@@ -325,6 +359,7 @@ export const DATA_SCHEMAS = {
   ],
   upgrades: ['branches', 'nodes', 'placementSlots'],
   radio: ['fallbacks', 'topics'],
+  zones: ['zones'],
   cameras: ['defaults.directionDeg', 'defaults.fovDeg', 'defaults.rangeTiles'],
   vehicles: VEHICLE_TYPES.flatMap((t) => VEHICLE_FIELDS.map((f) => `${t}.${f}`)),
   incidents: [

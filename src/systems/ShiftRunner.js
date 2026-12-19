@@ -4,10 +4,20 @@ import { computeStars, summarize } from './shiftScoring.js';
 // Zgłoszenia z harmonogramu spawnuje IncidentSystem (timeline.incidents);
 // runner czyta jego zegar, więc skala czasu gry działa tak samo wszędzie.
 // cfg: balance.shifts { overtimeGraceSec }; scoring: ScoringSystem (opcjonalnie) - raport w wyniku;
-// power: PowerGrid (opcjonalnie) - dyżur nie kończy się przed zapowiedzianymi awariami.
+// power: PowerGrid (opcjonalnie) - dyżur nie kończy się przed zapowiedzianymi awariami;
+// pending: systemy z `hasPending` (czujniki, LPR) - dyżur czeka na ich zaplanowane zdarzenia.
 export class ShiftRunner {
-  constructor({ shift, timeline, incidents, bus, cfg, scoring = null, power = null }) {
-    Object.assign(this, { shift, incidents, bus, cfg, scoring, power });
+  constructor({
+    shift,
+    timeline,
+    incidents,
+    bus,
+    cfg,
+    scoring = null,
+    power = null,
+    pending = [],
+  }) {
+    Object.assign(this, { shift, incidents, bus, cfg, scoring, power, pending });
     this.messages = [...timeline.messages];
     this.weather = [...timeline.weather];
     this.createdAt = new Map();
@@ -73,7 +83,8 @@ export class ShiftRunner {
       this.incidents.schedule.length === 0 &&
       this.incidents.followUps.length === 0 &&
       this.messages.length === 0 &&
-      !this.power?.hasPending;
+      !this.power?.hasPending &&
+      !this.pending.some((s) => s.hasPending);
     const over = t >= this.shift.durationSec;
     if (
       (allScheduled && idle) ||

@@ -142,6 +142,15 @@ export class DispatchPanel {
     scan.disabled = inc.scanned || inc.isClosed || this.paused;
     if (this.paused) scan.title = 'Wznów czas, aby uruchomić skaner';
 
+    const warn = inc.sensor
+      ? button(
+          inc.sensor.warned ? 'Obecni ostrzeżeni' : 'Ostrzeż obecnych w strefie',
+          'dispatch-panel__scan',
+          () => this.bus.emit('ui:warn-request', { incidentId: inc.id }),
+        )
+      : null;
+    if (warn) warn.disabled = inc.sensor.warned || inc.isClosed;
+
     const units = el('ul', 'dispatch-panel__units');
     if (!inc.canDispatch) units.append(el('li', 'dispatch-panel__empty', 'Zgłoszenie zamknięte.'));
     else if (this.options === null)
@@ -157,6 +166,7 @@ export class DispatchPanel {
       title,
       facts,
       scan,
+      ...(warn ? [warn] : []),
       el('h3', null, 'Wolne jednostki'),
       units,
       status,
