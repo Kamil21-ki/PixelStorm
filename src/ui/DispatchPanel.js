@@ -109,7 +109,7 @@ export class DispatchPanel {
     const close = button('×', 'dispatch-panel__close', () =>
       this.bus.emit('incident:focus', { id: null, source: 'list' }),
     );
-    close.title = 'Zamknij panel (Esc)';
+    close.title = 'Zamknij panel';
     close.setAttribute('aria-label', 'Zamknij panel');
     const title = el('h2', 'dispatch-panel__title', inc.name);
     const location =

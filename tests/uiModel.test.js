@@ -66,11 +66,20 @@ describe('czas i skróty', () => {
 
   it('mapuje klawisze na akcje', () => {
     const speeds = [1, 2, 3];
-    expect(hotkeyAction(' ', speeds)).toEqual({ type: 'pause' });
-    expect(hotkeyAction('Escape', speeds)).toEqual({ type: 'close' });
-    expect(hotkeyAction('2', speeds)).toEqual({ type: 'speed', scale: 2 });
-    expect(hotkeyAction('4', speeds)).toBeNull();
-    expect(hotkeyAction('x', speeds)).toBeNull();
+    const b = {
+      pause: 'Space',
+      speed1: 'Digit1',
+      speed2: 'Digit2',
+      speed3: 'Digit3',
+      close: 'Escape',
+      heatmap: 'KeyH',
+    };
+    expect(hotkeyAction('Space', speeds, b)).toEqual({ type: 'pause' });
+    expect(hotkeyAction('Escape', speeds, b)).toEqual({ type: 'close' });
+    expect(hotkeyAction('Digit2', speeds, b)).toEqual({ type: 'speed', scale: 2 });
+    expect(hotkeyAction('Digit4', speeds, b)).toBeNull();
+    expect(hotkeyAction('KeyX', speeds, b)).toBeNull();
+    expect(hotkeyAction('KeyP', speeds, { ...b, pause: 'KeyP' })).toEqual({ type: 'pause' });
   });
 
   it('formatuje zegar dyżuru', () => {

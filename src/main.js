@@ -12,7 +12,7 @@ import { isDebugEnabled } from './core/debugFlag.js';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
-  parent: 'game',
+  parent: 'canvas-host',
   width: GAME_WIDTH,
   height: GAME_HEIGHT,
   backgroundColor: BACKGROUND_COLOR,

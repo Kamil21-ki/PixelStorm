@@ -8,7 +8,6 @@ import {
   FONT_FAMILY,
   FX_LAYERS,
   GAME_WIDTH,
-  HEATMAP_KEY,
   HEATMAP_UI,
   ICON_ZOOM,
   INCIDENT_UI,
@@ -32,6 +31,7 @@ import { shouldAutoStart } from '../systems/TutorialSystem.js';
 import { createShiftWorld } from '../systems/ShiftWorld.js';
 import { MINIGAME_TYPES } from '../minigames/index.js';
 import { DispatchHud } from '../ui/DispatchHud.js';
+import { bindingLabel, onBinding } from './keys.js';
 import { MapHud } from '../ui/MapHud.js';
 import { MinigameDebugPanel } from '../ui/MinigameDebugPanel.js';
 import { CameraMarker } from './city/CameraMarker.js';
@@ -113,7 +113,7 @@ export class CityScene extends Phaser.Scene {
     for (const [layer, key] of Object.entries(FX_LAYERS.keys)) {
       this.input.keyboard.addKey(key, true).on('down', () => this.fxLayers.toggle(layer));
     }
-    this.input.keyboard.addKey(HEATMAP_KEY).on('down', () => this.cycleHeat());
+    onBinding(this, 'heatmap', () => this.cycleHeat());
     this.input.keyboard.addKey(DEBUG_KEY, true).on('down', () => this.toggleDebug());
     this.input.keyboard.addKey(DEBUG_BLOCK_KEY).on('down', () => this.toggleBlockAtCursor());
     this.input.keyboard.addKey(DEBUG_INCIDENT_KEY).on('down', () => this.spawnDebugIncident());
@@ -350,6 +350,7 @@ export class CityScene extends Phaser.Scene {
       bus: eventBus,
       canvas: this.game.canvas,
       speeds: balance.timeSpeeds,
+      settings: this.registry.get('settings'),
       maxPreviews: balance.cameras.maxPreviews,
     });
     this.applyMapViewport(this.dispatchHud.layout.mapViewport());
@@ -503,7 +504,7 @@ export class CityScene extends Phaser.Scene {
       cold: HEATMAP_UI.legendLabels.cold,
       hot: HEATMAP_UI.legendLabels.hot,
       gradient: `linear-gradient(90deg, ${stops.join(', ')})`,
-      summary: `Zgłoszeń: ${analysis.total}. Obszary poza zasięgiem kamer: ${dead} (czerwony pierścień). H - zmiana trybu.`,
+      summary: `Zgłoszeń: ${analysis.total}. Obszary poza zasięgiem kamer: ${dead} (czerwony pierścień). ${bindingLabel(this, 'heatmap')} - zmiana trybu.`,
     });
   }
 

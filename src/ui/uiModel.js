@@ -1,5 +1,6 @@
 // Czysta logika interfejsu dyspozytorskiego (bez DOM): etykiety, sortowanie, filtry,
 // opis prędkości czasu i skróty klawiszowe. Testowane w Vitest.
+import { actionForCode, keyLabel } from '../core/keybindings.js';
 
 export const SEVERITY_LABELS = ['Niska', 'Umiarkowana', 'Podwyższona', 'Wysoka', 'Krytyczna'];
 export const STATE_LABELS = {
@@ -49,14 +50,17 @@ export const GREEN_WAVE_ERROR_LABELS = {
   limit: 'Osiągnięto limit jednocześnie aktywnych fal.',
 };
 
-// Skróty klawiszowe (tablica do paska u dołu i do obsługi).
-export const SHORTCUTS = [
-  { keys: ['Spacja'], label: 'Pauza' },
-  { keys: ['1', '2', '3'], label: 'Prędkość czasu' },
-  { keys: ['Esc'], label: 'Zamknij panel' },
-  { keys: ['W', 'A', 'S', 'D'], label: 'Przesuń mapę' },
-  { keys: ['Kółko'], label: 'Przybliż mapę' },
-];
+// Wiersze paska skrótów u dołu: aktualne klawisze z ustawień + stałe sterowanie mapą.
+export function shortcutRows(b) {
+  return [
+    { keys: [keyLabel(b.pause)], label: 'Pauza' },
+    { keys: [b.speed1, b.speed2, b.speed3].map(keyLabel), label: 'Prędkość czasu' },
+    { keys: [keyLabel(b.close)], label: 'Zamknij panel' },
+    { keys: [keyLabel(b.heatmap)], label: 'Mapa ciepła' },
+    { keys: ['W', 'A', 'S', 'D'], label: 'Przesuń mapę' },
+    { keys: ['Kółko'], label: 'Przybliż mapę' },
+  ];
+}
 
 export const severityLabel = (severity) => SEVERITY_LABELS[Math.min(5, Math.max(1, severity)) - 1];
 // Wskaźnik powagi bez koloru: np. "■■■□□".
@@ -122,14 +126,9 @@ export function describeClock(scale) {
   return { mode: 'normal', icon: '▶', label: 'Czas rzeczywisty ×1' };
 }
 
-// Klawisz -> akcja interfejsu albo null. speeds: balance.timeSpeeds.
-export function hotkeyAction(key, speeds) {
-  if (key === ' ' || key === 'Spacebar') return { type: 'pause' };
-  if (key === 'Escape') return { type: 'close' };
-  const n = Number(key);
-  if (Number.isInteger(n) && n >= 1 && n <= speeds.length)
-    return { type: 'speed', scale: speeds[n - 1] };
-  return null;
+// Kod klawisza (KeyboardEvent.code) -> akcja interfejsu albo null. speeds: balance.timeSpeeds.
+export function hotkeyAction(code, speeds, bindings) {
+  return actionForCode(code, bindings, speeds);
 }
 
 // Zmiana pogody -> komunikat albo null (tylko pogorszenie).

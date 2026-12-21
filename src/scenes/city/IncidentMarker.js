@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { INCIDENT_RENDER, SEVERITY_BADGE, severityColor } from '../../core/config.js';
+import { FONT_FAMILY, INCIDENT_RENDER, SEVERITY_BADGE, severityColor } from '../../core/config.js';
+import { displayPrefs } from '../../core/palettes.js';
 import { assets } from '../../core/Assets.js';
 import { INCIDENT_STATES, LOCATION_ACCURACY } from '../../entities/Incident.js';
 
@@ -25,7 +26,18 @@ export class IncidentMarker {
       SEVERITY_BADGE.offsetX * this.pin.displayWidth,
       SEVERITY_BADGE.offsetY * this.pin.displayHeight,
     );
-    this.iconBox = scene.add.container(0, 0, [this.outline, this.pin, this.badge]);
+    this.stateLabel = scene.add
+      .text(0, INCIDENT_RENDER.stateLabelOffsetPx, '', {
+        fontFamily: FONT_FAMILY,
+        fontSize: `${INCIDENT_RENDER.stateLabelFontPx}px`,
+        fontStyle: 'bold',
+        color: '#0b0f1a',
+        backgroundColor: '#e6edf7',
+        padding: { x: 3, y: 1 },
+      })
+      .setOrigin(0.5, 0)
+      .setVisible(false);
+    this.iconBox = scene.add.container(0, 0, [this.outline, this.pin, this.badge, this.stateLabel]);
     layer.add([this.area, this.iconBox]);
     this.drawIcon();
     this.accuracy = null;
@@ -92,8 +104,10 @@ export class IncidentMarker {
   }
 
   sync(timeMs) {
-    if (this.severity !== this.incident.severity) {
-      this.severity = this.incident.severity; // eskalacja zmienia kolor i cyfrę
+    const colorblind = displayPrefs.colorblind;
+    if (this.severity !== this.incident.severity || this.colorblind !== colorblind) {
+      this.severity = this.incident.severity; // eskalacja lub zmiana palety zmienia kolor
+      this.colorblind = colorblind;
       this.color = toColor(severityColor(this.severity));
       this.drawIcon();
       this.drawArea();
@@ -101,12 +115,22 @@ export class IncidentMarker {
     if (this.accuracy !== this.incident.accuracy) this.drawArea();
     const { x, y } = this.worldPosition;
     this.iconBox.setPosition(x, y);
-    const pulse = PULSING.has(this.incident.state)
-      ? 1 +
-        INCIDENT_RENDER.pulseScale *
-          Math.abs(Math.sin((Math.PI * timeMs) / INCIDENT_RENDER.pulseMs))
-      : 1;
+    this.syncStateLabel(colorblind);
+    const pulse =
+      PULSING.has(this.incident.state) && !displayPrefs.reduceFlicker
+        ? 1 +
+          INCIDENT_RENDER.pulseScale *
+            Math.abs(Math.sin((Math.PI * timeMs) / INCIDENT_RENDER.pulseMs))
+        : 1;
     this.iconBox.setScale(pulse * this.boost);
+  }
+
+  // Podpis stanu tylko w trybie dla zaburzeń widzenia barw.
+  syncStateLabel(visible) {
+    this.stateLabel.setVisible(visible);
+    if (!visible || this.labelState === this.incident.state) return;
+    this.labelState = this.incident.state;
+    this.stateLabel.setText(INCIDENT_RENDER.stateLabels[this.incident.state] ?? '');
   }
 
   destroy() {

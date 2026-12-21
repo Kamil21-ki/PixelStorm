@@ -1,12 +1,12 @@
 import { HUD_UI } from '../core/config.js';
 import { el } from './dom.js';
-import { PRIORITY_LABELS, SHORTCUTS, formatClock } from './uiModel.js';
+import { PRIORITY_LABELS, formatClock, shortcutRows } from './uiModel.js';
 
 const NEAR_BOTTOM_PX = 24;
 
 // Dół: dziennik komunikatów radiowych (radio:message) i pasek skrótów klawiszowych.
 export class RadioLog {
-  constructor({ bus, parent }) {
+  constructor({ bus, parent, settings }) {
     this.bus = bus;
     this.timeSec = 0;
     this.root = el('div', 'bottombar');
@@ -22,12 +22,17 @@ export class RadioLog {
     keys.setAttribute('aria-label', 'Skróty klawiszowe');
     keys.append(el('h2', 'panel-title', 'Skróty'));
     const ul = el('ul', 'shortcuts__items');
-    for (const s of SHORTCUTS) {
-      const li = el('li');
-      for (const k of s.keys) li.append(el('kbd', null, k));
-      li.append(el('span', null, s.label));
-      ul.append(li);
-    }
+    const renderKeys = () => {
+      ul.replaceChildren(
+        ...shortcutRows(settings.bindings()).map((s) => {
+          const li = el('li');
+          for (const k of s.keys) li.append(el('kbd', null, k));
+          li.append(el('span', null, s.label));
+          return li;
+        }),
+      );
+    };
+    renderKeys();
     keys.append(ul);
     this.root.append(log, keys);
     parent.append(this.root);
@@ -35,6 +40,7 @@ export class RadioLog {
     this.handlers = [
       ['ui:snapshot', (s) => (this.timeSec = s.timeSec)],
       ['radio:message', (m) => this.add(m)],
+      ['settings:changed', renderKeys],
     ];
     for (const [name, fn] of this.handlers) bus.on(name, fn);
   }

@@ -3,13 +3,15 @@
 //   npx electron scripts/e2e.cjs perf [sekundy]
 // smoke: menu -> dyżur 1 (klawiatura) -> zgłoszenie -> wysłanie jednostki z panelu -> koniec dyżuru.
 // tutorial: dyżur 1 na świeżym profilu -> nakładka samouczka, pauza czasu, kroki i pominięcie.
+// settings: okno ustawień (O w menu), skala UI, tryby dostępności, zmiana skrótu, zapis po restarcie strony.
 // perf:  1920x1080, aktywne pożary i 3 kamery, pomiar FPS oraz czasu poszczególnych systemów.
 const path = require('node:path');
 const os = require('node:os');
 const fs = require('node:fs');
 const { app, BrowserWindow } = require('electron');
 
-const mode = process.argv.find((a) => a === 'smoke' || a === 'perf' || a === 'tutorial') ?? 'smoke';
+const MODES = ['smoke', 'perf', 'tutorial', 'settings'];
+const mode = process.argv.find((a) => MODES.includes(a)) ?? 'smoke';
 const perfSec = Number(process.argv[process.argv.indexOf('perf') + 1]) || 20;
 process.env.NEXUS_E2E = '1';
 process.env.NEXUS_USERDATA = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-e2e-'));
@@ -103,6 +105,70 @@ async function tutorial() {
   await waitFor(`!!document.querySelector('.tutorial').hidden`, 'ukrycie nakładki po pominięciu');
   if (await run(`!${CITY}.registry.get('campaign').tutorialDone`)) throw new Error('brak zapisu');
   step('pominięcie ukrywa nakładkę i zapisuje ukończenie');
+  if (await run(`!!document.querySelector('.crash')`)) throw new Error('pojawił się ekran awarii');
+}
+
+// Ustawienia: zmiany działają od razu, konflikt klawiszy jest odrzucany, po przeładowaniu wracają.
+async function settings() {
+  await waitFor(`!!window.__game && window.__game.scene.isActive('Menu')`, 'menu');
+  await sleep(300);
+  await press('O');
+  await waitFor(`!document.querySelector('.settings-modal').hidden`, 'okno ustawień');
+  step('okno ustawień otwarte klawiszem O');
+  const setRange = (index, value) =>
+    run(`(() => { const i = document.querySelectorAll('.settings input[type=range]')[${index}];
+      i.value = '${value}'; i.dispatchEvent(new Event('input')); })()`);
+  const clickCheck = (text) =>
+    run(
+      `[...document.querySelectorAll('.settings__row--check')].find((r) => r.textContent.includes('${text}')).querySelector('input').click()`,
+    );
+  const scale = Number(process.argv[process.argv.indexOf('--scale') + 1]) || 140;
+  await setRange(5, scale);
+  await clickCheck('deuteranopia');
+  await clickCheck('migotania');
+  const state = () =>
+    run(`({ scale: document.documentElement.style.getPropertyValue('--ui-scale'),
+      cb: document.body.classList.contains('colorblind'),
+      rf: document.body.classList.contains('reduce-flicker') })`);
+  const now = await state();
+  if (now.scale !== String(scale / 100) || !now.cb || !now.rf)
+    throw new Error(`ustawienia nie działają od razu: ${JSON.stringify(now)}`);
+  step('skala 140%, deuteranopia i redukcja migotania działają od razu');
+  const keyButton = (n) => `document.querySelectorAll('.settings__key')[${n}]`;
+  await run(`${keyButton(5)}.click()`); // mapa ciepła
+  await press('Space');
+  await waitFor(
+    `document.querySelector('.settings__message').classList.contains('is-error')`,
+    'komunikat konfliktu',
+  );
+  if ((await run(`${keyButton(5)}.textContent`)) !== 'H') throw new Error('konflikt zmienił skrót');
+  step('konflikt klawisza (Spacja) wykryty, skrót bez zmian');
+  await run(`${keyButton(5)}.click()`);
+  await press('M');
+  await waitFor(`${keyButton(5)}.textContent === 'M'`, 'nowy skrót M');
+  await press('Escape');
+  await waitFor(`document.querySelector('.settings-modal').hidden`, 'zamknięcie okna');
+  step('skrót mapy ciepła zmieniony na M');
+  await win.webContents.reload();
+  await waitFor(`!!window.__game && window.__game.scene.isActive('Menu')`, 'menu po restarcie');
+  const after = await state();
+  if (after.scale !== String(scale / 100) || !after.cb || !after.rf)
+    throw new Error(`ustawienia nie wróciły po restarcie: ${JSON.stringify(after)}`);
+  step('ustawienia wróciły po restarcie strony');
+  await startShift();
+  const rect =
+    await run(`(() => { const r = document.querySelector('.btn--settings').getBoundingClientRect();
+    return { right: Math.round(r.right), iw: innerWidth }; })()`);
+  if (rect.right > rect.iw + 1)
+    throw new Error(`układ wychodzi poza okno: ${JSON.stringify(rect)}`);
+  await sleep(500);
+  await press('M');
+  await waitFor(`${CITY}.heatScope === 0`, 'mapa ciepła pod nowym klawiszem');
+  step('M przełącza mapę ciepła, układ mieści się w oknie');
+  if (process.argv.includes('--shot')) {
+    const img = await win.webContents.capturePage();
+    fs.writeFileSync(process.argv[process.argv.indexOf('--shot') + 1], img.toPNG());
+  }
   if (await run(`!!document.querySelector('.crash')`)) throw new Error('pojawił się ekran awarii');
 }
 
@@ -239,7 +305,7 @@ app.whenReady().then(async () => {
   let code = 0;
   let finished = false;
   try {
-    await (mode === 'perf' ? perf() : mode === 'tutorial' ? tutorial() : smoke());
+    await { perf, tutorial, settings, smoke }[mode]();
     if (errors.length) throw new Error(`błędy w konsoli:\n${errors.join('\n')}`);
     step(`${mode}: OK`);
   } catch (err) {

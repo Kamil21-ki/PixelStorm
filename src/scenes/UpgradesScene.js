@@ -4,6 +4,7 @@ import { createCameraForSlot } from '../systems/CameraSystem.js';
 import { coveredTiles, monitoredTiles, newBuildingsSeen } from '../systems/coverage.js';
 import { formatMoney } from './debriefModel.js';
 import { MENU_COLORS, addButton, addText } from './menuWidgets.js';
+import { bindingLabel, onBinding } from './keys.js';
 
 const COL_X = 40;
 const COL_W = 250;
@@ -55,7 +56,7 @@ export class UpgradesScene extends Phaser.Scene {
     const kb = this.input.keyboard;
     kb.on('keydown-K', () => this.buySelected());
     kb.on('keydown-ENTER', () => this.leave());
-    kb.on('keydown-ESC', () => this.leave());
+    onBinding(this, 'close', () => this.leave());
     this.render();
   }
 
@@ -204,7 +205,9 @@ export class UpgradesScene extends Phaser.Scene {
     });
     put(buy.bg);
     put(buy.text);
-    const label = this.nextShiftId ? 'Dalej: odprawa dyżuru (Enter)' : 'Menu (Esc)';
+    const label = this.nextShiftId
+      ? 'Dalej: odprawa dyżuru (Enter)'
+      : `Menu (${bindingLabel(this, 'close')})`;
     const back = addButton(this, {
       x: COL_X + 175,
       y: 674,

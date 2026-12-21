@@ -10,6 +10,9 @@ import { startAudio } from '../audio.js';
 import { CityMap } from '../world/CityMap.js';
 import { TutorialSystem } from '../systems/TutorialSystem.js';
 import { TutorialOverlay } from '../ui/TutorialOverlay.js';
+import { GameSettings } from '../systems/GameSettings.js';
+import { SettingsApplier } from '../ui/SettingsApplier.js';
+import { SettingsPanel } from '../ui/SettingsPanel.js';
 
 async function loadCityMap(key) {
   const source = getMapSource(key);
@@ -59,6 +62,24 @@ export class BootScene extends Phaser.Scene {
     this.registry.set('saveStatus', status);
   }
 
+  // Ustawienia gracza (osobny zapis od kampanii) żyją przez całą grę; stosowane od razu przy starcie.
+  createSettings(data) {
+    const settings = new GameSettings({
+      bus: eventBus,
+      cfg: data.balance.settings,
+      storage: globalThis.localStorage ?? null,
+      prefersReducedMotion: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+    });
+    const applier = new SettingsApplier({ bus: eventBus, settings });
+    const panel = new SettingsPanel({
+      bus: eventBus,
+      settings,
+      voiceAvailable: 'speechSynthesis' in globalThis,
+    });
+    this.registry.set('settings', settings);
+    this.registry.set('settingsUi', { applier, panel });
+  }
+
   // Samouczek żyje przez całą grę (dymek działa też na ekranie oceny); startuje go scena City.
   createTutorial(data) {
     const campaign = this.registry.get('campaign');
@@ -77,6 +98,7 @@ export class BootScene extends Phaser.Scene {
       const data = await dataLoader.loadAll();
       this.registry.set('data', data);
       this.registry.set('shifts', loadShifts());
+      this.createSettings(data);
       await this.loadCampaign(data);
       this.createTutorial(data);
       startAudio(data.balance);

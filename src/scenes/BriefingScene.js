@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { ACCENT_COLOR, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS } from '../core/config.js';
 import { MENU_COLORS, addButton, addText } from './menuWidgets.js';
+import { bindingLabel, onBinding } from './keys.js';
 
 const MARGIN_X = 120;
 const TEXT_WIDTH = GAME_WIDTH - 2 * MARGIN_X;
@@ -70,11 +71,11 @@ export class BriefingScene extends Phaser.Scene {
       y: GAME_HEIGHT - 70,
       width: 200,
       height: 56,
-      label: 'Wróć (Esc)',
+      label: `Wróć (${bindingLabel(this, 'close')})`,
       onClick: () => this.back(),
     });
     this.input.keyboard.once('keydown-ENTER', () => this.begin());
-    this.input.keyboard.once('keydown-ESC', () => this.back());
+    onBinding(this, 'close', () => this.back(), { once: true });
   }
 
   begin() {
