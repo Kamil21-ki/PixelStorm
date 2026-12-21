@@ -6,11 +6,14 @@ contextBridge.exposeInMainWorld('nexus', {
   // `--nexus-debug`: narzędzia balansu (F8) w spakowanej aplikacji.
   debug: process.argv.includes('--nexus-debug'),
   version: ipcRenderer.sendSync('app:version'),
+  // slot: 'campaign' (domyślnie) albo 'shift' (dyżur w toku).
   save: {
-    read: () => ipcRenderer.invoke('save:read'),
-    write: (text) => ipcRenderer.invoke('save:write', text),
-    quarantine: (text) => ipcRenderer.invoke('save:quarantine', text),
+    read: (slot) => ipcRenderer.invoke('save:read', slot),
+    write: (text, slot) => ipcRenderer.invoke('save:write', text, slot),
+    quarantine: (text, slot) => ipcRenderer.invoke('save:quarantine', text, slot),
+    clear: (slot) => ipcRenderer.invoke('save:clear', slot),
   },
+  quit: () => ipcRenderer.invoke('app:quit'),
   telemetry: {
     write: (name, text) => ipcRenderer.invoke('telemetry:write', name, text),
   },

@@ -78,11 +78,12 @@ export class MinigameManager {
 
   startNext() {
     while (!this.active && this.queue.length > 0) {
-      const { unitId, incidentId } = this.queue.shift();
+      // type: wymuszony typ (minigra na żądanie przywrócona z zapisu dyżuru, bez wozu).
+      const { unitId, incidentId, type: forced = null } = this.queue.shift();
       const incident = this.incidents.get(incidentId);
-      const unit = this.fleet.get(unitId);
-      if (!incident || incident.isClosed || !unit) continue;
-      const type = this.selectType(unit.service, incident.type);
+      const unit = unitId ? this.fleet.get(unitId) : null;
+      if (!incident || incident.isClosed || (unitId && !unit)) continue;
+      const type = forced ?? (unit ? this.selectType(unit.service, incident.type) : null);
       if (type) this.start({ type, incidentId, unitId });
     }
   }

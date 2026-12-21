@@ -15,6 +15,8 @@ export const SCENE_KEYS = {
   CITY: 'City',
   DEBRIEF: 'Debrief',
   UPGRADES: 'Upgrades',
+  SHIFT_SELECT: 'ShiftSelect',
+  CREDITS: 'Credits',
 };
 
 // Klucz zapisu postępu kampanii (localStorage).
@@ -333,6 +335,7 @@ export const DATA_SCHEMAS = {
     'shifts.overtimeGraceSec',
     'shifts.defaultSenders.radio',
     'shifts.defaultSenders.witness',
+    'saves.autosaveIntervalSec',
     'scoring.maxScore',
     'scoring.pointsPerPersonSaved',
     'scoring.weights',
@@ -420,6 +423,7 @@ export const DATA_SCHEMAS = {
   radio: ['fallbacks', 'topics'],
   zones: ['zones'],
   tutorial: ['shiftId', 'steps'],
+  credits: ['team', 'ai.used', 'ai.statement'],
   cameras: ['defaults.directionDeg', 'defaults.fovDeg', 'defaults.rangeTiles'],
   vehicles: VEHICLE_TYPES.flatMap((t) => VEHICLE_FIELDS.map((f) => `${t}.${f}`)),
   incidents: [

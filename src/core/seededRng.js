@@ -1,12 +1,17 @@
-// Generator liczb losowych z ziarnem (mulberry32): deterministyczne testy i replaye.
-// -> funkcja () => liczba z [0, 1).
+// Generator liczb losowych z ziarnem (mulberry32): deterministyczne testy, replaye i zapis dyżuru.
+// -> funkcja () => liczba z [0, 1); getState()/setState(n) odczytują i przywracają pozycję w ciągu.
 export function createSeededRng(seed) {
   let a = seed >>> 0;
-  return () => {
+  const rng = () => {
     a = (a + 0x6d2b79f5) >>> 0;
     let t = a;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  rng.getState = () => a;
+  rng.setState = (state) => {
+    a = state >>> 0;
+  };
+  return rng;
 }

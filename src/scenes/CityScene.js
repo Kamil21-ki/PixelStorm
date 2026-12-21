@@ -29,6 +29,9 @@ import { ZoneOverlay } from './city/ZoneOverlay.js';
 import { RadioSystem } from '../systems/RadioSystem.js';
 import { shouldAutoStart } from '../systems/TutorialSystem.js';
 import { createShiftWorld } from '../systems/ShiftWorld.js';
+import { ShiftAutosave } from '../systems/ShiftAutosave.js';
+import { campaignLoadout } from '../systems/ShiftResume.js';
+import { applyShiftState } from '../systems/ShiftSnapshot.js';
 import { MINIGAME_TYPES } from '../minigames/index.js';
 import { DispatchHud } from '../ui/DispatchHud.js';
 import { bindingLabel, onBinding } from './keys.js';
@@ -52,7 +55,11 @@ export class CityScene extends Phaser.Scene {
     super(SCENE_KEYS.CITY);
   }
 
-  init({ shiftId, tutorial = false } = {}) {
+  // resume: migawka dyżuru z zapisu (menu "Kontynuuj"); wtedy samouczek się nie włącza.
+  init({ shiftId, tutorial = false, resume = null } = {}) {
+    this.resumeState = resume;
+    this.resumeFailed = false;
+    this.exiting = false;
     const shifts = this.registry.get('shifts');
     this.shift = shifts.find((s) => s.id === shiftId) ?? shifts[0];
     // Ulepszenia kupione w centrum działają na cały dyżur.
@@ -61,13 +68,14 @@ export class CityScene extends Phaser.Scene {
     // Samouczek: wymuszony z menu albo automatycznie przy pierwszym uruchomieniu dyżuru 1.
     const { data } = this.registry.get('tutorial');
     this.tutorialMode =
-      tutorial ||
-      shouldAutoStart({
-        tutorial: data,
-        shiftId: this.shift.id,
-        tutorialDone: this.campaign.tutorialDone,
-        shiftCompleted: this.campaign.progress.isCompleted(this.shift.id),
-      });
+      !resume &&
+      (tutorial ||
+        shouldAutoStart({
+          tutorial: data,
+          shiftId: this.shift.id,
+          tutorialDone: this.campaign.tutorialDone,
+          shiftCompleted: this.campaign.progress.isCompleted(this.shift.id),
+        }));
   }
 
   create() {
@@ -86,6 +94,8 @@ export class CityScene extends Phaser.Scene {
     this.createDebugLayer();
     this.incidentLayer = this.add.container(0, 0); // pod pojazdami
     this.createWorld();
+    this.restoreWorld();
+    this.createAutosave();
     this.createFleet();
     this.trafficOverlay = new TrafficOverlay({
       scene: this,
@@ -144,6 +154,8 @@ export class CityScene extends Phaser.Scene {
       this.world.destroy();
       for (const [name, fn] of this.busHandlers) eventBus.off(name, fn);
     });
+
+    if (this.resumeFailed) this.scene.start(SCENE_KEYS.MENU);
 
     eventBus.emit('map:loaded', {
       width: this.map.width,
@@ -297,8 +309,63 @@ export class CityScene extends Phaser.Scene {
     eventBus.emit('budget:changed', {
       total: this.campaign.budget,
       delta: 0,
-      reason: 'shiftStart',
+      reason: this.resumeState ? 'shiftResume' : 'shiftStart',
     });
+    if (this.resumeState) {
+      eventBus.emit('shift:restored', {
+        shiftId: this.shift.id,
+        elapsedSec: this.incidents.timeSec,
+      });
+      // Minigra przerwana zapisem wraca po zbudowaniu widoku.
+      this.time.delayedCall(0, () => this.minigames.startNext());
+    }
+  }
+
+  // Odtworzenie dyżuru z zapisu w świeżo zbudowanym świecie (przed rysowaniem floty i zgłoszeń).
+  // Zapis był sprawdzony w menu; gdyby mimo to się nie udał, świat jest niepewny: wracamy do menu.
+  restoreWorld() {
+    if (!this.resumeState) return;
+    try {
+      const { budget } = applyShiftState(this.world, this.resumeState);
+      this.campaign.state.budget = budget;
+    } catch (err) {
+      console.error(err);
+      eventBus.emit('shift:save-rejected', { reason: err.message });
+      this.registry.set('menuNotice', 'Zapis dyżuru był uszkodzony i został odrzucony.');
+      this.resumeFailed = true;
+    }
+  }
+
+  // Zapis dyżuru w toku: co kilkadziesiąt sekund, przy wyjściu do menu i przy ukryciu okna.
+  createAutosave() {
+    const store = this.registry.get('shiftSaves');
+    const { balance } = this.registry.get('data');
+    this.autosave = new ShiftAutosave({
+      world: this.world,
+      store,
+      bus: eventBus,
+      cfg: balance.saves,
+      getBudget: () => this.campaign.budget,
+      getLoadout: () => campaignLoadout(this.campaign),
+      enabled: () => !this.tutorialMode && !this.resumeFailed,
+    });
+    if (this.resumeFailed) store.clear();
+    this.onVisibility = () => {
+      if (document.visibilityState === 'hidden') void this.autosave.save('hidden');
+    };
+    document.addEventListener('visibilitychange', this.onVisibility);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      document.removeEventListener('visibilitychange', this.onVisibility);
+      this.autosave.destroy();
+    });
+  }
+
+  // Wyjście do menu w trakcie dyżuru: najpierw zapis, potem zmiana sceny.
+  async exitToMenu() {
+    if (this.exiting) return;
+    this.exiting = true;
+    await this.autosave.save('exit');
+    this.scene.start(SCENE_KEYS.MENU);
   }
 
   // Nakładka stref (czujniki IoT, łączność w tunelu, LPR); same systemy tworzy świat.
@@ -373,7 +440,7 @@ export class CityScene extends Phaser.Scene {
       greenWave: this.greenWave,
       map: this.map,
       minigames: this.minigames,
-      onMenu: () => this.scene.start(SCENE_KEYS.MENU),
+      onMenu: () => this.exitToMenu(),
     });
     this.bridge.publish();
   }
@@ -395,6 +462,8 @@ export class CityScene extends Phaser.Scene {
       ['incident:focus', (e) => this.focusIncident(e)],
     ];
     for (const [name, fn] of this.busHandlers) eventBus.on(name, fn);
+    // Zgłoszenia odtworzone z zapisu nie wysyłają incident:created - znaczniki dorabiamy tu.
+    for (const incident of this.incidents.active()) this.addMarker(incident.id);
   }
 
   // Rysowanie pożarów (logika pożarów i blokad jest w świecie dyżuru).
@@ -549,8 +618,10 @@ export class CityScene extends Phaser.Scene {
   }
 
   update(time, delta) {
+    if (this.resumeFailed) return;
     this.cameraCtl.update(delta);
     this.world.update(delta);
+    this.autosave.update(delta);
     this.balancePanel?.update(delta);
     this.zoneOverlay?.sync(time);
     this.heat.sync();
