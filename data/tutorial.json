@@ -1,0 +1,60 @@
+{
+  "shiftId": "01-szkolenie",
+  "finishOn": "debrief:closed",
+  "steps": [
+    {
+      "id": "detect",
+      "startOn": "incident:created",
+      "pause": true,
+      "button": "Rozumiem",
+      "text": "To jest lista zgłoszeń. Właśnie wpłynęło pierwsze: kolizja drogowa. Czas gry czeka, aż klikniesz „Rozumiem”.",
+      "hint": "Kliknij zgłoszenie na liście albo jego ikonę na mapie.",
+      "highlight": ".incident-list",
+      "completeOn": "incident:focus",
+      "completeMatch": { "id": "$present" }
+    },
+    {
+      "id": "camera",
+      "text": "Lokalizacja zgłoszenia jest przybliżona. Kamery AI pokażą, co naprawdę się dzieje. Kliknij podświetloną kamerę na mapie, aby otworzyć podgląd na żywo.",
+      "mapTarget": "camera",
+      "highlight": ".camera-slots",
+      "completeOn": "camera:preview",
+      "completeMatch": { "open": true }
+    },
+    {
+      "id": "dispatch",
+      "text": "W panelu zgłoszenia są wolne jednostki. Kolizja wymaga policji i karetki. Kliknij „Wyślij” przy wozie oznaczonym ✔.",
+      "highlight": ".dispatch-panel",
+      "completeOn": "unit:dispatched"
+    },
+    {
+      "id": "greenwave",
+      "pause": true,
+      "button": "Rozumiem",
+      "text": "Wóz jedzie na miejsce, ale na skrzyżowaniach traci czas na światłach. Zielona Fala daje mu wolny przejazd i skraca dojazd. Czas gry czeka.",
+      "hint": "Kliknij podświetlone skrzyżowanie na mapie.",
+      "mapTarget": "intersection",
+      "highlight": ".unit-list",
+      "completeOn": ["greenwave:activated", "unit:arrived"]
+    },
+    {
+      "id": "minigame",
+      "startOn": "incident:created",
+      "startMatch": { "templateId": "apartmentFire" },
+      "pause": true,
+      "button": "Rozumiem",
+      "text": "Pożar mieszkania! Wyślij wóz straży. Gdy dojedzie, rozpocznie się minigra taktycznego gaszenia, a jej wynik wpływa na ocenę. Czas gry czeka.",
+      "hint": "Wyślij wóz straży i zagraj minigrę do końca.",
+      "highlight": ".incident-list",
+      "completeOn": "minigame:end"
+    },
+    {
+      "id": "debrief",
+      "startOn": "debrief:shown",
+      "forceOn": true,
+      "anchor": "top-right",
+      "button": "Zakończ samouczek",
+      "text": "Dyżur zakończony. Tu widzisz ocenę: gwiazdki, wynik punktowy, czas reakcji i tabelę zdarzeń. Za zdobyty budżet rozwijasz centrum. Powodzenia, dyspozytorze!"
+    }
+  ]
+}

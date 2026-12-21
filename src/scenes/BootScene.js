@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ASSET_KEYS, SCENE_KEYS, SHIFT_PROGRESS_KEY } from '../core/config.js';
-import { dataLoader, eventBus } from '../core/index.js';
+import { dataLoader, eventBus, gameClock } from '../core/index.js';
 import { loadShifts } from '../core/shiftSources.js';
 import { Campaign, newCampaignState } from '../systems/Campaign.js';
 import { SaveStore, detectAdapter } from '../core/SaveStore.js';
@@ -8,6 +8,8 @@ import { getMapSource } from '../core/assetSources.js';
 import { assets } from '../core/Assets.js';
 import { startAudio } from '../audio.js';
 import { CityMap } from '../world/CityMap.js';
+import { TutorialSystem } from '../systems/TutorialSystem.js';
+import { TutorialOverlay } from '../ui/TutorialOverlay.js';
 
 async function loadCityMap(key) {
   const source = getMapSource(key);
@@ -56,6 +58,18 @@ export class BootScene extends Phaser.Scene {
     this.registry.set('saveStatus', status);
   }
 
+  // Samouczek żyje przez całą grę (dymek działa też na ekranie oceny); startuje go scena City.
+  createTutorial(data) {
+    const campaign = this.registry.get('campaign');
+    const system = new TutorialSystem({ bus: eventBus, clock: gameClock, data: data.tutorial });
+    const overlay = new TutorialOverlay({ bus: eventBus });
+    // Ukończenie i pominięcie zapisujemy; wyjście z dyżuru w trakcie ("aborted") nie.
+    eventBus.on('tutorial:finished', ({ reason }) => {
+      if (reason !== 'aborted') campaign.completeTutorial();
+    });
+    this.registry.set('tutorial', { system, overlay, data: data.tutorial });
+  }
+
   async create() {
     assets.create(this);
     try {
@@ -63,6 +77,7 @@ export class BootScene extends Phaser.Scene {
       this.registry.set('data', data);
       this.registry.set('shifts', loadShifts());
       await this.loadCampaign(data);
+      this.createTutorial(data);
       startAudio(data.balance);
       this.registry.set('cityMap', await loadCityMap(ASSET_KEYS.CITY_MAP));
     } catch (err) {

@@ -1,0 +1,256 @@
+// Testy E2E w prawdziwym Electronie (okno z grą ze zbudowanego dist/).
+//   npx vite build && npx electron scripts/e2e.cjs smoke
+//   npx electron scripts/e2e.cjs perf [sekundy]
+// smoke: menu -> dyżur 1 (klawiatura) -> zgłoszenie -> wysłanie jednostki z panelu -> koniec dyżuru.
+// tutorial: dyżur 1 na świeżym profilu -> nakładka samouczka, pauza czasu, kroki i pominięcie.
+// perf:  1920x1080, aktywne pożary i 3 kamery, pomiar FPS oraz czasu poszczególnych systemów.
+const path = require('node:path');
+const os = require('node:os');
+const fs = require('node:fs');
+const { app, BrowserWindow } = require('electron');
+
+const mode = process.argv.find((a) => a === 'smoke' || a === 'perf' || a === 'tutorial') ?? 'smoke';
+const perfSec = Number(process.argv[process.argv.indexOf('perf') + 1]) || 20;
+process.env.NEXUS_E2E = '1';
+process.env.NEXUS_USERDATA = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-e2e-'));
+require('../electron/main.cjs');
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const errors = [];
+let win;
+
+const run = (code) => win.webContents.executeJavaScript(code, true);
+async function waitFor(code, what, timeoutMs = 20000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    if (await run(code).catch(() => false)) return;
+    await sleep(100);
+  }
+  throw new Error(`Przekroczono czas oczekiwania: ${what}`);
+}
+const press = async (keyCode) => {
+  win.webContents.sendInputEvent({ type: 'keyDown', keyCode });
+  await sleep(50);
+  win.webContents.sendInputEvent({ type: 'keyUp', keyCode });
+};
+const CITY = `window.__game.scene.getScene('City')`;
+const step = (msg) => console.log(`[e2e] ${msg}`);
+
+async function startShift(downs = 0) {
+  await waitFor(`!!window.__game && window.__game.scene.isActive('Menu')`, 'menu');
+  step('menu gotowe, Enter -> odprawa');
+  for (let i = 0; i < downs; i++) {
+    await press('Down');
+    await sleep(150);
+  }
+  await press('Return');
+  await waitFor(`window.__game.scene.isActive('Briefing')`, 'odprawa');
+  await sleep(300);
+  await press('Return');
+  await waitFor(`window.__game.scene.isActive('City') && !!${CITY}.world`, 'scena City');
+  step('scena City działa');
+}
+
+async function smoke() {
+  await startShift();
+  await run(`void ${CITY}.world.debug.setSpeed(10)`);
+  await waitFor(`document.querySelectorAll('.incident-item').length > 0`, 'zgłoszenie na liście');
+  step('zgłoszenie widoczne, klik na liście');
+  await run(`document.querySelector('.incident-item').click()`);
+  await waitFor(
+    `!!document.querySelector('.unit-option__send:not([disabled])')`,
+    'przycisk Wyślij',
+  );
+  await run(`void ${CITY}.world.debug.setSpeed(1)`);
+  await run(`document.querySelector('.unit-option__send:not([disabled])').click()`);
+  await waitFor(
+    `${CITY}.world.fleet.vehicles.some((v) => v.state === 'enRoute')`,
+    'jednostka w drodze',
+  );
+  step('jednostka wysłana i jedzie');
+  await run(`void ${CITY}.world.debug.endShift()`);
+  await waitFor(`window.__game.scene.isActive('Debrief')`, 'ekran podsumowania');
+  step('dyżur zakończony, Debrief widoczny');
+  if (await run(`!!document.querySelector('.crash')`)) throw new Error('pojawił się ekran awarii');
+}
+
+// Samouczek: widoczna nakładka, pauza symulacji na czas czytania, przejście kroków, pominięcie.
+async function tutorial() {
+  await startShift();
+  const timeScale = `${CITY}.world.clock.timeScale`;
+  const shown = `(() => { const t = document.querySelector('.tutorial'); return !!t && !t.hidden; })()`;
+  await run(`void ${CITY}.world.debug.setSpeed(10)`);
+  await waitFor(shown, 'nakładka samouczka (krok 1)');
+  if ((await run(timeScale)) !== 0) throw new Error('czas gry nie zatrzymał się na kroku czytania');
+  step('krok 1 widoczny, czas stoi');
+  if (process.argv.includes('--shot')) {
+    const img = await win.webContents.capturePage();
+    fs.writeFileSync(process.argv[process.argv.indexOf('--shot') + 1], img.toPNG());
+  }
+  await run(`document.querySelector('.tutorial__continue').click()`);
+  if ((await run(timeScale)) === 0) throw new Error('"Rozumiem" nie wznowiło czasu');
+  await run(`document.querySelector('.incident-item').click()`);
+  await waitFor(
+    `document.querySelector('.tutorial__counter')?.textContent.startsWith('Krok 2')`,
+    'krok 2 (kamera)',
+  );
+  await waitFor(
+    `!document.querySelector('.tutorial__spot').hidden`,
+    'podświetlenie kamery na mapie',
+  );
+  step('krok 2: podświetlona kamera na mapie');
+  await run(`document.querySelector('.tutorial__skip').click()`);
+  await waitFor(`!!document.querySelector('.tutorial').hidden`, 'ukrycie nakładki po pominięciu');
+  if (await run(`!${CITY}.registry.get('campaign').tutorialDone`)) throw new Error('brak zapisu');
+  step('pominięcie ukrywa nakładkę i zapisuje ukończenie');
+  if (await run(`!!document.querySelector('.crash')`)) throw new Error('pojawił się ekran awarii');
+}
+
+async function emulate(rate) {
+  const dbg = win.webContents.debugger;
+  dbg.attach('1.3');
+  await dbg.sendCommand('Emulation.setDeviceMetricsOverride', {
+    width: 1920,
+    height: 1080,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  if (rate > 1) await dbg.sendCommand('Emulation.setCPUThrottlingRate', { rate });
+}
+
+async function perf() {
+  const throttle = Number(process.argv[process.argv.indexOf('--throttle') + 1]) || 1;
+  await emulate(throttle); // 1920x1080; --throttle N spowalnia CPU N-krotnie (słaby laptop)
+  await startShift(2); // dyżur 3 (3 kamery)
+  await run(`(() => {
+    const c = ${CITY};
+    c.world.debug.setGodMode(true);
+    for (const t of ['officeFire', 'apartmentFire', 'officeFire', 'apartmentFire', 'industrialFire'])
+      try { c.world.debug.forceIncident(t); } catch {}
+    for (const m of c.cameraMarkers.values()) c.cameraPreviews.toggle(m.camera);
+    c.cameras.main.setZoom(0.5);
+    c.world.minigames.start = () => null; // bez minigier: mierzymy mapę
+  })()`);
+  step(`rozgrzewka 3 s, pomiar ${perfSec} s`);
+  await sleep(3000);
+  if (process.argv.includes('--shot')) {
+    const img = await win.webContents.capturePage();
+    fs.writeFileSync(process.argv[process.argv.indexOf('--shot') + 1], img.toPNG());
+  }
+  await run(`void (window.__measure = (secs) => new Promise((resolve) => {
+    const c = ${CITY};
+    window.__parts ??= {};
+    if (!window.__wrapped) {
+      window.__wrapped = true;
+      const wrap = (obj, name, label) => {
+        const f = obj[name].bind(obj);
+        obj[name] = (...a) => { const t = performance.now(); const r = f(...a); window.__parts[label] = (window.__parts[label] ?? 0) + performance.now() - t; return r; };
+      };
+      wrap(c.world, 'update', 'logika (world.update)');
+      wrap(c.cameraPreviews, 'update', 'podglądy kamer');
+      wrap(c.fireRenderer, 'sync', 'ogień (emitery)');
+      wrap(c.bridge, 'publish', 'most UI (snapshot)');
+      const ev = window.__game.events;
+      window.__phase = { update: 0, render: 0 }; let mark = 0;
+      ev.on('prestep', () => (mark = performance.now()));
+      ev.on('poststep', () => (window.__phase.update += performance.now() - mark));
+      ev.on('prerender', () => (mark = performance.now()));
+      ev.on('postrender', () => (window.__phase.render += performance.now() - mark));
+    }
+    for (const k of Object.keys(window.__parts)) window.__parts[k] = 0;
+    window.__phase.update = 0; window.__phase.render = 0;
+    const deltas = []; let last = performance.now(); let frames = 0; const t0 = last;
+    const tick = (now) => {
+      deltas.push(now - last); last = now; frames++;
+      if (now - t0 < secs * 1000) requestAnimationFrame(tick);
+      else {
+        deltas.sort((x, y) => x - y);
+        const total = now - t0;
+        resolve({ frames, fps: +(frames / (total / 1000)).toFixed(1), avgMs: +(total / frames).toFixed(2),
+          p95Ms: +deltas[Math.floor(deltas.length * 0.95)].toFixed(1), maxMs: +deltas.at(-1).toFixed(1),
+          phaseMsPerFrame: { update: +(window.__phase.update / frames).toFixed(2), render: +(window.__phase.render / frames).toFixed(2) },
+          partsMsPerFrame: Object.fromEntries(Object.entries(window.__parts).map(([k, v]) => [k, +(v / frames).toFixed(3)])),
+          burningTiles: c.fire.burningTiles().length, emitters: c.fireRenderer.assigned.size, objects: c.children.length,
+          activeIncidents: c.incidents.active().length, renderer: window.__game.renderer.type, size: [innerWidth, innerHeight] });
+      }
+    };
+    requestAnimationFrame(tick);
+  }))`);
+  const result = await run(`window.__measure(${perfSec})`);
+  if (process.argv.includes('--probe')) {
+    // Co kosztuje render: kolejne warianty z wyłączonym elementem sceny.
+    const imgs = `${CITY}.children.list.filter((o) => o.type === 'Image')`;
+    const variants = {
+      'bez obrazów kafli (Image)': [
+        `${imgs}.forEach((o) => o.setVisible(false))`,
+        `${imgs}.forEach((o) => o.setVisible(true))`,
+      ],
+      'bez emiterów ognia': [
+        `${CITY}.fireRenderer.slots.forEach((s) => { s.fire.setVisible(false); s.smoke.setVisible(false); })`,
+        `${CITY}.fireRenderer.slots.forEach((s) => { s.fire.setVisible(true); s.smoke.setVisible(true); })`,
+      ],
+      'bez Graphics': [
+        `${CITY}.children.list.filter((o) => o.type === 'Graphics').forEach((o) => o.setVisible(false))`,
+        `${CITY}.children.list.filter((o) => o.type === 'Graphics').forEach((o) => o.setVisible(true))`,
+      ],
+      'bez Container': [
+        `${CITY}.children.list.filter((o) => o.type === 'Container').forEach((o) => o.setVisible(false))`,
+        `${CITY}.children.list.filter((o) => o.type === 'Container').forEach((o) => o.setVisible(true))`,
+      ],
+    };
+    const probe = {};
+    probe['baseline'] = await run('window.__measure(5)');
+    for (const [label, [apply, revert]] of Object.entries(variants)) {
+      await run(`void (${apply})`).catch(() => {});
+      await sleep(500);
+      probe[label] = await run('window.__measure(5)');
+      await run(`void (${revert})`).catch(() => {});
+    }
+    console.log(
+      `[e2e] PROBE ${JSON.stringify(Object.fromEntries(Object.entries(probe).map(([k, v]) => [k, { fps: v.fps, render: v.phaseMsPerFrame.render, update: v.phaseMsPerFrame.update }])), null, 1)}`,
+    );
+  }
+  console.log(`[e2e] WYNIK PERF ${JSON.stringify(result, null, 2)}`);
+  if (process.argv.includes('--json'))
+    fs.writeFileSync(
+      process.argv[process.argv.indexOf('--json') + 1],
+      JSON.stringify(result, null, 2),
+    );
+}
+
+app.whenReady().then(async () => {
+  await sleep(500);
+  win = BrowserWindow.getAllWindows()[0];
+  win.webContents.on('console-message', (e, level, message) => {
+    const lvl = e.level ?? level; // nowy i stary podpis zdarzenia
+    if (lvl === 'error' || lvl >= 3) errors.push(e.message ?? message);
+  });
+  win.webContents.on('render-process-gone', (_e, d) => {
+    errors.push(`render-process-gone: ${d.reason}`);
+    console.log('[e2e] render-process-gone', JSON.stringify(d));
+  });
+  win.on('closed', () => {
+    // Okno zamknięte w trakcie testu = awaria procesu GPU/renderera, nie wynik testu (kod 2: ponów).
+    if (!finished) {
+      console.log('[e2e] okno zamknięte przedwcześnie');
+      app.exit(2);
+    }
+  });
+  let code = 0;
+  let finished = false;
+  try {
+    await (mode === 'perf' ? perf() : mode === 'tutorial' ? tutorial() : smoke());
+    if (errors.length) throw new Error(`błędy w konsoli:\n${errors.join('\n')}`);
+    step(`${mode}: OK`);
+  } catch (err) {
+    console.error(`[e2e] BŁĄD: ${err.message}`);
+    code = 1;
+  }
+  finished = true;
+  try {
+    fs.rmSync(process.env.NEXUS_USERDATA, { recursive: true, force: true });
+  } catch {
+    /* pliki może jeszcze trzymać Chromium; katalog tymczasowy */
+  }
+  app.exit(code);
+});

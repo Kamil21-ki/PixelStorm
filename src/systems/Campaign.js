@@ -6,7 +6,13 @@ const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 // Stan nowej kampanii. budgetCfg: balance.scoring.budget.
 export function newCampaignState(budgetCfg) {
-  return { budget: budgetCfg.startingBudget, progress: {}, upgrades: [], cameras: [] };
+  return {
+    budget: budgetCfg.startingBudget,
+    progress: {},
+    upgrades: [],
+    cameras: [],
+    tutorialDone: false,
+  };
 }
 
 // Sprawdza kształt stanu z zapisu. -> komunikat błędu albo null.
@@ -21,6 +27,9 @@ export function validateCampaignState(s) {
   if (!strings(s.upgrades)) return 'upgrades: oczekiwano listy id';
   if (!Array.isArray(s.cameras) || !s.cameras.every(Number.isInteger)) {
     return 'cameras: oczekiwano listy id slotów';
+  }
+  if (s.tutorialDone !== undefined && typeof s.tutorialDone !== 'boolean') {
+    return 'tutorialDone: oczekiwano true/false';
   }
   return null;
 }
@@ -51,6 +60,17 @@ export class Campaign {
 
   get totalStars() {
     return Object.values(this.state.progress).reduce((a, b) => a + b, 0);
+  }
+
+  // Samouczek ukończony albo pominięty (zapis sprzed P24 nie ma pola = jeszcze nie).
+  get tutorialDone() {
+    return this.state.tutorialDone === true;
+  }
+
+  completeTutorial() {
+    if (this.tutorialDone) return;
+    this.state.tutorialDone = true;
+    this.onChange(this.state);
   }
 
   get cameraSlots() {

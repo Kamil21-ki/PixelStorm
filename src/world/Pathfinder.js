@@ -131,6 +131,31 @@ export class Pathfinder {
   }
 
   // Najbliższy przejezdny kafel drogi (BFS w 4 kierunkach) albo null.
+  // Do `limit` przejezdnych kafli najbliżej (x, y), nie dalej niż `radius` kroków, w kolejności odległości.
+  nearbyRoadTiles(x, y, limit, radius = Infinity) {
+    const { width, height } = this.map;
+    const found = [];
+    if (x < 0 || y < 0 || x >= width || y >= height) return found;
+    const seen = new Set([key(x, y)]);
+    const queue = [{ x, y, d: 0 }];
+    for (let i = 0; i < queue.length && found.length < limit; i++) {
+      const t = queue[i];
+      if (t.d > radius && found.length > 0) break; // dalej tylko, dopóki nic nie znaleziono
+      if (this.isDrivable(t.x, t.y)) found.push({ x: t.x, y: t.y });
+      for (const [nx, ny] of [
+        [t.x, t.y - 1],
+        [t.x + 1, t.y],
+        [t.x, t.y + 1],
+        [t.x - 1, t.y],
+      ]) {
+        if (nx < 0 || ny < 0 || nx >= width || ny >= height || seen.has(key(nx, ny))) continue;
+        seen.add(key(nx, ny));
+        queue.push({ x: nx, y: ny, d: t.d + 1 });
+      }
+    }
+    return found;
+  }
+
   nearestRoadTile(x, y) {
     const { width, height } = this.map;
     if (x < 0 || y < 0 || x >= width || y >= height) return null;

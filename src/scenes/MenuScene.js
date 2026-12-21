@@ -36,7 +36,7 @@ export class MenuScene extends Phaser.Scene {
       this,
       cx,
       GAME_HEIGHT - 40,
-      '↑/↓ wybór · Enter start · U rozwój centrum',
+      '↑/↓ wybór · Enter start · U rozwój centrum · T samouczek',
       16,
       MENU_COLORS.muted,
     ).setOrigin(0.5);
@@ -52,7 +52,19 @@ export class MenuScene extends Phaser.Scene {
       onClick: () => this.openUpgrades(),
     });
 
+    const tutorial = this.registry.get('tutorial');
+    addButton(this, {
+      x: cx,
+      y: GAME_HEIGHT - 160,
+      width: 360,
+      height: 48,
+      label: campaign.tutorialDone ? 'Powtórz samouczek (T)' : 'Samouczek (T)',
+      size: 18,
+      onClick: () => this.startTutorial(tutorial.data.shiftId),
+    });
+
     const kb = this.input.keyboard;
+    kb.on('keydown-T', () => this.startTutorial(tutorial.data.shiftId));
     kb.on('keydown-U', () => this.openUpgrades());
     kb.on('keydown-UP', () => this.move(-1));
     kb.on('keydown-DOWN', () => this.move(1));
@@ -104,6 +116,11 @@ export class MenuScene extends Phaser.Scene {
 
   openUpgrades() {
     this.scene.start(SCENE_KEYS.UPGRADES);
+  }
+
+  // Samouczek to prowadzony dyżur 1: odprawa i miasto dostają flagę `tutorial`.
+  startTutorial(shiftId) {
+    this.scene.start(SCENE_KEYS.BRIEFING, { shiftId, tutorial: true });
   }
 
   start(i) {

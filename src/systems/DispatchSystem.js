@@ -13,7 +13,14 @@ export const DISPATCH_ERRORS = Object.freeze({
 // Dysponowanie: dobór wolnych jednostek z ETA i wysyłanie ich do zgłoszeń.
 // Wiąże stany zgłoszenia (IncidentSystem) i pojazdu (FleetSystem).
 export class DispatchSystem {
-  constructor({ fleet, incidents, pathfinder, bus }) {
+  constructor({
+    fleet,
+    incidents,
+    pathfinder,
+    bus,
+    targetCandidates = { count: 1, radiusTiles: 0 },
+  }) {
+    this.targetCandidatesCfg = targetCandidates;
     this.fleet = fleet;
     this.incidents = incidents;
     this.pathfinder = pathfinder;
@@ -32,17 +39,29 @@ export class DispatchSystem {
     return this.pathfinder.nearestRoadTile(p.x, p.y);
   }
 
+  // Kafle drogi przy zgłoszeniu od najbliższego. Blokada po kolizji potrafi odciąć
+  // najbliższy kafel (ślepa uliczka), więc dalsze kafle służą za zapasowy cel.
+  targetCandidates(incident) {
+    const p = incident.knownPosition;
+    const { count, radiusTiles } = this.targetCandidatesCfg;
+    return this.pathfinder.nearbyRoadTiles(p.x, p.y, count, radiusTiles);
+  }
+
   // -> Promise<[{ unitId, typeId, name, service, etaSec, matches }]>
   // Tylko wolne jednostki; etaSec null = brak trasy. Kolejność: pasujące
   // do zgłoszenia, potem osiągalne, potem rosnąco po ETA.
   async getOptions(incidentId) {
     const incident = this.incidents.get(incidentId);
     if (!incident || !incident.canDispatch) return [];
-    const target = this.targetFor(incident);
+    const targets = this.targetCandidates(incident);
     const idle = this.fleet.vehicles.filter((v) => v.state === VEHICLE_STATES.IDLE);
     const options = await Promise.all(
       idle.map(async (v) => {
-        const route = target ? await this.pathfinder.findPath(v.routeOrigin(), target) : null;
+        let route = null;
+        for (const target of targets) {
+          route = await this.pathfinder.findPath(v.routeOrigin(), target);
+          if (route) break;
+        }
         return {
           unitId: v.id,
           typeId: v.typeId,
@@ -73,10 +92,12 @@ export class DispatchSystem {
     if (v.state !== VEHICLE_STATES.IDLE) return { ok: false, reason: DISPATCH_ERRORS.UNIT_BUSY };
     if (this.fleet.comms && !this.fleet.comms.isUnitLinked(v))
       return { ok: false, reason: DISPATCH_ERRORS.NO_COMMS };
-    const target = this.targetFor(incident);
-    if (!target || !(await this.fleet.dispatch(unitId, target, incidentId))) {
-      return { ok: false, reason: DISPATCH_ERRORS.NO_ROUTE };
+    let sent = false;
+    for (const target of this.targetCandidates(incident)) {
+      sent = await this.fleet.dispatch(unitId, target, incidentId);
+      if (sent) break;
     }
+    if (!sent) return { ok: false, reason: DISPATCH_ERRORS.NO_ROUTE };
     const previous = incident.state;
     incident.assignUnit(unitId, v.service);
     this.incidents.notifyChanged(incident, previous);

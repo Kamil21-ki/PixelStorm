@@ -163,7 +163,8 @@ describe('harmonogram', () => {
     const shift = shifts['01-szkolenie'];
     const t = buildTimeline(shift, createSeededRng(1), defaults);
     const w = t.messages.find((x) => x.event === 'shift:witness');
-    expect(w.atSec).toBe(15);
+    const first = shift.events.find((e) => e.witnessCall);
+    expect(w.atSec).toBe(first.atSec);
     expect(w.payload.from).toBe('Świadek');
     expect(t.messages.some((x) => x.event === 'shift:radio')).toBe(true);
   });
@@ -183,9 +184,9 @@ describe('ocena', () => {
 
   it('przyznaje najwyższy spełniony próg', () => {
     const base = { total: 2, saved: 2, lost: 0 };
-    expect(computeStars({ ...base, avgReactionSec: 40 }, cfg)).toBe(3);
-    expect(computeStars({ ...base, avgReactionSec: 70 }, cfg)).toBe(2);
-    expect(computeStars({ ...base, avgReactionSec: 110 }, cfg)).toBe(1);
+    expect(computeStars({ ...base, avgReactionSec: 25 }, cfg)).toBe(3);
+    expect(computeStars({ ...base, avgReactionSec: 40 }, cfg)).toBe(2);
+    expect(computeStars({ ...base, avgReactionSec: 100 }, cfg)).toBe(1);
     expect(computeStars({ ...base, avgReactionSec: 500 }, cfg)).toBe(0);
     expect(computeStars({ total: 2, saved: 0, lost: 2, avgReactionSec: null }, cfg)).toBe(0);
   });

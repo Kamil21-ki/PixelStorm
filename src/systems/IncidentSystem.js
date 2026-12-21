@@ -26,6 +26,7 @@ export class IncidentSystem {
     this.nextRandomAtSec = balance.randomSpawn ? this.rollInterval() : Infinity;
     this.candidateCache = new Map();
     this.resolveGuards = []; // (incident) => bool; false wstrzymuje zamknięcie "success"
+    this.suspendTimeouts = false; // god-mode (DebugTools): zgłoszenia nie przepadają po czasie
   }
 
   // Inne systemy (np. pożary) mogą wstrzymać opanowanie zdarzenia na miejscu.
@@ -204,7 +205,7 @@ export class IncidentSystem {
         if (canResolve && inc.onSceneSec >= this.balance.onSceneResolveSec) {
           this.close(inc, 'success');
         }
-      } else if (this.timeSec - inc.createdAtSec >= inc.timeLimitSec) {
+      } else if (!this.suspendTimeouts && this.timeSec - inc.createdAtSec >= inc.timeLimitSec) {
         this.close(inc, 'timeout');
       }
     }

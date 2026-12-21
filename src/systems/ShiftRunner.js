@@ -5,6 +5,7 @@ import { computeStars, summarize } from './shiftScoring.js';
 // runner czyta jego zegar, więc skala czasu gry działa tak samo wszędzie.
 // cfg: balance.shifts { overtimeGraceSec }; scoring: ScoringSystem (opcjonalnie) - raport w wyniku;
 // power: PowerGrid (opcjonalnie) - dyżur nie kończy się przed zapowiedzianymi awariami;
+// isDebug: () => bool - czy użyto narzędzi balansu (DebugTools);
 // pending: systemy z `hasPending` (czujniki, LPR) - dyżur czeka na ich zaplanowane zdarzenia.
 export class ShiftRunner {
   constructor({
@@ -16,8 +17,9 @@ export class ShiftRunner {
     scoring = null,
     power = null,
     pending = [],
+    isDebug = () => false,
   }) {
-    Object.assign(this, { shift, incidents, bus, cfg, scoring, power, pending });
+    Object.assign(this, { shift, incidents, bus, cfg, scoring, power, pending, isDebug });
     this.messages = [...timeline.messages];
     this.weather = [...timeline.weather];
     this.createdAt = new Map();
@@ -103,6 +105,7 @@ export class ShiftRunner {
       stars: computeStars(stats, this.shift.stars),
       elapsedSec: this.incidents.timeSec,
       report: this.scoring?.report() ?? null,
+      debug: this.isDebug(), // dyżur z narzędziami balansu: bez zapisu do kampanii
     };
     this.bus.emit('shift:ended', this.result);
   }

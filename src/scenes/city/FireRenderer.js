@@ -29,7 +29,7 @@ export class FireRenderer {
       type: 'random',
       source: new Phaser.Geom.Rectangle(-side / 2, -side / 2, side, side),
     };
-    const make = (texture, c) =>
+    const make = (texture, c, maxAlive) =>
       this.scene.add.particles(0, 0, texture, {
         lifespan: c.lifespan,
         speedY: { min: -c.rise.max, max: -c.rise.min },
@@ -37,24 +37,33 @@ export class FireRenderer {
         scale: c.scale,
         alpha: c.alpha,
         blendMode: c.blend,
+        maxAliveParticles: maxAlive,
         frequency: 1000,
         emitZone: zone,
         emitting: false,
       });
-    const fire = make(FIRE_TEXTURE, {
-      lifespan: R.fireLifespanMs,
-      rise: R.fireRisePx,
-      scale: R.fireScale,
-      alpha: R.fireAlpha,
-      blend: 'ADD',
-    }).setDepth(R.depth);
-    const smoke = make(SMOKE_TEXTURE, {
-      lifespan: R.smokeLifespanMs,
-      rise: R.smokeRisePx,
-      scale: R.smokeScale,
-      alpha: R.smokeAlpha,
-      blend: 'NORMAL',
-    }).setDepth(R.smokeDepth);
+    const fire = make(
+      FIRE_TEXTURE,
+      {
+        lifespan: R.fireLifespanMs,
+        rise: R.fireRisePx,
+        scale: R.fireScale,
+        alpha: R.fireAlpha,
+        blend: 'ADD',
+      },
+      R.maxAliveFire,
+    ).setDepth(R.depth);
+    const smoke = make(
+      SMOKE_TEXTURE,
+      {
+        lifespan: R.smokeLifespanMs,
+        rise: R.smokeRisePx,
+        scale: R.smokeScale,
+        alpha: R.smokeAlpha,
+        blend: 'NORMAL',
+      },
+      R.maxAliveSmoke,
+    ).setDepth(R.smokeDepth);
     layer.add([fire, smoke]);
     return { fire, smoke, key: null };
   }

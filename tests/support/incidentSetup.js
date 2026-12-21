@@ -45,7 +45,13 @@ export function setupSystems(
     rng,
     schedule,
   });
-  const dispatch = new DispatchSystem({ fleet, incidents, pathfinder, bus });
+  const dispatch = new DispatchSystem({
+    fleet,
+    incidents,
+    pathfinder,
+    bus,
+    targetCandidates: balance.dispatch.targetCandidates,
+  });
   return { bus, events, clock, pathfinder, fleet, incidents, dispatch };
 }
 

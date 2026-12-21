@@ -7,8 +7,10 @@ import { CityScene } from './scenes/CityScene.js';
 import { DebriefScene } from './scenes/DebriefScene.js';
 import { UpgradesScene } from './scenes/UpgradesScene.js';
 import { MINIGAME_SCENES } from './minigames/index.js';
+import { installCrashGuard } from './core/CrashGuard.js';
+import { isDebugEnabled } from './core/debugFlag.js';
 
-new Phaser.Game({
+const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   width: GAME_WIDTH,
@@ -25,3 +27,7 @@ new Phaser.Game({
     ...MINIGAME_SCENES,
   ],
 });
+
+installCrashGuard({ game });
+// Uchwyt dla testów E2E i narzędzi balansu (tylko z flagą debug).
+if (isDebugEnabled()) window.__game = game;

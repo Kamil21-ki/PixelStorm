@@ -9,6 +9,7 @@ import {
   formatUnits,
   percent,
 } from './debriefModel.js';
+import { eventBus } from '../core/index.js';
 import { MENU_COLORS, addButton, addText, starString } from './menuWidgets.js';
 
 const LEFT_X = 60;
@@ -39,7 +40,10 @@ export class DebriefScene extends Phaser.Scene {
     const shift = shifts.find((s) => s.id === result.shiftId);
     const passed = result.stars >= 1;
     // Budżet liczymy raz na wynik (scena może być uruchomiona ponownie z tym samym wynikiem).
-    result.award ??= campaign.awardShift(result);
+    // Dyżur z narzędziami balansu (F8) nie zmienia kampanii.
+    result.award ??= result.debug
+      ? { earned: 0, reduced: true, stars: result.stars, recordBroken: false, debug: true }
+      : campaign.awardShift(result);
     const nextId = progress.next(shift, shifts);
     const campaignDone = passed && nextId === null;
     const cx = GAME_WIDTH / 2;
@@ -54,6 +58,12 @@ export class DebriefScene extends Phaser.Scene {
     ).setOrigin(0.5);
     addText(this, cx, 76, `Dyżur ${shift.order}: ${shift.name}`, 20, MENU_COLORS.muted).setOrigin(
       0.5,
+    );
+
+    // Samouczek pokazuje tu ostatni krok i kończy się razem z ekranem oceny.
+    eventBus.emit('debrief:shown', { shiftId: result.shiftId });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+      eventBus.emit('debrief:closed', { shiftId: result.shiftId }),
     );
 
     this.drawSummary(result);
@@ -195,9 +205,11 @@ export class DebriefScene extends Phaser.Scene {
       24,
       ACCENT_COLOR,
     );
-    const note = award.reduced
-      ? 'powtórka lub dyżur niezaliczony: obniżona stawka'
-      : 'pełna stawka';
+    const note = award.debug
+      ? 'tryb testowy (narzędzia balansu): wynik nie został zapisany'
+      : award.reduced
+        ? 'powtórka lub dyżur niezaliczony: obniżona stawka'
+        : 'pełna stawka';
     addText(this, x + 20, y + 42, note, 13, MENU_COLORS.muted);
     addText(this, x + TABLE_W - 20, y + 32, `Na koncie: ${formatMoney(total)}`, 22).setOrigin(
       1,

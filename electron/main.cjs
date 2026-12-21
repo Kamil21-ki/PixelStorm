@@ -3,20 +3,29 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 
 const DEV_URL = 'http://localhost:5173';
-const WINDOW = { width: 1280, height: 720 };
+// Testy E2E (scripts/e2e.js): NEXUS_E2E=1 ładuje dist/, NEXUS_USERDATA izoluje zapis od prawdziwego.
+const E2E = process.env.NEXUS_E2E === '1';
+if (process.env.NEXUS_USERDATA) app.setPath('userData', process.env.NEXUS_USERDATA);
+const WINDOW = E2E
+  ? { width: Number(process.env.NEXUS_W ?? 1920), height: Number(process.env.NEXUS_H ?? 1080) }
+  : { width: 1280, height: 720 };
 
 function createWindow() {
   const win = new BrowserWindow({
     ...WINDOW,
     backgroundColor: '#0b0f1a',
     autoHideMenuBar: true,
+    icon: path.join(__dirname, '../build/icon.png'),
+    useContentSize: true,
     webPreferences: {
+      backgroundThrottling: !E2E,
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
     },
   });
-  if (app.isPackaged) win.loadFile(path.join(__dirname, '../dist/index.html'));
+  if (E2E) win.loadFile(path.join(__dirname, '../dist/index.html'), { query: { debug: '1' } });
+  else if (app.isPackaged) win.loadFile(path.join(__dirname, '../dist/index.html'));
   else win.loadURL(DEV_URL);
 }
 
@@ -56,8 +65,45 @@ function registerSaveHandlers() {
   });
 }
 
+// Telemetria dyżuru (CSV) i logi awarii: katalogi w danych użytkownika, z limitem liczby plików.
+const TELEMETRY_DIR = 'telemetry';
+const MAX_TELEMETRY_FILES = 40;
+const MAX_LOG_BYTES = 200_000;
+const TELEMETRY_NAME = /^[A-Za-z0-9-]+_[A-Za-z0-9-]+_(incidents|minigames)\.csv$/;
+
+async function pruneOldFiles(dir, keep) {
+  const names = (await fs.readdir(dir)).sort();
+  for (const name of names.slice(0, Math.max(0, names.length - keep))) {
+    await fs.rm(path.join(dir, name)).catch(() => {});
+  }
+}
+
+function registerLogHandlers() {
+  ipcMain.on('app:version', (event) => {
+    event.returnValue = app.getVersion();
+  });
+  ipcMain.handle('telemetry:write', async (_event, name, text) => {
+    if (typeof name !== 'string' || !TELEMETRY_NAME.test(name))
+      throw new Error('niepoprawna nazwa');
+    checkText(text);
+    const dir = path.join(app.getPath('userData'), TELEMETRY_DIR);
+    await fs.mkdir(dir, { recursive: true });
+    await fs.writeFile(path.join(dir, name), '\uFEFF' + text, 'utf8');
+    await pruneOldFiles(dir, MAX_TELEMETRY_FILES);
+  });
+  ipcMain.handle('crash:log', async (_event, text) => {
+    if (typeof text !== 'string') throw new Error('niepoprawny raport');
+    await fs.appendFile(
+      path.join(app.getPath('userData'), 'crash.log'),
+      text.slice(0, MAX_LOG_BYTES) + '\n',
+      'utf8',
+    );
+  });
+}
+
 app.whenReady().then(() => {
   registerSaveHandlers();
+  registerLogHandlers();
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
