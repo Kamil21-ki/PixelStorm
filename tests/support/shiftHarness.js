@@ -61,6 +61,12 @@ export async function playerTick(world) {
       if (res.ok) options.splice(options.indexOf(pick), 1);
     }
   }
+  for (const v of world.hospitals.loadedUnits()) {
+    const open = (await world.hospitals.getOptions(v.id)).filter(
+      (o) => !o.full && o.etaSec !== null,
+    );
+    if (open.length) await world.hospitals.choose(v.id, open[0].hospitalId);
+  }
   const waves = world.greenWave.candidates().sort((a, b) => a.tilesAhead - b.tilesAhead);
   for (const c of waves) world.greenWave.activate(c.intersectionId);
 }

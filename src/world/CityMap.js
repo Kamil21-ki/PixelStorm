@@ -8,8 +8,10 @@ import {
   DEPOT_SERVICES,
   FLAMMABILITY_RANGE,
   GID_FLAGS_MASK,
+  HOSPITAL_SPECIALTIES,
   IMPASSABLE_TERRAIN,
   OBJECT_LAYERS,
+  OPTIONAL_OBJECT_LAYERS,
   ROAD_TYPES,
   TERRAIN_TYPES,
   TILE_LAYERS,
@@ -34,6 +36,7 @@ export class CityMap {
     this.districts = rest.districts;
     this.depots = rest.depots;
     this.cameraSlots = rest.cameraSlots;
+    this.hospitals = rest.hospitals ?? [];
     this._intersectionById = network.intersectionById;
   }
 
@@ -128,6 +131,7 @@ class TiledParser {
       districts: this.parseDistricts(),
       depots: this.parseDepots(grid),
       cameraSlots: this.parseCameraSlots(),
+      hospitals: this.parseHospitals(grid),
     });
   }
 
@@ -169,6 +173,9 @@ class TiledParser {
     visit(layers);
     for (const name of TILE_LAYERS) this.requireLayer(byName, name, 'tilelayer');
     for (const name of OBJECT_LAYERS) this.requireLayer(byName, name, 'objectgroup');
+    for (const name of OPTIONAL_OBJECT_LAYERS) {
+      if (byName.has(name)) this.requireLayer(byName, name, 'objectgroup');
+    }
     return byName;
   }
 
@@ -270,7 +277,7 @@ class TiledParser {
   }
 
   objects(layerName) {
-    return this.layers.get(layerName).objects ?? [];
+    return this.layers.get(layerName)?.objects ?? [];
   }
 
   objectLoc(layer, obj) {
@@ -352,21 +359,50 @@ class TiledParser {
         );
       }
       const tile = this.pointTile('depots', obj);
-      const access = [
-        [tile.x, tile.y],
-        [tile.x, tile.y - 1],
-        [tile.x + 1, tile.y],
-        [tile.x, tile.y + 1],
-        [tile.x - 1, tile.y],
-      ].find(([x, y]) => grid.isPassable(x, y));
-      if (!access) this.fail(loc, 'baza nie przylega do drogi (sprawdź 4 sąsiednie kafle)');
-      return {
-        id: obj.id,
-        name: obj.name,
-        service,
-        tile,
-        accessTile: { x: access[0], y: access[1] },
-      };
+      const accessTile = this.accessTileFor(grid, tile);
+      if (!accessTile) this.fail(loc, 'baza nie przylega do drogi (sprawdź 4 sąsiednie kafle)');
+      return { id: obj.id, name: obj.name, service, tile, accessTile };
+    });
+  }
+
+  // Kafel wjazdu: sam punkt albo sąsiad (4 kierunki) będący drogą.
+  accessTileFor(grid, tile) {
+    const access = [
+      [tile.x, tile.y],
+      [tile.x, tile.y - 1],
+      [tile.x + 1, tile.y],
+      [tile.x, tile.y + 1],
+      [tile.x - 1, tile.y],
+    ].find(([x, y]) => grid.isPassable(x, y));
+    return access ? { x: access[0], y: access[1] } : null;
+  }
+
+  parseHospitals(grid) {
+    const names = new Set();
+    return this.objects('hospitals').map((obj) => {
+      const loc = this.objectLoc('hospitals', obj);
+      const { capacity, specialty } = this.props(obj);
+      if (!obj.name) this.fail({ ...loc, field: 'name' }, 'szpital musi mieć nazwę');
+      if (names.has(obj.name)) {
+        this.fail({ ...loc, field: 'name' }, `powtórzona nazwa "${obj.name}"`);
+      }
+      names.add(obj.name);
+      if (!Number.isInteger(capacity) || capacity <= 0) {
+        this.fail(
+          { ...loc, field: 'capacity' },
+          'brak lub błędna wartość - oczekiwano dodatniej liczby całkowitej',
+        );
+      }
+      if (!HOSPITAL_SPECIALTIES.includes(specialty)) {
+        this.fail(
+          { ...loc, field: 'specialty' },
+          `"${specialty}" - dozwolone: ${HOSPITAL_SPECIALTIES.join(', ')}`,
+        );
+      }
+      const tile = this.pointTile('hospitals', obj);
+      const accessTile = this.accessTileFor(grid, tile);
+      if (!accessTile) this.fail(loc, 'szpital nie przylega do drogi (sprawdź 4 sąsiednie kafle)');
+      return { id: obj.id, name: obj.name, capacity, specialty, tile, accessTile };
     });
   }
 

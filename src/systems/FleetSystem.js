@@ -19,6 +19,8 @@ export class FleetSystem {
     this.vehicles = [];
     this.routeTokens = new Map(); // unitId -> numer ostatniego zapytania o trasę
     this.comms = null; // CommsSystem (opcjonalnie): bez zasięgu brak meldunku o przybyciu
+    // (v) => bool; HospitalSystem: true = wóz zabrał poszkodowanych i nie wraca jeszcze do bazy.
+    this.onSceneComplete = null;
 
     this.onTileBlocked = (tile) => this.rerouteThrough(tile);
     this.onTileUnblocked = () => this.retryWaiting();
@@ -137,6 +139,20 @@ export class FleetSystem {
     } else v.waitForRoute();
   }
 
+  // Wóz z pacjentami jedzie do szpitala (target: kafel wjazdu). -> Promise<boolean>
+  async transport(unitId, target, hospitalId) {
+    const v = this.get(unitId);
+    if (!v || v.state !== S.LOADED || !v.patients) return false;
+    const token = this.nextToken(unitId);
+    const route = await this.pathfinder.findPath(v.routeOrigin(), target);
+    if (this.isStale(unitId, token) || v.state !== S.LOADED) return false;
+    if (!route) return false;
+    v.patients.hospitalId = hospitalId;
+    v.setRoute(S.TRANSPORTING, route, target);
+    this.refreshEta(v);
+    return true;
+  }
+
   // Pojazdy, których pozostała trasa przechodzi przez zablokowany kafel.
   rerouteThrough(tile) {
     const hit = this.vehicles.filter(
@@ -185,7 +201,7 @@ export class FleetSystem {
       const result = v.update(dtSec, speedFactorAt, canEnter);
       if (traffic && v.isMoving && v.nextTile) this.refreshEta(v);
       if (result === 'arrived') this.onArrived(v);
-      else if (result === 'sceneDone') this.returnToBase(v);
+      else if (result === 'sceneDone') this.onSceneDone(v);
     }
     this.releaseHeldArrivals();
   }
@@ -220,6 +236,11 @@ export class FleetSystem {
     }
   }
 
+  onSceneDone(v) {
+    if (this.onSceneComplete?.(v)) return;
+    this.returnToBase(v);
+  }
+
   onArrived(v) {
     if (v.state === S.EN_ROUTE) {
       const incidentId = v.incidentId;
@@ -230,6 +251,10 @@ export class FleetSystem {
       }
       v.setOnScene(this.balance.unitReturnDelaySec);
       this.bus.emit('unit:arrived', { unitId: v.id, incidentId });
+    } else if (v.state === S.TRANSPORTING) {
+      const hospitalId = v.patients?.hospitalId ?? null;
+      v.setLoaded();
+      this.bus.emit('unit:at-hospital', { unitId: v.id, hospitalId });
     } else if (v.state === S.RETURNING) {
       v.setIdle();
       this.bus.emit('unit:returned', { unitId: v.id });

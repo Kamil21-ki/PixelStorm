@@ -16,16 +16,35 @@ const REPUBLISH_EVENTS = [
   'sensor:warned',
   'comms:lost',
   'comms:restored',
+  'unit:loaded',
+  'transport:started',
+  'hospital:admitted',
+  'hospital:rejected',
+  'hospital:discharged',
 ];
 
 export class UiBridge {
-  constructor({ bus, clock, incidents, fleet, dispatch, greenWave, map, minigames, onMenu }) {
+  constructor({
+    bus,
+    clock,
+    incidents,
+    fleet,
+    dispatch,
+    greenWave,
+    map,
+    minigames,
+    hospitals = null,
+    onMenu,
+  }) {
     Object.assign(this, { bus, clock, incidents, fleet, dispatch, greenWave, map, minigames });
+    this.hospitals = hospitals;
     this.onMenu = onMenu;
     this.handlers = [
       ['clock:request', ({ scale }) => this.setScale(scale)],
       ['ui:options-request', ({ incidentId }) => this.sendOptions(incidentId)],
       ['ui:dispatch-request', (req) => this.sendDispatch(req)],
+      ['ui:transport-options-request', ({ unitId }) => this.sendTransportOptions(unitId)],
+      ['ui:transport-request', (req) => this.sendTransport(req)],
       ['ui:greenwave-request', ({ unitId }) => this.greenWaveFor(unitId)],
       ['ui:menu-request', () => this.onMenu?.()],
       ['ui:warn-request', ({ incidentId }) => this.warn(incidentId)],
@@ -63,6 +82,20 @@ export class UiBridge {
   async sendDispatch({ unitId, incidentId }) {
     const result = await this.dispatch.dispatch(unitId, incidentId);
     this.bus.emit('ui:dispatch-result', { unitId, incidentId, ...result });
+  }
+
+  async sendTransportOptions(unitId) {
+    const options = (await this.hospitals?.getOptions(unitId)) ?? [];
+    this.bus.emit('ui:transport-options', { unitId, options });
+  }
+
+  async sendTransport({ unitId, hospitalId }) {
+    const result = (await this.hospitals?.choose(unitId, hospitalId)) ?? {
+      ok: false,
+      reason: 'unknownHospital',
+    };
+    this.bus.emit('ui:transport-result', { unitId, hospitalId, ...result });
+    this.publish();
   }
 
   // Pierwsze wolne skrzyżowanie na trasie wozu; odmowy zgłasza sam system (greenwave:rejected).
@@ -123,6 +156,7 @@ export class UiBridge {
       state: v.waitingForRoute ? 'waiting' : v.state,
       etaSec: v.isMoving ? v.etaSec : null,
       incidentId: v.incidentId,
+      patients: v.patients ? { count: v.patients.count, need: v.patients.need } : null,
       linked: this.fleet.comms ? this.fleet.comms.isUnitLinked(v) : true,
       canGreenWave:
         v.state === VEHICLE_STATES.EN_ROUTE && this.greenWave.routeIntersections(v).length > 0,
@@ -135,6 +169,7 @@ export class UiBridge {
       timeScale: this.clock.timeScale,
       incidents: this.incidents.incidents.map((i) => this.incidentSnapshot(i)),
       units: this.fleet.vehicles.map((v) => this.unitSnapshot(v)),
+      hospitals: this.hospitals?.status() ?? [],
     };
   }
 

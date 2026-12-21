@@ -330,6 +330,9 @@ export class DebriefScene extends Phaser.Scene {
     }
     const lines = [
       `Uratowane osoby: ${report.peopleSaved} (+${report.peoplePoints} pkt)`,
+      ...(report.patientsTotal > 0
+        ? [`Przewiezieni poszkodowani: ${report.patientsDelivered}/${report.patientsTotal}`]
+        : []),
       `Straty w infrastrukturze: ${Math.round(report.infrastructureLoss)}`,
       `Czas dyżuru: ${Math.round(result.elapsedSec)} s`,
     ];

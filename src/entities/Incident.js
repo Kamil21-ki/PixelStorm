@@ -12,6 +12,8 @@ export const INCIDENT_TYPES = Object.freeze(['fire', 'collision', 'hazard', 'tec
 export const SEVERITY_LIMITS = Object.freeze({ min: 1, max: 5 });
 export const LOCATION_ACCURACY = Object.freeze({ EXACT: 'exact', APPROXIMATE: 'approximate' });
 export const PLACEMENTS = Object.freeze(['building', 'road']);
+// Rodzaj obrażeń poszkodowanych = specjalizacja szpitala, która leczy je najlepiej.
+export const PATIENT_NEEDS = Object.freeze(['general', 'trauma', 'burn']);
 const SERVICES = ['fire', 'ambulance', 'police'];
 const SEVERITY_MIN = 1;
 const SEVERITY_MAX = 5;
@@ -61,6 +63,12 @@ export function validateTemplates(data) {
     if (loc.accuracy === LOCATION_ACCURACY.APPROXIMATE && !(loc.radiusTiles > 0)) {
       fail(id, 'location.radiusTiles', 'oczekiwano liczby > 0');
     }
+    if (t.casualties !== undefined) {
+      const c = t.casualties;
+      if (!PATIENT_NEEDS.includes(c?.need))
+        fail(id, 'casualties.need', `dozwolone: ${PATIENT_NEEDS}`);
+      if (!(c.perSeverity > 0)) fail(id, 'casualties.perSeverity', 'oczekiwano liczby > 0');
+    }
     if (!(t.timeLimitSec > 0)) fail(id, 'timeLimitSec', 'oczekiwano liczby > 0');
     for (const a of t.hiddenAttributes ?? []) {
       if (!a.id || !a.name || !(a.chance >= 0 && a.chance <= 1)) {
@@ -93,12 +101,24 @@ function scatter(p, r, rng, bounds) {
   };
 }
 
+// Poszkodowani wymagający transportu do szpitala (bez losowania: zależą od powagi).
+// -> { need, total, waiting, onBoard, deliveries[] } albo null, gdy szablon nie ma ofiar.
+// waiting: czekają na miejscu; onBoard: w karetkach; deliveries: { count, fit, deliverySec, hospitalId }.
+export function patientsFor(template, severity) {
+  const c = template.casualties;
+  if (!c) return null;
+  const total = Math.floor(severity * c.perSeverity);
+  if (total <= 0) return null;
+  return { need: c.need, total, waiting: total, onBoard: 0, deliveries: [] };
+}
+
 export class Incident {
   // Zgłoszenie z szablonu: losuje powagę, atrybuty ukryte i (dla approximate)
   // zgłoszony środek obszaru poszukiwań. bounds: { width, height } mapy.
   static fromTemplate({ id, templateId, template, position, districtId, nowSec, rng, bounds }) {
     const loc = template.location;
     const approximate = loc.accuracy === LOCATION_ACCURACY.APPROXIMATE;
+    const severity = randInt(rng, template.severity.min, template.severity.max);
     return new Incident({
       id,
       templateId,
@@ -106,7 +126,7 @@ export class Incident {
       name: template.name,
       position,
       districtId,
-      severity: randInt(rng, template.severity.min, template.severity.max),
+      severity,
       requiredServices: template.requiredServices,
       accuracy: loc.accuracy,
       radiusTiles: approximate ? loc.radiusTiles : 0,
@@ -121,6 +141,7 @@ export class Incident {
         })),
       timeLimitSec: template.timeLimitSec,
       createdAtSec: nowSec,
+      patients: patientsFor(template, severity),
     });
   }
 
@@ -155,6 +176,7 @@ export class Incident {
     this.peopleSaved = 0; // uratowani w minigrach (effects.peopleSaved)
     this.recommendedUnits = null; // zalecane służby po skanie wideo AI (effects.recommendedUnits)
     this.scanned = false; // skaner wideo AI już użyty
+    this.patients = props.patients ?? null; // poszkodowani do transportu (patrz patientsFor)
     this.rescueReport = null; // raport z ratownictwa technicznego: { extractionSec, victimStates }
   }
 

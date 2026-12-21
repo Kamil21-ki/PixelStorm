@@ -913,6 +913,25 @@
       "radiusTiles": 3
     }
   },
+  "hospitals": {
+    "initialOccupancy": 0.5,
+    "treatmentSec": {
+      "general": 40,
+      "trauma": 55,
+      "burn": 70
+    },
+    "fit": {
+      "match": {
+        "treatmentFactor": 1
+      },
+      "partial": {
+        "treatmentFactor": 1.4
+      },
+      "mismatch": {
+        "treatmentFactor": 2.2
+      }
+    }
+  },
   "incidents": {
     "randomSpawn": true,
     "spawnIntervalSec": 30,
@@ -941,6 +960,19 @@
     },
     "infrastructure": {
       "lossCap": 1500
+    },
+    "transport": {
+      "weight": 0.2,
+      "timeWeight": 0.4,
+      "fitCredit": {
+        "match": 1,
+        "partial": 0.6,
+        "mismatch": 0.2
+      },
+      "delivery": {
+        "fastSec": 40,
+        "slowSec": 150
+      }
     },
     "verdicts": {
       "excellentReactionSec": 60,

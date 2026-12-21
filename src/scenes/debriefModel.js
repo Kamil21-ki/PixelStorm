@@ -1,7 +1,8 @@
-import { CATEGORIES, VERDICTS } from '../systems/ScoringSystem.js';
+import { CATEGORIES, TRANSPORT_CATEGORY, VERDICTS } from '../systems/ScoringSystem.js';
 
 // Teksty i formatowanie ekranu podsumowania (czyste funkcje, bez Phasera).
 export const CATEGORY_LABELS = {
+  transport: 'Transport poszkodowanych',
   reaction: 'Czas reakcji',
   rescue: 'Opanowane zgłoszenia',
   dispatch: 'Dobór jednostek',
@@ -48,7 +49,9 @@ export function formatUnits(row) {
 export const percent = (v) => `${Math.round(v * 100)}%`;
 
 export function categoryRows(report) {
-  return CATEGORIES.map((id) => ({ id, label: CATEGORY_LABELS[id], ...report.categories[id] }));
+  return [...CATEGORIES, TRANSPORT_CATEGORY]
+    .filter((id) => report.categories[id])
+    .map((id) => ({ id, label: CATEGORY_LABELS[id], ...report.categories[id] }));
 }
 
 export function formatMoney(n) {

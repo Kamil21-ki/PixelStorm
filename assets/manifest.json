@@ -199,6 +199,22 @@
         "color": "vehicle.police"
       }
     },
+    "icon.hospital": {
+      "frame": {
+        "w": 28,
+        "h": 28
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.875,
+      "placeholder": {
+        "shape": "box",
+        "color": "paper",
+        "label": "+"
+      }
+    },
     "icon.pin.fire": {
       "frame": {
         "w": 28,

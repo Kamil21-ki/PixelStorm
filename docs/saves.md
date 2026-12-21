@@ -19,7 +19,9 @@ brakuje migracji, plik przekracza 1 MB albo migawka nie przechodzi walidacji.
 Migawka (`ShiftSnapshot.captureShiftState`, format `SHIFT_STATE_FORMAT`): czas gry, skala czasu,
 budżet i wyposażenie centrum, zgłoszenia (wraz z kolejką następstw i ziarnem RNG), pozycje i stany
 wozów (trasy, ETA, liczniki), pożary (kafle, wygasłe kafle, ziarno RNG), sygnalizacja i Zielona Fala,
-pogoda, zasilanie, łączność, czujniki IoT, LPR, ocena, przebieg dyżuru i telemetria, kolejka minigier.
+pogoda, zasilanie, łączność, czujniki IoT, LPR, ocena, przebieg dyżuru i telemetria, kolejka minigier,
+zajęte łóżka szpitali (sekcja `hospitals`) i pacjenci na pokładzie karetek. Zapisy sprzed szpitali
+(bez sekcji `hospitals`) wczytują się ze szpitalami o początkowym obłożeniu.
 Nie zapisujemy tego, co wynika z plików dyżuru i mapy (harmonogram - tylko ile pozycji zostało).
 
 Wczytanie: świat budujemy od nowa z pliku dyżuru, potem `applyShiftState`. Menu przed wejściem

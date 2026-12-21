@@ -101,6 +101,24 @@ Kafle poza poligonami (np. rzeka) nie należą do żadnej dzielnicy.
 Punkt musi leżeć na drodze albo na kaflu przylegającym (4 kierunki) do drogi;
 ten kafel drogi staje się wjazdem (`accessTile`).
 
+#### `hospitals` — szpitale (punkty, warstwa opcjonalna)
+
+| Pole / właściwość | Typ    | Wartości                                                     |
+| ----------------- | ------ | ------------------------------------------------------------ |
+| Name              | string | unikalna nazwa, np. `Szpital Miejski`                        |
+| `capacity`        | int    | liczba łóżek, > 0                                            |
+| `specialty`       | string | `general` (ogólny), `trauma` (urazowy), `burn` (oparzeniowy) |
+
+Punkt musi leżeć na drodze albo na kaflu przylegającym (4 kierunki) do drogi;
+ten kafel drogi staje się wjazdem (`accessTile`), jak przy `depots`.
+
+Warstwa jest **opcjonalna**: mapa bez niej nie ma szpitali, a poszkodowani nie
+wymagają transportu (ocena pomija kategorię transportu). Z szpitalami karetka
+po akcji zabiera poszkodowanych i gracz wybiera szpital docelowy. Specjalizacja
+decyduje o czasie leczenia i ocenie: ta sama co rodzaj obrażeń = pełne
+dopasowanie, szpital ogólny = częściowe, inna specjalizacja = niedopasowanie
+(dłuższe leczenie, niższa ocena). Liczby w `balance.hospitals` i `balance.scoring.transport`.
+
 #### `cameraSlots` — miejsca na kamery AI (punkty)
 
 Bez wymaganych właściwości. Punkt musi leżeć w granicach mapy.
@@ -126,6 +144,7 @@ Punkt musi leżeć na kaflu drogi.
 - `districts`: `{ id, name, polygon }` (polygon w pikselach), `districtAt(x, y)`.
 - `depots`: `{ id, name, service, tile, accessTile }`.
 - `cameraSlots`: `{ id, tile }`.
+- `hospitals`: `{ id, name, capacity, specialty, tile, accessTile }` (pusta lista bez warstwy).
 
 ## Mapa testowa
 
@@ -143,6 +162,9 @@ Punkt musi leżeć na kaflu drogi.
 | 6   | `buildings` | `kind: office`, `flammability: 0.4`      |
 | 7   | `buildings` | `kind: residential`, `flammability: 0.7` |
 | 8   | `buildings` | `kind: public`, `flammability: 0.3`      |
+
+Warstwa `hospitals` ma dwa szpitale: `Szpital Miejski` (ogólny, 6 łóżek,
+Centrum biurowe) i `Centrum Urazowe` (urazowy, 4 łóżka, Dzielnica mieszkalna).
 
 Obraz tilesetu (`assets/tiles/city-placeholder.png`) jeszcze nie istnieje:
 gra rysuje kafle zastępczo kolorami z właściwości, więc obraz nie wpływa

@@ -6,7 +6,8 @@ import { computeStars, summarize } from './shiftScoring.js';
 // cfg: balance.shifts { overtimeGraceSec }; scoring: ScoringSystem (opcjonalnie) - raport w wyniku;
 // power: PowerGrid (opcjonalnie) - dyżur nie kończy się przed zapowiedzianymi awariami;
 // isDebug: () => bool - czy użyto narzędzi balansu (DebugTools);
-// pending: systemy z `hasPending` (czujniki, LPR) - dyżur czeka na ich zaplanowane zdarzenia.
+// pending: systemy z `hasPending` (czujniki, LPR) - dyżur czeka na ich zaplanowane zdarzenia;
+// hospitals: HospitalSystem (opcjonalnie) - dyżur nie kończy się, dopóki wozy wiozą poszkodowanych.
 export class ShiftRunner {
   constructor({
     shift,
@@ -17,9 +18,20 @@ export class ShiftRunner {
     scoring = null,
     power = null,
     pending = [],
+    hospitals = null,
     isDebug = () => false,
   }) {
-    Object.assign(this, { shift, incidents, bus, cfg, scoring, power, pending, isDebug });
+    Object.assign(this, {
+      shift,
+      incidents,
+      bus,
+      cfg,
+      scoring,
+      power,
+      pending,
+      hospitals,
+      isDebug,
+    });
     this.messages = [...timeline.messages];
     this.weather = [...timeline.weather];
     this.createdAt = new Map();
@@ -80,7 +92,7 @@ export class ShiftRunner {
     if (this.ended) return;
     this.applyDue();
     const t = this.incidents.timeSec;
-    const idle = this.incidents.active().length === 0;
+    const idle = this.incidents.active().length === 0 && !this.hospitals?.hasPending;
     const allScheduled =
       this.incidents.schedule.length === 0 &&
       this.incidents.followUps.length === 0 &&

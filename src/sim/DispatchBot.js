@@ -45,6 +45,7 @@ export class DispatchBot {
       if (this.now() < this.busyUntil) break;
       if (this.now() >= this.noticeAt.get(inc.id)) await this.serve(inc);
     }
+    await this.transport();
     if (this.now() >= this.busyUntil) this.greenWave();
     this.warnOccupants();
   }
@@ -72,6 +73,21 @@ export class DispatchBot {
         this.sent++;
         options.splice(options.indexOf(pick), 1);
       }
+    }
+  }
+
+  // Karetki z poszkodowanymi: najlepszy szpital z wolnym miejscem; początkujący bywa pochopny
+  // i wybiera po prostu najbliższy (bez względu na specjalizację).
+  async transport() {
+    const { hospitals } = this.world;
+    for (const v of hospitals.loadedUnits()) {
+      if (this.now() < this.busyUntil) break;
+      const open = (await hospitals.getOptions(v.id)).filter((o) => !o.full && o.etaSec !== null);
+      if (open.length === 0) continue;
+      const wrong = this.rng() < this.skill.misdispatchChance;
+      const pick = wrong ? open.reduce((a, b) => (b.etaSec < a.etaSec ? b : a)) : open[0];
+      const res = await hospitals.choose(v.id, pick.hospitalId);
+      if (res.ok) this.spend(this.skill.actionSec);
     }
   }
 
