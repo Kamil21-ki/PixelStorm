@@ -37,7 +37,11 @@ const VEHICLE_FIELDS = [
   'stoppedAtLight',
   'lostAtLightsSec',
   'patients',
+  'fatigue',
+  'resources',
+  'refilling',
 ];
+const RESOURCE_FIELDS = ['fatigue', 'resources', 'refilling'];
 const LIGHT_FIELDS = ['phase', 'elapsed', 'forcedAxis', 'forcedLeft', 'releaseLeft', 'powered'];
 const LPR_FIELDS = ['status', 'path', 'progress', 'track', 'lastSeenSec', 'impacted'];
 const SENSOR_FIELDS = ['state', 'incidentId', 'redAtSec', 'warned', 'reacted'];
@@ -321,8 +325,15 @@ export function applyShiftState(world, state) {
   fleet.routeTokens = new Map(s.fleet.routeTokens);
   for (const saved of s.fleet.vehicles) {
     const v = fleet.get(saved.id);
-    for (const f of VEHICLE_FIELDS) v[f] = saved[f];
+    for (const f of VEHICLE_FIELDS) if (!RESOURCE_FIELDS.includes(f)) v[f] = saved[f];
     v.patients ??= null; // starsze zapisy nie znają pacjentów
+    // Zasoby: pojemność z bieżących ulepszeń, stan ze zapisu (starsze zapisy: pełne zasoby).
+    const fresh = v.resources;
+    for (const [id, r] of Object.entries(saved.resources ?? {})) {
+      if (fresh[id]) fresh[id].value = Math.min(r.value, fresh[id].capacity);
+    }
+    v.fatigue = saved.fatigue ?? 0;
+    v.refilling = saved.refilling ?? false;
   }
 
   // Szpitale: zajęte łóżka z czasami do wypisu.

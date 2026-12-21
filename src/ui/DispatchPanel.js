@@ -194,7 +194,13 @@ export class DispatchPanel {
       send.disabled = true;
       this.bus.emit('ui:dispatch-request', { unitId: o.unitId, incidentId });
     });
-    send.disabled = o.etaSec === null;
+    send.disabled = o.etaSec === null || Boolean(o.blocked);
+    if (o.blocked) {
+      li.classList.add('is-blocked');
+      info.append(el('span', 'unit-option__warn', `⚠ Za mało zasobów: ${o.blocked}`));
+    } else if (o.tired) {
+      info.append(el('span', 'unit-option__warn', `⚠ Zmęczenie załogi ${o.fatigue}%`));
+    }
     li.append(info, eta, send);
     return li;
   }

@@ -8,6 +8,7 @@ export const DISPATCH_ERRORS = Object.freeze({
   INCIDENT_CLOSED: 'incidentClosed',
   NO_ROUTE: 'noRoute',
   NO_COMMS: 'noComms',
+  LOW_RESOURCES: 'lowResources',
 });
 
 // Dysponowanie: dobór wolnych jednostek z ETA i wysyłanie ich do zgłoszeń.
@@ -72,13 +73,24 @@ export class DispatchSystem {
               estimateTravelSec(route.cost, v.topSpeed, v.acceleration))
             : null,
           matches: incident.knownServices.includes(v.service),
+          // Za mało zasobów: jednostka musi wrócić do uzupełnienia, nie wolno jej wysłać.
+          blocked: this.fleet.dispatchBlock(v)?.name ?? null,
+          fatigue: Math.round(v.fatigue),
+          tired: this.fleet.resourcesCfg
+            ? v.fatigue >= this.fleet.resourcesCfg.fatigue.warnAt
+            : false,
         };
       }),
     );
-    const rank = (o) => [o.matches ? 0 : 1, o.etaSec === null ? 1 : 0, o.etaSec ?? 0];
+    const rank = (o) => [
+      o.blocked ? 1 : 0,
+      o.matches ? 0 : 1,
+      o.etaSec === null ? 1 : 0,
+      o.etaSec ?? 0,
+    ];
     return options.sort((a, b) => {
       const [ra, rb] = [rank(a), rank(b)];
-      return ra[0] - rb[0] || ra[1] - rb[1] || ra[2] - rb[2];
+      return ra[0] - rb[0] || ra[1] - rb[1] || ra[2] - rb[2] || ra[3] - rb[3];
     });
   }
 
@@ -90,6 +102,7 @@ export class DispatchSystem {
     if (!incident) return { ok: false, reason: DISPATCH_ERRORS.UNKNOWN_INCIDENT };
     if (!incident.canDispatch) return { ok: false, reason: DISPATCH_ERRORS.INCIDENT_CLOSED };
     if (v.state !== VEHICLE_STATES.IDLE) return { ok: false, reason: DISPATCH_ERRORS.UNIT_BUSY };
+    if (this.fleet.dispatchBlock(v)) return { ok: false, reason: DISPATCH_ERRORS.LOW_RESOURCES };
     if (this.fleet.comms && !this.fleet.comms.isUnitLinked(v))
       return { ok: false, reason: DISPATCH_ERRORS.NO_COMMS };
     let sent = false;

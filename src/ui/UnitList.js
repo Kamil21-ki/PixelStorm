@@ -1,6 +1,17 @@
 import { el, button, syncChildren } from './dom.js';
 import { SERVICE_ICONS, UNIT_STATUS, formatCountdown } from './uiModel.js';
 
+function createBar() {
+  const root = el('div', 'unit-bar');
+  const label = el('span', 'unit-bar__label');
+  const track = el('span', 'unit-bar__track');
+  const fill = el('span', 'unit-bar__fill');
+  track.append(fill);
+  const value = el('span', 'unit-bar__value');
+  root.append(label, track, value);
+  return { root, label, fill, value };
+}
+
 // Prawa kolumna: jednostki ze statusami (ikona + etykieta), ETA i Zielona Fala.
 export class UnitList {
   constructor({ bus, parent }) {
@@ -39,6 +50,9 @@ export class UnitList {
       status: el('span', 'unit__status'),
       eta: el('span', 'unit__eta'),
       target: el('span', 'unit__target'),
+      warn: el('span', 'unit__warn'),
+      bars: el('div', 'unit__bars'),
+      barMap: new Map(),
     };
     const top = el('div', 'unit__top');
     top.append(refs.name, refs.eta);
@@ -46,7 +60,7 @@ export class UnitList {
       this.bus.emit('ui:greenwave-request', { unitId: u.id }),
     );
     refs.wave.title = 'Wymuś zielone światło na najbliższym skrzyżowaniu trasy';
-    li.append(top, refs.status, refs.target, refs.wave);
+    li.append(top, refs.status, refs.target, refs.bars, refs.warn, refs.wave);
     li.addEventListener('click', (e) => {
       if (e.target.closest('button') || !li.dataset.incidentId) return;
       this.bus.emit('incident:focus', { id: li.dataset.incidentId, source: 'list' });
@@ -60,10 +74,44 @@ export class UnitList {
     li.dataset.incidentId = u.incidentId ?? '';
     li.classList.toggle('is-clickable', Boolean(u.incidentId));
     refs.name.textContent = `${SERVICE_ICONS[u.service] ?? ''} ${u.name}`;
-    refs.status.textContent = `${st.icon} ${st.label}`;
+    refs.status.textContent =
+      u.state === 'idle' && u.refilling ? '⛽ Uzupełnianie w bazie' : `${st.icon} ${st.label}`;
     refs.eta.textContent = u.etaSec === null ? '' : `ETA ${formatCountdown(u.etaSec)}`;
     refs.target.textContent = u.incidentId ? `→ ${names.get(u.incidentId) ?? u.incidentId}` : '';
     refs.wave.hidden = !u.canGreenWave;
+    this.updateBars(li, refs, u);
+  }
+
+  // Paski zasobów i zmęczenia; ostrzeżenie tekstem (nie tylko kolorem).
+  updateBars(li, refs, u) {
+    const items = [
+      ...(u.resources ?? []).map((r) => ({ id: r.id, label: r.name, pct: r.pct, bad: r.low })),
+      ...(u.fatigue === undefined
+        ? []
+        : [{ id: 'fatigue', label: 'Zmęczenie', pct: u.fatigue, bad: u.tired }]),
+    ];
+    for (const it of items) {
+      let bar = refs.barMap.get(it.id);
+      if (!bar) {
+        bar = createBar();
+        refs.barMap.set(it.id, bar);
+        refs.bars.append(bar.root);
+      }
+      bar.label.textContent = it.label;
+      bar.value.textContent = `${it.pct}%`;
+      bar.fill.style.width = `${it.pct}%`;
+      bar.root.classList.toggle('is-bad', it.bad);
+      bar.root.setAttribute(
+        'aria-label',
+        `${it.label}: ${it.pct}%${it.bad ? ' - ostrzeżenie' : ''}`,
+      );
+    }
+    const low = (u.resources ?? []).filter((r) => r.low).map((r) => r.name);
+    const warns = [];
+    if (low.length) warns.push(`Niski stan: ${low.join(', ')}`);
+    if (u.tired) warns.push('Załoga zmęczona - jedzie wolniej i gorzej radzi sobie w akcji');
+    refs.warn.textContent = warns.length ? `⚠ ${warns.join('. ')}` : '';
+    li.classList.toggle('has-warning', warns.length > 0);
   }
 
   destroy() {

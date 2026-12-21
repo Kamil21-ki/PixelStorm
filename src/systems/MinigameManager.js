@@ -1,5 +1,6 @@
 import { MinigameRun, validateDuration } from '../minigames/MinigameRun.js';
 import { applyMinigameEffects } from './MinigameEffects.js';
+import { minigameMultiplier, scaleOutcome } from './ResourceLogic.js';
 
 // Uruchamia minigry po unit:arrived, zbiera wynik, stosuje effects do zgłoszenia.
 // Czysta logika: scenę-nakładkę otwiera `launcher` ({ open(type, params), close(type) }).
@@ -14,6 +15,7 @@ export class MinigameManager {
     this.slowMotion = slowMotion;
     this.config = balance.minigames;
     this.limits = balance.minigameDurationSec;
+    this.resourcesCfg = balance.resources ?? null;
     this.launcher = launcher;
     this.active = null; // { type, incidentId, unitId, run }
     this.queue = []; // oczekujące przyjazdy: { unitId, incidentId }
@@ -169,8 +171,14 @@ export class MinigameManager {
     return outcome ? this.finalize(outcome) : null;
   }
 
-  finalize(outcome) {
+  finalize(rawOutcome) {
     const { type, unitId } = this.active;
+    // Zmęczona załoga pogarsza wynik i skutki akcji (mnożnik z balance.resources).
+    const unit = unitId ? this.fleet.get(unitId) : null;
+    const outcome =
+      unit && this.resourcesCfg && Number.isFinite(unit.fatigue)
+        ? scaleOutcome(rawOutcome, minigameMultiplier(unit.fatigue, this.resourcesCfg))
+        : rawOutcome;
     this.active = null;
     this.slowMotion.exit();
     const applied = applyMinigameEffects({

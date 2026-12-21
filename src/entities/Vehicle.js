@@ -26,7 +26,8 @@ export class Vehicle {
     this.service = spec.service;
     this.depotId = depotId;
     this.homeTile = { ...homeTile };
-    this.topSpeed = spec.speed * speedScale; // kafle/s przy speedFactor = 1
+    this.baseTopSpeed = spec.speed * speedScale; // kafle/s przy speedFactor = 1
+    this.speedModifier = 1; // zmęczenie załogi i pusty bak (ResourceLogic)
     this.acceleration = spec.acceleration * speedScale;
 
     this.state = VEHICLE_STATES.IDLE;
@@ -44,9 +45,20 @@ export class Vehicle {
     this.waitingForRoute = false;
     this.stoppedAtLight = false; // stoi na czerwonym
     this.lostAtLightsSec = 0; // suma czasu straconego na światłach
+    // Zasoby: { id: { value, capacity } }; zmęczenie 0-100 (ResourceLogic).
+    this.resources = Object.fromEntries(
+      (spec.resources ?? []).map((r) => [r.id, { value: r.capacity, capacity: r.capacity }]),
+    );
+    this.fatigue = 0;
+    this.refilling = false;
+    this.lowWarned = {};
     this.patientCapacity = spec.patientCapacity ?? 0;
     // Pacjenci na pokładzie: { count, need, incidentId, loadedAtSec, hospitalId } albo null.
     this.patients = null;
+  }
+
+  get topSpeed() {
+    return this.baseTopSpeed * this.speedModifier;
   }
 
   get isMoving() {

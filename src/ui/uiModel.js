@@ -39,6 +39,7 @@ export const DISPATCH_ERROR_LABELS = {
   unitBusy: 'Jednostka jest zajęta.',
   incidentClosed: 'Zgłoszenie jest już zamknięte.',
   noRoute: 'Brak przejazdu do miejsca zdarzenia.',
+  lowResources: 'Za mało zasobów - jednostka musi wrócić do bazy i się uzupełnić.',
   noComms: 'Jednostka poza zasięgiem łączności - nie przyjmuje rozkazów.',
   unknownUnit: 'Nieznana jednostka.',
   unknownIncident: 'Nieznane zgłoszenie.',

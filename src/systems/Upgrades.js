@@ -22,7 +22,7 @@ function checkEffect(e, ctx, add) {
   }
   if (e.type === 'vehicle') {
     if (!vehicleIds.includes(e.vehicle)) add(`vehicle.vehicle: nieznany wóz "${e.vehicle}"`);
-    for (const k of ['speedPct', 'accelerationPct']) {
+    for (const k of ['speedPct', 'accelerationPct', 'capacityPct', 'refillPct', 'recoveryPct']) {
       if (e[k] !== undefined && !isPos(e[k])) add(`vehicle.${k}: liczba > 0`);
     }
     if (e.capabilities !== undefined && !Array.isArray(e.capabilities)) {
@@ -112,6 +112,7 @@ export function aggregateEffects(catalog, ownedIds) {
         });
         v.speedPct += e.speedPct ?? 0;
         v.accelerationPct += e.accelerationPct ?? 0;
+        for (const k of RESOURCE_BONUSES) if (e[k]) v[k] = (v[k] ?? 0) + e[k];
         v.capabilities.push(...(e.capabilities ?? []));
       }
     }
@@ -119,6 +120,8 @@ export function aggregateEffects(catalog, ownedIds) {
   return total;
 }
 
+// Bonusy zasobów (pojemność, tempo uzupełniania, odpoczynek załogi) w % - patrz ResourceLogic.
+const RESOURCE_BONUSES = ['capacityPct', 'refillPct', 'recoveryPct'];
 const round3 = (v) => Math.round(v * 1000) / 1000;
 
 // Kopia vehicles.json z bonusami floty (prędkość, przyspieszenie, wyposażenie).
@@ -134,6 +137,14 @@ export function applyVehicleEffects(vehicleSpecs, effects) {
           speed: round3(spec.speed * (1 + bonus.speedPct / 100)),
           acceleration: round3(spec.acceleration * (1 + bonus.accelerationPct / 100)),
           capabilities: [...new Set([...spec.capabilities, ...bonus.capabilities])],
+          ...(spec.resources && {
+            resources: spec.resources.map((r) => ({
+              ...r,
+              capacity: round3(r.capacity * (1 + (bonus.capacityPct ?? 0) / 100)),
+            })),
+            refillPct: bonus.refillPct ?? 0,
+            recoveryPct: bonus.recoveryPct ?? 0,
+          }),
         },
       ];
     }),
