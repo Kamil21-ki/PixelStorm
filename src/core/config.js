@@ -1,4 +1,6 @@
 // Stałe techniczne silnika (nie balans gry - ten żyje w data/balance.json).
+import { PALETTES, activePalette } from './palettes.js';
+
 export const GAME_WIDTH = 1280;
 export const GAME_HEIGHT = 720;
 export const BACKGROUND_COLOR = '#0b0f1a';
@@ -75,6 +77,9 @@ export const VEHICLE_RENDER = {
   turnRate: 12, // szybkość wygładzania obrotu (1/s)
   selectRadiusTiles: 0.8,
   pathLineWidth: 3,
+  // Tryb dla zaburzeń widzenia barw: podpis stanu nad wozem (px świata).
+  stateLabelFontPx: 11,
+  stateLabelOffsetPx: 18,
 };
 
 export const DEBUG_KEY = 'F3';
@@ -82,7 +87,6 @@ export const DEBUG_BLOCK_KEY = 'B';
 export const DEBUG_INCIDENT_KEY = 'N';
 export const DEBUG_MINIGAME_KEY = 'F4';
 export const DEBUG_BALANCE_KEY = 'F8';
-export const HEATMAP_KEY = 'H';
 
 // Mapa cieplna (UX, nie balans; promień i progi są w balance.heatmap). Rampa od chłodnego do gorącego.
 export const HEATMAP_UI = {
@@ -117,7 +121,7 @@ export const MINIGAME_UI = {
   buttonPad: { x: 28, y: 14 },
   buttonWin: '#3ddc97',
   buttonLose: '#ff5d5d',
-  hintText: 'Esc - przerwij (porażka z karą)',
+  hintText: 'przerwij (porażka z karą)',
 };
 
 // Taktyczne gaszenie: układ nakładki (px) i kolory; liczby rozgrywki są w balance.json.
@@ -180,9 +184,11 @@ export const RESCUE_UI = {
 };
 
 // Kolory powagi zgłoszenia 1-5 (mapa i panele HTML).
-export const SEVERITY_COLORS = ['#3ddc97', '#b5e04f', '#ffc857', '#ff8c42', '#ff3b3b'];
-export const severityColor = (severity) =>
-  SEVERITY_COLORS[Math.min(SEVERITY_COLORS.length, Math.max(1, severity)) - 1];
+export const SEVERITY_COLORS = PALETTES.standard.severity;
+export const severityColor = (severity) => {
+  const colors = activePalette().severity; // paleta zależy od trybu dla osób z zaburzeniami widzenia barw
+  return colors[Math.min(colors.length, Math.max(1, severity)) - 1];
+};
 
 // Ikona zgłoszenia (rozmiar pinezki wynika z assets/manifest.json).
 export const INCIDENT_RENDER = {
@@ -192,6 +198,17 @@ export const INCIDENT_RENDER = {
   pulseMs: 900, // puls ikony, dopóki nikt nie jedzie
   pulseScale: 0.25,
   hitRadiusTiles: 0.8,
+  // Tryb dla zaburzeń widzenia barw: podpis stanu pod pinezką (stan nie tylko kolorem).
+  stateLabelFontPx: 11,
+  stateLabelOffsetPx: 3,
+  stateLabels: {
+    reported: 'ZGŁOSZENIE',
+    detected: 'POTWIERDZONE',
+    dispatched: 'W DRODZE',
+    onScene: 'NA MIEJSCU',
+    resolved: 'ZAKOŃCZONE',
+    failed: 'PORAŻKA',
+  },
 };
 
 // Ogień i dym (cząsteczki). Indeks tablic = intensywność 0-3.

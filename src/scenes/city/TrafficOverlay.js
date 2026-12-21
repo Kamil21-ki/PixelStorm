@@ -1,4 +1,5 @@
 import { FONT_FAMILY, GREEN_WAVE_MESSAGES, MAP_COLORS, TRAFFIC_RENDER } from '../../core/config.js';
+import { activePalette, displayPrefs } from '../../core/palettes.js';
 import { VEHICLE_STATES } from '../../entities/Vehicle.js';
 import { LIGHT } from '../../world/TrafficLights.js';
 
@@ -122,12 +123,29 @@ export class TrafficOverlay {
   }
 
   lightColor(state) {
-    const names = {
-      [LIGHT.GREEN]: 'green',
-      [LIGHT.YELLOW]: 'yellow',
-      [LIGHT.OFF]: 'off',
-    };
-    return C.trafficLight[names[state] ?? 'red'];
+    if (state === LIGHT.OFF) return C.trafficLight.off;
+    const { signal } = activePalette();
+    return state === LIGHT.GREEN
+      ? signal.green
+      : state === LIGHT.YELLOW
+        ? signal.yellow
+        : signal.red;
+  }
+
+  // Ramię światła. Tryb dla zaburzeń widzenia barw dodaje wzór: zielone ma ciemny środek,
+  // żółte jest przerywane, czerwone pełne.
+  drawArm(g, x, y, w, h, state, horizontal) {
+    g.fillStyle(this.lightColor(state), 1);
+    g.fillRect(x, y, w, h);
+    if (!displayPrefs.colorblind || (state !== LIGHT.GREEN && state !== LIGHT.YELLOW)) return;
+    g.fillStyle(C.background, 1);
+    const [len, thick] = horizontal ? [w, h] : [h, w];
+    const put = (offset, size) =>
+      horizontal
+        ? g.fillRect(x + offset, y + thick * 0.35, size, thick * 0.3)
+        : g.fillRect(x + thick * 0.35, y + offset, thick * 0.3, size);
+    if (state === LIGHT.GREEN) put(len * 0.15, len * 0.7);
+    else for (const at of [0.25, 0.5, 0.75]) put(len * at - thick * 0.15, thick * 0.3);
   }
 
   drawSignals(timeMs) {
@@ -136,13 +154,13 @@ export class TrafficOverlay {
     const arm = R.armLengthTiles * this.ts;
     const width = R.armWidthTiles * this.ts;
     const candidateIds = new Set(this.candidates.map((c) => c.intersectionId));
-    const pulse = 0.5 + 0.5 * Math.sin((timeMs / R.candidatePulseMs) * Math.PI * 2);
+    const pulse = displayPrefs.reduceFlicker
+      ? 1
+      : 0.5 + 0.5 * Math.sin((timeMs / R.candidatePulseMs) * Math.PI * 2);
     for (const light of this.lights.lights.values()) {
       const c = this.center(light.tile);
-      g.fillStyle(this.lightColor(light.lightFor(AXIS_A)), 1);
-      g.fillRect(c.x - arm, c.y - width / 2, 2 * arm, width);
-      g.fillStyle(this.lightColor(light.lightFor(AXIS_B)), 1);
-      g.fillRect(c.x - width / 2, c.y - arm, width, 2 * arm);
+      this.drawArm(g, c.x - arm, c.y - width / 2, 2 * arm, width, light.lightFor(AXIS_A), true);
+      this.drawArm(g, c.x - width / 2, c.y - arm, width, 2 * arm, light.lightFor(AXIS_B), false);
       if (this.greenWave.isActive(light.id)) this.drawWaveIcon(g, c);
       else if (candidateIds.has(light.id)) {
         g.lineStyle(2, C.intersection, 0.4 + 0.6 * pulse);
@@ -154,7 +172,7 @@ export class TrafficOverlay {
   // Zielona ikona fali: wypełnione koło z obwódką i znakiem "fala" (trzy łuki → dwie linie).
   drawWaveIcon(g, c) {
     const r = R.waveIconRadiusTiles * this.ts;
-    g.fillStyle(C.greenWave, 0.9);
+    g.fillStyle(activePalette().signal.green, 0.9);
     g.fillCircle(c.x, c.y - this.ts * 0.55, r);
     g.lineStyle(2, C.background, 1);
     g.strokeCircle(c.x, c.y - this.ts * 0.55, r);

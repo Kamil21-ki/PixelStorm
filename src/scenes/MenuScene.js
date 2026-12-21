@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS } from '../core/config.js';
 import { ACCENT_COLOR } from '../core/config.js';
+import { eventBus } from '../core/index.js';
 import { MENU_COLORS, addButton, addText, starString } from './menuWidgets.js';
 
 const ROW_HEIGHT = 64;
@@ -36,7 +37,7 @@ export class MenuScene extends Phaser.Scene {
       this,
       cx,
       GAME_HEIGHT - 40,
-      '↑/↓ wybór · Enter start · U rozwój centrum · T samouczek',
+      '↑/↓ wybór · Enter start · U rozwój centrum · T samouczek · O ustawienia',
       16,
       MENU_COLORS.muted,
     ).setOrigin(0.5);
@@ -63,9 +64,20 @@ export class MenuScene extends Phaser.Scene {
       onClick: () => this.startTutorial(tutorial.data.shiftId),
     });
 
+    addButton(this, {
+      x: cx,
+      y: GAME_HEIGHT - 220,
+      width: 360,
+      height: 48,
+      label: 'Ustawienia (O)',
+      size: 18,
+      onClick: () => this.openSettings(),
+    });
+
     const kb = this.input.keyboard;
     kb.on('keydown-T', () => this.startTutorial(tutorial.data.shiftId));
     kb.on('keydown-U', () => this.openUpgrades());
+    kb.on('keydown-O', () => this.openSettings());
     kb.on('keydown-UP', () => this.move(-1));
     kb.on('keydown-DOWN', () => this.move(1));
     kb.on('keydown-ENTER', () => this.start(this.selected));
@@ -112,6 +124,10 @@ export class MenuScene extends Phaser.Scene {
       const open = this.unlocked[i];
       bg.setStrokeStyle(i === this.selected ? 4 : 2, open ? 0x3ddc97 : 0x2b3853);
     });
+  }
+
+  openSettings() {
+    eventBus.emit('settings:open', { opener: this.game.canvas });
   }
 
   openUpgrades() {

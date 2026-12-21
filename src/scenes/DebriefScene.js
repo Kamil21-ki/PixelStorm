@@ -1,12 +1,5 @@
 import Phaser from 'phaser';
-import {
-  ACCENT_COLOR,
-  GAME_HEIGHT,
-  GAME_WIDTH,
-  HEATMAP_KEY,
-  HEATMAP_UI,
-  SCENE_KEYS,
-} from '../core/config.js';
+import { ACCENT_COLOR, GAME_HEIGHT, GAME_WIDTH, HEATMAP_UI, SCENE_KEYS } from '../core/config.js';
 import { camerasForSlots, monitoredTiles } from '../systems/coverage.js';
 import { analyzeHeat, heatColor } from '../systems/heatmap.js';
 import {
@@ -21,6 +14,7 @@ import {
 } from './debriefModel.js';
 import { eventBus } from '../core/index.js';
 import { MENU_COLORS, addButton, addText, starString } from './menuWidgets.js';
+import { bindingLabel, onBinding } from './keys.js';
 
 const LEFT_X = 60;
 const LEFT_W = 380;
@@ -130,11 +124,15 @@ export class DebriefScene extends Phaser.Scene {
       go: () => this.go(SCENE_KEYS.BRIEFING, { shiftId: shift.id }),
       key: 'R',
     });
-    buttons.push({ label: 'Menu (Esc)', go: () => this.go(SCENE_KEYS.MENU), key: 'ESC' });
     buttons.push({
-      label: 'Mapa ciepła (H)',
+      label: `Menu (${bindingLabel(this, 'close')})`,
+      go: () => this.go(SCENE_KEYS.MENU),
+      action: 'close',
+    });
+    buttons.push({
+      label: `Mapa ciepła (${bindingLabel(this, 'heatmap')})`,
       go: () => this.toggleHeat(),
-      key: HEATMAP_KEY,
+      action: 'heatmap',
       repeat: true,
       id: 'heat',
     });
@@ -152,7 +150,8 @@ export class DebriefScene extends Phaser.Scene {
     this.heatOn = !this.heatOn;
     for (const o of this.tableObjs) o.setVisible(!this.heatOn);
     this.heatView.setVisible(this.heatOn);
-    this.heatButton?.text.setText(this.heatOn ? 'Tabela zdarzeń (H)' : 'Mapa ciepła (H)');
+    const key = bindingLabel(this, 'heatmap');
+    this.heatButton?.text.setText(this.heatOn ? `Tabela zdarzeń (${key})` : `Mapa ciepła (${key})`);
     if (this.heatOn) this.drawHeat();
   }
 
@@ -424,7 +423,8 @@ export class DebriefScene extends Phaser.Scene {
         onClick: b.go,
       });
       if (b.id === 'heat') this.heatButton = made;
-      if (b.repeat) this.input.keyboard.on(`keydown-${b.key}`, b.go);
+      if (b.action) onBinding(this, b.action, b.go, { once: !b.repeat });
+      else if (b.repeat) this.input.keyboard.on(`keydown-${b.key}`, b.go);
       else this.input.keyboard.once(`keydown-${b.key}`, b.go);
     });
   }

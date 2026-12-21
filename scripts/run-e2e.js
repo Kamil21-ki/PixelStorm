@@ -1,6 +1,6 @@
 // Uruchamia test E2E w Electronie ze zbudowanym dist/ i ponawia start, gdy okno padnie
 // przedwcześnie (sporadyczna awaria procesu GPU, kod 2). Użycie:
-//   node scripts/run-e2e.js smoke | tutorial | perf [sekundy] [--throttle N] [--probe] [--json plik]
+//   node scripts/run-e2e.js smoke | tutorial | settings | perf [sekundy] [--throttle N] [--probe] [--json plik]
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 

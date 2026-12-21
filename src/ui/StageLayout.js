@@ -1,4 +1,5 @@
 import { GAME_WIDTH, HUD_UI } from '../core/config.js';
+import { uiZoom } from './dom.js';
 
 // Układ sceny: prawa kolumna HTML leży nad prawym brzegiem canvasu, a mapa Phasera
 // dostaje resztę (viewport w pikselach gry). Przelicza się przy każdej zmianie rozmiaru.
@@ -30,12 +31,13 @@ export class StageLayout {
   apply() {
     const c = this.canvas.getBoundingClientRect();
     const s = this.stage.getBoundingClientRect();
-    const w = this.columnWidth(c);
+    const w = this.columnWidth(c); // piksele ekranu
+    const z = uiZoom();
     Object.assign(this.column.style, {
-      top: `${c.top - s.top}px`,
-      height: `${c.height}px`,
-      width: `${w}px`,
-      left: `${c.right - s.left - w}px`,
+      top: `${(c.top - s.top) / z}px`,
+      height: `${c.height / z}px`,
+      width: `${w / z}px`,
+      left: `${(c.right - s.left - w) / z}px`,
     });
     this.columnPx = w;
   }

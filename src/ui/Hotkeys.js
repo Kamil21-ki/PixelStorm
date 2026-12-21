@@ -1,13 +1,15 @@
+import { eventCode } from '../core/keybindings.js';
 import { hotkeyAction } from './uiModel.js';
 
 const TEXT_TARGETS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
-// Skróty: Spacja - pauza, 1/2/3 - prędkość, Esc - zamknięcie panelu.
-// Wyłączone w minigrze (ma własną obsługę klawiszy).
+// Skróty (domyślnie: Spacja - pauza, 1/2/3 - prędkość, Esc - zamknięcie panelu) z ustawień gracza.
+// Wyłączone w minigrze (ma własną obsługę klawiszy). Mapa ciepła (H) żyje w scenie miasta.
 export class Hotkeys {
-  constructor({ bus, topBar, speeds, closeTopmost }) {
+  constructor({ bus, topBar, speeds, settings, closeTopmost }) {
     this.speeds = speeds;
     this.topBar = topBar;
+    this.settings = settings;
     this.closeTopmost = closeTopmost;
     this.minigame = false;
     this.bus = bus;
@@ -27,8 +29,8 @@ export class Hotkeys {
   handle(e) {
     if (this.minigame || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
     if (TEXT_TARGETS.has(e.target?.tagName)) return;
-    const action = hotkeyAction(e.key, this.speeds);
-    if (!action) return;
+    const action = hotkeyAction(eventCode(e), this.speeds, this.settings.bindings());
+    if (!action || action.type === 'heatmap') return;
     e.preventDefault();
     if (action.type === 'pause') this.topBar.togglePause();
     else if (action.type === 'speed') this.topBar.setSpeed(action.scale);

@@ -8,6 +8,7 @@ import {
   TEXT_COLOR,
   minigameSceneKey,
 } from '../core/config.js';
+import { bindingLabel, onBinding } from '../scenes/keys.js';
 
 // Baza minigry: scena-nakładka nad CityScene (mapa renderuje się w tle, wyciemniona).
 // Cykl: init(params) -> create() -> onStart(params) -> klatki (timer biegnie w czasie
@@ -37,7 +38,7 @@ export class MinigameBase extends Phaser.Scene {
       .setDepth(depth)
       .setInteractive();
     this.createHeader();
-    this.input.keyboard.on('keydown-ESC', () => this.abort());
+    onBinding(this, 'close', () => this.abort());
     this.onStart(this.params);
   }
 
@@ -74,7 +75,7 @@ export class MinigameBase extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(depth + 1);
     this.add
-      .text(cx, GAME_HEIGHT - 24, MINIGAME_UI.hintText, {
+      .text(cx, GAME_HEIGHT - 24, `${bindingLabel(this, 'close')} - ${MINIGAME_UI.hintText}`, {
         fontFamily: FONT_FAMILY,
         fontSize: MINIGAME_UI.hintFont,
         color: '#8a96b0',

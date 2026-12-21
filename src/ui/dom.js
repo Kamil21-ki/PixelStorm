@@ -6,6 +6,15 @@ export function el(tag, className, text) {
   return node;
 }
 
+// Skala interfejsu (--ui-scale, CSS zoom): getBoundingClientRect daje piksele po skalowaniu,
+// a wymiary w stylach są liczone przed nim - przy ustawianiu pozycji dzielimy przez tę wartość.
+export function uiZoom() {
+  const value = Number.parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue('--ui-scale'),
+  );
+  return value > 0 ? value : 1;
+}
+
 // Przycisk z ikoną i etykietą tekstową (status nie wyłącznie kolorem).
 export function button(label, className, onClick, { title, icon } = {}) {
   const b = el('button', className);

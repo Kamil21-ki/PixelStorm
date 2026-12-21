@@ -1382,5 +1382,52 @@
         "variability": 0.35
       }
     }
+  },
+  "settings": {
+    "storageKey": "nexus.settings",
+    "uiScale": {
+      "min": 80,
+      "max": 150,
+      "step": 5
+    },
+    "defaults": {
+      "uiScale": 100,
+      "fullscreen": false,
+      "reduceFlicker": false,
+      "colorblind": false,
+      "bindings": {
+        "pause": "Space",
+        "speed1": "Digit1",
+        "speed2": "Digit2",
+        "speed3": "Digit3",
+        "close": "Escape",
+        "heatmap": "KeyH"
+      }
+    },
+    "reservedKeys": [
+      "KeyW",
+      "KeyA",
+      "KeyS",
+      "KeyD",
+      "KeyB",
+      "KeyN",
+      "KeyK",
+      "KeyR",
+      "KeyT",
+      "KeyU",
+      "KeyO",
+      "Enter",
+      "Tab",
+      "ArrowUp",
+      "ArrowDown",
+      "ArrowLeft",
+      "ArrowRight",
+      "F3",
+      "F4",
+      "F6",
+      "F7",
+      "F8",
+      "F11"
+    ]
   }
 }

@@ -1,5 +1,13 @@
 import Phaser from 'phaser';
-import { BEACON_GLOW, ICON_PALETTE, MAP_COLORS, VEHICLE_RENDER } from '../../core/config.js';
+import {
+  BEACON_GLOW,
+  FONT_FAMILY,
+  ICON_PALETTE,
+  MAP_COLORS,
+  VEHICLE_RENDER,
+} from '../../core/config.js';
+import { displayPrefs } from '../../core/palettes.js';
+import { UNIT_STATUS } from '../../ui/uiModel.js';
 import { assets } from '../../core/Assets.js';
 import { VEHICLE_STATES } from '../../entities/Vehicle.js';
 
@@ -38,7 +46,18 @@ export class VehicleSprite {
     this.outline.strokeRect(-len / 2 - 2, -wid / 2 - 2, len + 4, wid + 4);
     this.outline.setVisible(false);
 
-    this.container = scene.add.container(0, 0, [this.glow, this.outline, this.body]);
+    this.tag = scene.add
+      .text(0, 0, '', {
+        fontFamily: FONT_FAMILY,
+        fontSize: `${VEHICLE_RENDER.stateLabelFontPx}px`,
+        fontStyle: 'bold',
+        color: '#0b0f1a',
+        backgroundColor: '#e6edf7',
+        padding: { x: 3, y: 1 },
+      })
+      .setOrigin(0.5)
+      .setVisible(false);
+    this.container = scene.add.container(0, 0, [this.glow, this.outline, this.body, this.tag]);
     this.sync(0, 0);
   }
 
@@ -64,11 +83,25 @@ export class VehicleSprite {
     this.rotation = deltaMs > 0 ? this.rotation + diff * t : v.heading;
     this.container.setRotation(this.rotation);
     this.drawBeacon(timeMs);
+    this.drawTag();
+  }
+
+  // Podpis stanu wozu (tryb dla zaburzeń widzenia barw); tekst nie obraca się z wozem.
+  drawTag() {
+    const show = displayPrefs.colorblind;
+    this.tag.setVisible(show);
+    if (!show) return;
+    const text = UNIT_STATUS[this.vehicle.state]?.label ?? this.vehicle.state;
+    if (this.tag.text !== text) this.tag.setText(text);
+    const d = VEHICLE_RENDER.stateLabelOffsetPx;
+    this.tag.setRotation(-this.rotation);
+    this.tag.setPosition(-d * Math.sin(this.rotation), -d * Math.cos(this.rotation));
   }
 
   drawBeacon(timeMs) {
     const active = BEACON_STATES.has(this.vehicle.state);
-    const phase = Math.floor(timeMs / VEHICLE_RENDER.beaconBlinkMs) % 2;
+    const steady = displayPrefs.reduceFlicker; // bez migania: światła świecą ciągle
+    const phase = steady ? 1 : Math.floor(timeMs / VEHICLE_RENDER.beaconBlinkMs) % 2;
     const frameKey = `${this.spriteKey}.${active ? (phase ? 'a' : 'b') : 'off'}`;
     if (frameKey !== this.frameKey) {
       this.frameKey = frameKey;
@@ -77,7 +110,9 @@ export class VehicleSprite {
     this.glow.setVisible(active);
     if (!active) return;
     // Każdy kolor błyska: zero na granicy fazy, maksimum w jej połowie.
-    const pulse = Math.abs(Math.sin((Math.PI * timeMs) / VEHICLE_RENDER.beaconBlinkMs));
+    const pulse = steady
+      ? 0.5
+      : Math.abs(Math.sin((Math.PI * timeMs) / VEHICLE_RENDER.beaconBlinkMs));
     this.glow.setTint(phase ? RED : BLUE);
     this.glow.setAlpha(
       BEACON_GLOW.minAlpha + (BEACON_GLOW.maxAlpha - BEACON_GLOW.minAlpha) * pulse,

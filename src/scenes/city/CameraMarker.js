@@ -1,5 +1,6 @@
 import { CAMERA_CONE_HIGHLIGHT as HL, CAMERA_RENDER, MAP_COLORS as C } from '../../core/config.js';
 import { assets } from '../../core/Assets.js';
+import { displayPrefs } from '../../core/palettes.js';
 
 // Ikona kamery AI i podświetlony stożek widoczności (z przesłanianiem przez budynki).
 // Kamera z otwartym podglądem ma stożek jaśniejszy, z grubszą krawędzią i pulsującą poświatą.
@@ -104,7 +105,9 @@ export class CameraMarker {
       this.drawCone();
     }
     if (this.selected) {
-      const wave = Math.abs(Math.sin((Math.PI * timeMs) / HL.pulseMs));
+      const wave = displayPrefs.reduceFlicker
+        ? 1
+        : Math.abs(Math.sin((Math.PI * timeMs) / HL.pulseMs));
       this.cone.setAlpha(HL.pulseMin + (1 - HL.pulseMin) * wave);
     }
   }

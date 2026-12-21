@@ -22,6 +22,7 @@
     "e2e:smoke": "node scripts/run-e2e.js smoke",
     "e2e:perf": "node scripts/run-e2e.js perf",
     "e2e:tutorial": "node scripts/run-e2e.js tutorial",
+    "e2e:settings": "node scripts/run-e2e.js settings",
     "make:icon": "node scripts/make-icon.js"
   },
   "build": {
