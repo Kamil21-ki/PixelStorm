@@ -6,6 +6,8 @@ import { BriefingScene } from './scenes/BriefingScene.js';
 import { CityScene } from './scenes/CityScene.js';
 import { DebriefScene } from './scenes/DebriefScene.js';
 import { UpgradesScene } from './scenes/UpgradesScene.js';
+import { ShiftSelectScene } from './scenes/ShiftSelectScene.js';
+import { CreditsScene } from './scenes/CreditsScene.js';
 import { MINIGAME_SCENES } from './minigames/index.js';
 import { installCrashGuard } from './core/CrashGuard.js';
 import { isDebugEnabled } from './core/debugFlag.js';
@@ -24,6 +26,8 @@ const game = new Phaser.Game({
     CityScene,
     DebriefScene,
     UpgradesScene,
+    ShiftSelectScene,
+    CreditsScene,
     ...MINIGAME_SCENES,
   ],
 });

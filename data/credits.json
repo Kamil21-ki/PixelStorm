@@ -1,0 +1,11 @@
+{
+  "project": "NEXUS: Smart City Command",
+  "contest": "PixelStorm PCEiKZ, kategoria Smart City 2026/27",
+  "team": [{ "name": "Józef Woziwoda", "role": "Autor projektu (z asystentem AI)" }],
+  "ai": {
+    "used": true,
+    "tool": "Claude Code (Anthropic)",
+    "statement": "Kod gry, mapa testowa i grafiki powstały przy pomocy asystenta AI Claude Code (Anthropic), pracującego na zlecenie i pod kontrolą autora projektu. Szczegółowy rejestr zasobów, razem z oznaczeniem użycia AI przy każdym pliku, jest w pliku CREDITS.md."
+  },
+  "libraries": ["Phaser 4", "EasyStar.js", "Vite", "Vitest", "Electron"]
+}

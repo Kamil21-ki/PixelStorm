@@ -69,12 +69,20 @@ export function createLocalStorageAdapter(storage, key) {
     read: async () => storage.getItem(key),
     write: async (text) => storage.setItem(key, text),
     quarantine: async (text) => storage.setItem(`${key}.rejected`, text),
+    clear: async () => storage.removeItem(key),
   };
 }
 
-// bridge: window.nexus.save z preload.cjs (IPC do pliku w katalogu danych użytkownika).
-export function createBridgeAdapter(bridge) {
-  return { kind: 'file', read: bridge.read, write: bridge.write, quarantine: bridge.quarantine };
+// bridge: window.nexus.save z preload.cjs (IPC do pliku w katalogu danych użytkownika);
+// slot: nazwa pliku zapisu ('campaign' domyślnie, 'shift' dla dyżuru w toku).
+export function createBridgeAdapter(bridge, slot) {
+  return {
+    kind: 'file',
+    read: () => bridge.read(slot),
+    write: (text) => bridge.write(text, slot),
+    quarantine: (text) => bridge.quarantine(text, slot),
+    clear: () => bridge.clear?.(slot),
+  };
 }
 
 export function createMemoryAdapter(initial = null) {
@@ -89,6 +97,9 @@ export function createMemoryAdapter(initial = null) {
     quarantine: async (text) => {
       adapter.rejected.push(text);
     },
+    clear: async () => {
+      adapter.text = null;
+    },
   };
   return adapter;
 }
@@ -96,6 +107,13 @@ export function createMemoryAdapter(initial = null) {
 // Electron (plik) albo localStorage albo pamięć (gdy nic nie jest dostępne).
 export function detectAdapter(env, key = 'nexus.campaign') {
   if (env.nexus?.save) return createBridgeAdapter(env.nexus.save);
+  if (env.localStorage) return createLocalStorageAdapter(env.localStorage, key);
+  return createMemoryAdapter();
+}
+
+// Adapter zapisu dyżuru w toku (osobny plik / klucz niż kampania).
+export function detectShiftAdapter(env, key = 'nexus.shiftSave') {
+  if (env.nexus?.save) return createBridgeAdapter(env.nexus.save, 'shift');
   if (env.localStorage) return createLocalStorageAdapter(env.localStorage, key);
   return createMemoryAdapter();
 }

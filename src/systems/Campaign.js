@@ -63,6 +63,17 @@ export class Campaign {
     return this.state.budget;
   }
 
+  // Nowa kampania: stan jak na starcie gry (obiekty zostają te same, bo trzymają je inne moduły).
+  reset() {
+    for (const id of Object.keys(this.state.progress)) delete this.state.progress[id];
+    Object.assign(this.state, {
+      ...newCampaignState(this.budgetCfg),
+      progress: this.state.progress,
+    });
+    this.bus?.emit('budget:changed', { total: this.state.budget, delta: 0, reason: 'newCampaign' });
+    this.onChange(this.state);
+  }
+
   get totalStars() {
     return Object.values(this.state.progress).reduce((a, b) => a + b, 0);
   }

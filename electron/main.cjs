@@ -29,10 +29,17 @@ function createWindow() {
   else win.loadURL(DEV_URL);
 }
 
-// Zapis kampanii: plik w katalogu danych użytkownika (zapis atomowy: plik tymczasowy + rename).
-const SAVE_FILE = 'campaign.json';
+// Zapisy: pliki w katalogu danych użytkownika (zapis atomowy: plik tymczasowy + rename).
+// Dwa miejsca: kampania i dyżur w toku; nazwę pliku wybiera lista, nie renderer.
+const SAVE_FILES = { campaign: 'campaign.json', shift: 'shift.json' };
 const MAX_SAVE_BYTES = 1_000_000;
-const savePath = (name = SAVE_FILE) => path.join(app.getPath('userData'), name);
+const savePath = (name) => path.join(app.getPath('userData'), name);
+
+function slotFile(slot = 'campaign') {
+  const file = SAVE_FILES[slot];
+  if (!file) throw new Error('nieznane miejsce zapisu');
+  return file;
+}
 
 function checkText(text) {
   if (typeof text !== 'string' || text.length > MAX_SAVE_BYTES)
@@ -40,17 +47,17 @@ function checkText(text) {
 }
 
 function registerSaveHandlers() {
-  ipcMain.handle('save:read', async () => {
+  ipcMain.handle('save:read', async (_event, slot) => {
     try {
-      return await fs.readFile(savePath(), 'utf8');
+      return await fs.readFile(savePath(slotFile(slot)), 'utf8');
     } catch (err) {
       if (err.code === 'ENOENT') return null;
       throw err;
     }
   });
-  ipcMain.handle('save:write', async (_event, text) => {
+  ipcMain.handle('save:write', async (_event, text, slot) => {
     checkText(text);
-    const target = savePath();
+    const target = savePath(slotFile(slot));
     const tmp = `${target}.tmp`;
     await fs.mkdir(path.dirname(target), { recursive: true });
     await fs.writeFile(tmp, text, 'utf8');
@@ -58,11 +65,20 @@ function registerSaveHandlers() {
     await fs.rename(tmp, target);
   });
   // Odrzucony (uszkodzony / nowszy) zapis zostaje obok pod własną nazwą.
-  ipcMain.handle('save:quarantine', async (_event, text) => {
+  ipcMain.handle('save:quarantine', async (_event, text, slot) => {
     checkText(text);
-    await fs.writeFile(savePath(`campaign.rejected-${Date.now()}.json`), text, 'utf8');
-    await fs.rm(savePath()).catch(() => {});
+    const file = slotFile(slot);
+    const base = file.replace(/\.json$/, '');
+    await fs.writeFile(savePath(`${base}.rejected-${Date.now()}.json`), text, 'utf8');
+    await fs.rm(savePath(file)).catch(() => {});
   });
+  ipcMain.handle('save:clear', async (_event, slot) => {
+    const target = savePath(slotFile(slot));
+    await fs.rm(target).catch(() => {});
+    await fs.rm(`${target}.bak`).catch(() => {});
+  });
+  // "Wyjście" z menu głównego.
+  ipcMain.handle('app:quit', () => app.quit());
 }
 
 // Telemetria dyżuru (CSV) i logi awarii: katalogi w danych użytkownika, z limitem liczby plików.

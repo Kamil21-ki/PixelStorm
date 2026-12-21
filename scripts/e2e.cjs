@@ -4,13 +4,14 @@
 // smoke: menu -> dyżur 1 (klawiatura) -> zgłoszenie -> wysłanie jednostki z panelu -> koniec dyżuru.
 // tutorial: dyżur 1 na świeżym profilu -> nakładka samouczka, pauza czasu, kroki i pominięcie.
 // settings: okno ustawień (O w menu), skala UI, tryby dostępności, zmiana skrótu, zapis po restarcie strony.
+// resume: wyjście do menu w środku dyżuru, Kontynuuj wraca do tego samego momentu; uszkodzony zapis jest odrzucany.
 // perf:  1920x1080, aktywne pożary i 3 kamery, pomiar FPS oraz czasu poszczególnych systemów.
 const path = require('node:path');
 const os = require('node:os');
 const fs = require('node:fs');
 const { app, BrowserWindow } = require('electron');
 
-const MODES = ['smoke', 'perf', 'tutorial', 'settings'];
+const MODES = ['smoke', 'perf', 'tutorial', 'settings', 'resume'];
 const mode = process.argv.find((a) => MODES.includes(a)) ?? 'smoke';
 const perfSec = Number(process.argv[process.argv.indexOf('perf') + 1]) || 20;
 process.env.NEXUS_E2E = '1';
@@ -28,7 +29,11 @@ async function waitFor(code, what, timeoutMs = 20000) {
     if (await run(code).catch(() => false)) return;
     await sleep(100);
   }
-  throw new Error(`Przekroczono czas oczekiwania: ${what}`);
+  const scenes = await run(
+    `window.__game ? window.__game.scene.getScenes(true).map((s) => s.scene.key).join() : 'brak __game'`,
+  ).catch((e) => String(e));
+  const logged = errors.length ? `\nbłędy w konsoli:\n${errors.join('\n')}` : '';
+  throw new Error(`Przekroczono czas oczekiwania: ${what} (aktywne sceny: ${scenes})${logged}`);
 }
 const press = async (keyCode) => {
   win.webContents.sendInputEvent({ type: 'keyDown', keyCode });
@@ -40,7 +45,11 @@ const step = (msg) => console.log(`[e2e] ${msg}`);
 
 async function startShift(downs = 0) {
   await waitFor(`!!window.__game && window.__game.scene.isActive('Menu')`, 'menu');
-  step('menu gotowe, Enter -> odprawa');
+  // Menu główne -> Wybór dyżuru (pozycja 3), potem lista dyżurów.
+  await run(`window.__game.scene.getScene('Menu').activate({ id: 'shifts', enabled: true })`);
+  await waitFor(`window.__game.scene.isActive('ShiftSelect')`, 'wybór dyżuru');
+  await sleep(300);
+  step('wybór dyżuru gotowy, Enter -> odprawa');
   for (let i = 0; i < downs; i++) {
     await press('Down');
     await sleep(150);
@@ -73,6 +82,74 @@ async function smoke() {
   await run(`void ${CITY}.world.debug.endShift()`);
   await waitFor(`window.__game.scene.isActive('Debrief')`, 'ekran podsumowania');
   step('dyżur zakończony, Debrief widoczny');
+  if (await run(`!!document.querySelector('.crash')`)) throw new Error('pojawił się ekran awarii');
+}
+
+// Zapis dyżuru: wyjście w środku dyżuru, powrót przez "Kontynuuj", odrzucenie uszkodzonego pliku.
+async function resume() {
+  const MENU = `window.__game.scene.getScene('Menu')`;
+  await waitFor(`!!window.__game && window.__game.scene.isActive('Menu')`, 'menu');
+  await run(
+    `void window.__game.scene.getScene('Menu').registry.get('campaign').completeTutorial()`,
+  );
+  if (await run(`${MENU}.target?.kind === 'resume'`)) throw new Error('zapis dyżuru bez dyżuru');
+  await startShift();
+  await run(`void ${CITY}.world.clock.setTimeScale(10)`);
+  await waitFor(`${CITY}.incidents.incidents.length > 0`, 'zgłoszenie');
+  await run(`document.querySelector('.incident-item').click()`);
+  await waitFor(
+    `!!document.querySelector('.unit-option__send:not([disabled])')`,
+    'przycisk Wyślij',
+  );
+  await run(`document.querySelector('.unit-option__send:not([disabled])').click()`);
+  await waitFor(
+    `${CITY}.world.fleet.vehicles.some((v) => v.state === 'enRoute')`,
+    'jednostka w drodze',
+  );
+  await sleep(800);
+  const snapshot = () =>
+    run(`(() => { const w = ${CITY}.world;
+      return { t: w.incidents.timeSec, ids: w.incidents.incidents.map((i) => i.id),
+        units: w.fleet.vehicles.map((v) => [v.id, v.state]), budget: ${CITY}.campaign.budget,
+        scale: w.clock.timeScale }; })()`);
+  await run(`void ${CITY}.world.clock.setTimeScale(0)`); // pauza: stan nie ucieka
+  await sleep(200);
+  const before = await snapshot();
+  step(`dyżur w toku: t=${before.t.toFixed(1)} s, zgłoszeń ${before.ids.length}`);
+  await run(`window.confirm = () => true; void document.querySelector('.btn--menu').click()`);
+  await waitFor(`window.__game.scene.isActive('Menu')`, 'powrót do menu');
+  await sleep(300);
+  if (!(await run(`${MENU}.items[0].enabled && ${MENU}.target.kind === 'resume'`)))
+    throw new Error('po wyjściu w trakcie dyżuru Kontynuuj nie oferuje zapisu');
+  step('menu oferuje Kontynuuj z zapisem');
+  await run(`void ${MENU}.activate(${MENU}.items[0])`);
+  await waitFor(`window.__game.scene.isActive('City') && !!${CITY}.world`, 'wznowiony dyżur');
+  await sleep(500);
+  const after = await snapshot();
+  if (Math.abs(after.t - before.t) > 0.5) throw new Error(`inny czas: ${before.t} -> ${after.t}`);
+  if (JSON.stringify(after.ids) !== JSON.stringify(before.ids)) throw new Error('inne zgłoszenia');
+  if (JSON.stringify(after.units) !== JSON.stringify(before.units)) throw new Error('inne wozy');
+  if (after.budget !== before.budget || after.scale !== 0) throw new Error('inny budżet lub czas');
+  step('dyżur wznowiony z tego samego momentu (czas, zgłoszenia, wozy, budżet)');
+  await run(`void ${CITY}.world.clock.setTimeScale(5)`);
+  await sleep(1500);
+  if ((await run(`${CITY}.world.incidents.timeSec`)) <= before.t)
+    throw new Error('czas nie płynie');
+
+  // Uszkodzony plik zapisu: odrzucony, menu wraca bez Kontynuuj z zapisem.
+  await run(`window.confirm = () => true; void document.querySelector('.btn--menu').click()`);
+  await waitFor(`window.__game.scene.isActive('Menu')`, 'menu');
+  await sleep(500);
+  const file = path.join(process.env.NEXUS_USERDATA, 'shift.json');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('payload":"', 'payload":"x'));
+  await win.webContents.reload();
+  await waitFor(`!!window.__game && window.__game.scene.isActive('Menu')`, 'menu po restarcie');
+  await sleep(300);
+  if (await run(`${MENU}.target?.kind === 'resume'`)) throw new Error('uszkodzony zapis przyjęty');
+  if (fs.existsSync(file)) throw new Error('uszkodzony zapis nie został usunięty');
+  if (!fs.readdirSync(process.env.NEXUS_USERDATA).some((f) => f.startsWith('shift.rejected-')))
+    throw new Error('brak pliku kwarantanny');
+  step('uszkodzony zapis odrzucony i odłożony do kwarantanny');
   if (await run(`!!document.querySelector('.crash')`)) throw new Error('pojawił się ekran awarii');
 }
 
@@ -305,7 +382,7 @@ app.whenReady().then(async () => {
   let code = 0;
   let finished = false;
   try {
-    await { perf, tutorial, settings, smoke }[mode]();
+    await { perf, tutorial, settings, smoke, resume }[mode]();
     if (errors.length) throw new Error(`błędy w konsoli:\n${errors.join('\n')}`);
     step(`${mode}: OK`);
   } catch (err) {

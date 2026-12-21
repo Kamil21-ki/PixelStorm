@@ -1,146 +1,189 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS } from '../core/config.js';
-import { ACCENT_COLOR } from '../core/config.js';
+import { ACCENT_COLOR, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS } from '../core/config.js';
+import { EventBus } from '../core/EventBus.js';
 import { eventBus } from '../core/index.js';
-import { MENU_COLORS, addButton, addText, starString } from './menuWidgets.js';
+import { checkResume } from '../systems/ShiftResume.js';
+import { MENU_IDS, continueTarget, mainMenuItems } from './mainMenuModel.js';
+import { MENU_COLORS, addButton, addConfirm, addText } from './menuWidgets.js';
 
-const ROW_HEIGHT = 64;
-const ROW_WIDTH = 760;
-const ROW_GAP = 8;
-const LIST_TOP = 190;
+const BUTTON_WIDTH = 520;
+const BUTTON_HEIGHT = 62;
+const BUTTON_GAP = 12;
+const LIST_TOP = 210;
 
-// Menu główne: wybór dyżuru (zablokowane do ukończenia poprzedniego).
+// Menu główne: Kontynuuj, Nowa kampania, Wybór dyżuru, Ustawienia, Napisy końcowe, Wyjście.
 export class MenuScene extends Phaser.Scene {
   constructor() {
     super(SCENE_KEYS.MENU);
   }
 
   create() {
+    this.modal = false;
+    this.busy = false;
+    this.campaign = this.registry.get('campaign');
+    this.store = this.registry.get('shiftSaves');
+    this.shifts = this.registry.get('shifts');
     const cx = GAME_WIDTH / 2;
-    const shifts = this.registry.get('shifts');
-    this.progress = this.registry.get('progress');
-    this.shifts = shifts;
-    this.unlocked = shifts.map((s) => this.progress.isUnlocked(s, shifts));
-
-    addText(this, cx, 70, 'NEXUS: Smart City Command', 44, ACCENT_COLOR).setOrigin(0.5);
-    addText(this, cx, 125, 'Wybierz dyżur', 24).setOrigin(0.5);
-
-    // Domyślnie: pierwszy nieukończony odblokowany dyżur.
-    const firstOpen = shifts.findIndex(
-      (s, i) => this.unlocked[i] && !this.progress.isCompleted(s.id),
-    );
-    this.selected = firstOpen >= 0 ? firstOpen : 0;
-    this.rows = shifts.map((s, i) => this.addRow(s, i, cx));
-    this.refreshSelection();
-
+    addText(this, cx, 80, 'NEXUS: Smart City Command', 44, ACCENT_COLOR).setOrigin(0.5);
     addText(
       this,
       cx,
-      GAME_HEIGHT - 40,
-      '↑/↓ wybór · Enter start · U rozwój centrum · T samouczek · O ustawienia',
+      128,
+      'Zintegrowane Centrum Zarządzania Kryzysowego',
+      20,
+      MENU_COLORS.muted,
+    ).setOrigin(0.5);
+
+    this.target = continueTarget({
+      saveMeta: this.store.meta,
+      shifts: this.shifts,
+      progress: this.campaign.progress,
+    });
+    this.items = mainMenuItems({ target: this.target, canQuit: true });
+    this.buttons = this.items.map((item, i) => this.addItem(item, i, cx));
+    this.selected = this.items.findIndex((i) => i.enabled);
+    this.refreshSelection();
+
+    this.notice = addText(
+      this,
+      cx,
+      GAME_HEIGHT - 70,
+      this.registry.get('menuNotice') ?? '',
+      18,
+      '#ffb454',
+      {
+        wordWrap: { width: GAME_WIDTH - 200 },
+        align: 'center',
+      },
+    ).setOrigin(0.5);
+    this.registry.remove('menuNotice');
+    addText(
+      this,
+      cx,
+      GAME_HEIGHT - 30,
+      '↑/↓ wybór · Enter zatwierdź · O ustawienia',
       16,
       MENU_COLORS.muted,
     ).setOrigin(0.5);
 
-    const campaign = this.registry.get('campaign');
-    addButton(this, {
-      x: cx,
-      y: GAME_HEIGHT - 100,
-      width: 360,
-      height: 48,
-      label: `Rozwój centrum (U) · ${campaign.budget.toLocaleString('pl-PL')} zł`,
-      size: 18,
-      onClick: () => this.openUpgrades(),
-    });
-
-    const tutorial = this.registry.get('tutorial');
-    addButton(this, {
-      x: cx,
-      y: GAME_HEIGHT - 160,
-      width: 360,
-      height: 48,
-      label: campaign.tutorialDone ? 'Powtórz samouczek (T)' : 'Samouczek (T)',
-      size: 18,
-      onClick: () => this.startTutorial(tutorial.data.shiftId),
-    });
-
-    addButton(this, {
-      x: cx,
-      y: GAME_HEIGHT - 220,
-      width: 360,
-      height: 48,
-      label: 'Ustawienia (O)',
-      size: 18,
-      onClick: () => this.openSettings(),
-    });
-
     const kb = this.input.keyboard;
-    kb.on('keydown-T', () => this.startTutorial(tutorial.data.shiftId));
-    kb.on('keydown-U', () => this.openUpgrades());
-    kb.on('keydown-O', () => this.openSettings());
     kb.on('keydown-UP', () => this.move(-1));
     kb.on('keydown-DOWN', () => this.move(1));
-    kb.on('keydown-ENTER', () => this.start(this.selected));
+    kb.on('keydown-ENTER', () => this.activate(this.items[this.selected]));
+    kb.on('keydown-O', () => this.activate({ id: MENU_IDS.SETTINGS, enabled: true }));
   }
 
-  addRow(shift, i, cx) {
-    const y = LIST_TOP + i * (ROW_HEIGHT + ROW_GAP);
-    const open = this.unlocked[i];
+  addItem(item, i, cx) {
+    const y = LIST_TOP + i * (BUTTON_HEIGHT + BUTTON_GAP);
     const { bg } = addButton(this, {
       x: cx,
       y,
-      width: ROW_WIDTH,
-      height: ROW_HEIGHT,
+      width: BUTTON_WIDTH,
+      height: BUTTON_HEIGHT,
       label: '',
-      enabled: open,
-      onClick: () => this.start(i),
+      enabled: item.enabled,
+      onClick: () => this.activate(item),
     });
-    const color = open ? undefined : MENU_COLORS.muted;
-    addText(this, cx - ROW_WIDTH / 2 + 24, y, String(shift.order), 28, color).setOrigin(0, 0.5);
-    addText(this, cx - ROW_WIDTH / 2 + 80, y, shift.name, 24, color).setOrigin(0, 0.5);
-    const right = open ? starString(this.progress.stars(shift.id)) : 'Zablokowany';
-    addText(
-      this,
-      cx + ROW_WIDTH / 2 - 24,
-      y,
-      right,
-      open ? 28 : 18,
-      open ? ACCENT_COLOR : MENU_COLORS.muted,
-    ).setOrigin(1, 0.5);
+    const color = item.enabled ? undefined : MENU_COLORS.muted;
+    const labelY = item.hint ? y - 12 : y;
+    addText(this, cx, labelY, item.label, 24, color).setOrigin(0.5);
+    if (item.hint) addText(this, cx, y + 16, item.hint, 15, MENU_COLORS.muted).setOrigin(0.5);
     return bg;
   }
 
   move(step) {
+    if (this.modal || this.busy) return;
     let i = this.selected;
     do {
-      i = Phaser.Math.Wrap(i + step, 0, this.shifts.length);
-    } while (!this.unlocked[i] && i !== this.selected);
+      i = Phaser.Math.Wrap(i + step, 0, this.items.length);
+    } while (!this.items[i].enabled && i !== this.selected);
     this.selected = i;
     this.refreshSelection();
   }
 
   refreshSelection() {
-    this.rows.forEach((bg, i) => {
-      const open = this.unlocked[i];
+    this.buttons.forEach((bg, i) => {
+      const open = this.items[i].enabled;
       bg.setStrokeStyle(i === this.selected ? 4 : 2, open ? 0x3ddc97 : 0x2b3853);
     });
   }
 
-  openSettings() {
-    eventBus.emit('settings:open', { opener: this.game.canvas });
+  say(text) {
+    this.notice.setText(text);
   }
 
-  openUpgrades() {
-    this.scene.start(SCENE_KEYS.UPGRADES);
+  activate(item) {
+    if (this.modal || this.busy || !item?.enabled) return;
+    const handlers = {
+      [MENU_IDS.CONTINUE]: () => this.continueGame(),
+      [MENU_IDS.NEW_CAMPAIGN]: () => this.askNewCampaign(),
+      [MENU_IDS.SHIFTS]: () => this.scene.start(SCENE_KEYS.SHIFT_SELECT),
+      [MENU_IDS.SETTINGS]: () => eventBus.emit('settings:open', { opener: this.game.canvas }),
+      [MENU_IDS.CREDITS]: () => this.scene.start(SCENE_KEYS.CREDITS),
+      [MENU_IDS.QUIT]: () => this.quit(),
+    };
+    handlers[item.id]();
   }
 
-  // Samouczek to prowadzony dyżur 1: odprawa i miasto dostają flagę `tutorial`.
-  startTutorial(shiftId) {
-    this.scene.start(SCENE_KEYS.BRIEFING, { shiftId, tutorial: true });
+  // Wznowienie dyżuru z zapisu albo odprawa następnego dyżuru kampanii.
+  async continueGame() {
+    const { target } = this;
+    if (target.kind === 'next') {
+      this.scene.start(SCENE_KEYS.BRIEFING, { shiftId: target.shift.id, back: SCENE_KEYS.MENU });
+      return;
+    }
+    this.busy = true;
+    this.say('Wczytywanie zapisu…');
+    const loaded = await this.store.load();
+    let problem = null;
+    if (loaded.status !== 'ok' && loaded.status !== 'migrated') {
+      problem = loaded.status === 'recovered' ? 'zapis jest uszkodzony' : 'brak zapisu';
+    } else {
+      problem = checkResume({
+        state: loaded.state,
+        shift: target.shift,
+        data: this.registry.get('data'),
+        map: this.registry.get('cityMap'),
+        campaign: this.campaign,
+        createBus: () => new EventBus(),
+      });
+      if (problem) await this.store.reject(loaded.raw, { reason: 'invalid', detail: problem });
+    }
+    if (problem) {
+      console.warn('Zapis dyżuru odrzucony:', problem);
+      eventBus.emit('shift:save-rejected', { reason: problem });
+      this.registry.set('menuNotice', 'Zapis dyżuru był uszkodzony i został odrzucony.');
+      this.scene.restart();
+      return;
+    }
+    this.scene.start(SCENE_KEYS.CITY, { shiftId: target.shift.id, resume: loaded.state });
   }
 
-  start(i) {
-    if (!this.unlocked[i]) return;
-    this.scene.start(SCENE_KEYS.BRIEFING, { shiftId: this.shifts[i].id });
+  askNewCampaign() {
+    addConfirm(this, {
+      title: 'Nowa kampania',
+      text: 'Cały dotychczasowy postęp, budżet, ulepszenia i zapis dyżuru zostaną usunięte. Tej operacji nie można cofnąć.',
+      yesLabel: 'Usuń i zacznij od zera',
+      noLabel: 'Anuluj',
+      onYes: () => this.startNewCampaign(),
+    });
+  }
+
+  async startNewCampaign() {
+    this.busy = true;
+    await this.store.clear();
+    this.campaign.reset();
+    this.registry.set('menuNotice', 'Rozpoczęto nową kampanię.');
+    this.scene.restart();
+  }
+
+  quit() {
+    const quit = globalThis.nexus?.quit;
+    if (quit) {
+      quit();
+      return;
+    }
+    globalThis.close?.();
+    this.say('Zamknij kartę przeglądarki, aby wyjść z gry.');
   }
 }

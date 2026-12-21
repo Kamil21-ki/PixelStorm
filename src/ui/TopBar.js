@@ -74,7 +74,11 @@ export class TopBar {
   }
 
   leave() {
-    if (window.confirm('Wyjść do menu? Bieżący dyżur zostanie utracony.')) {
+    if (
+      window.confirm(
+        'Wyjść do menu? Dyżur zostanie zapisany i będzie można go kontynuować (nie dotyczy samouczka).',
+      )
+    ) {
       this.bus.emit('ui:menu-request', {});
     }
   }

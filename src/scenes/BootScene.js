@@ -3,7 +3,8 @@ import { ASSET_KEYS, SCENE_KEYS, SHIFT_PROGRESS_KEY } from '../core/config.js';
 import { dataLoader, eventBus, gameClock } from '../core/index.js';
 import { loadShifts } from '../core/shiftSources.js';
 import { Campaign, newCampaignState } from '../systems/Campaign.js';
-import { SaveStore, detectAdapter } from '../core/SaveStore.js';
+import { SaveStore, detectAdapter, detectShiftAdapter } from '../core/SaveStore.js';
+import { ShiftSaveStore } from '../core/ShiftSaveStore.js';
 import { getMapSource } from '../core/assetSources.js';
 import { assets } from '../core/Assets.js';
 import { startAudio } from '../audio.js';
@@ -62,6 +63,17 @@ export class BootScene extends Phaser.Scene {
     this.registry.set('saveStatus', status);
   }
 
+  // Zapis dyżuru w toku (osobny od kampanii): tu tylko sprawdzamy, czy istnieje i czy jest cały.
+  async loadShiftSave() {
+    const store = new ShiftSaveStore({ adapter: detectShiftAdapter(globalThis) });
+    const { status } = await store.load();
+    if (status === 'recovered') {
+      console.warn('Zapis dyżuru odrzucony:', store.lastError?.message);
+      this.registry.set('menuNotice', 'Zapis dyżuru był uszkodzony i został odrzucony.');
+    }
+    this.registry.set('shiftSaves', store);
+  }
+
   // Ustawienia gracza (osobny zapis od kampanii) żyją przez całą grę; stosowane od razu przy starcie.
   createSettings(data) {
     const settings = new GameSettings({
@@ -100,6 +112,7 @@ export class BootScene extends Phaser.Scene {
       this.registry.set('shifts', loadShifts());
       this.createSettings(data);
       await this.loadCampaign(data);
+      await this.loadShiftSave();
       this.createTutorial(data);
       startAudio(data.balance);
       this.registry.set('cityMap', await loadCityMap(ASSET_KEYS.CITY_MAP));

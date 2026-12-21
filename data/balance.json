@@ -1383,6 +1383,10 @@
       }
     }
   },
+  "saves": {
+    "autosaveIntervalSec": 30,
+    "settleAttempts": 5
+  },
   "settings": {
     "storageKey": "nexus.settings",
     "uiScale": {
