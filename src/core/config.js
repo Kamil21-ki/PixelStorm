@@ -303,7 +303,16 @@ export const TUTORIAL_UI = {
 };
 
 const VEHICLE_TYPES = ['fireTruck', 'ambulance', 'policeCar'];
-const VEHICLE_FIELDS = ['name', 'service', 'speed', 'acceleration', 'crew', 'capabilities', 'cost'];
+const VEHICLE_FIELDS = [
+  'name',
+  'service',
+  'speed',
+  'acceleration',
+  'crew',
+  'capabilities',
+  'cost',
+  'resources',
+];
 
 // Wymagane pola plików data/*.json (ścieżki z kropką dla zagnieżdżeń).
 export const DATA_SCHEMAS = {
@@ -331,6 +340,9 @@ export const DATA_SCHEMAS = {
     'minigames.types.firefight.scoring.weights',
     'minigames.types.firefight.scoring.winScore',
     'dispatch.baseVehicleSpeed',
+    'resources.lowPct',
+    'resources.refillSec',
+    'resources.fatigue.max',
     'dispatch.unitReturnDelaySec',
     'shifts.overtimeGraceSec',
     'shifts.defaultSenders.radio',

@@ -1,4 +1,5 @@
 import { VEHICLE_STATES } from '../../entities/Vehicle.js';
+import { resourceStatus } from '../../systems/ResourceLogic.js';
 
 // Most między interfejsem HTML a systemami gry. UI nie importuje systemów:
 // wysyła żądania zdarzeniami (ui:*, clock:request), a tu są wykonywane.
@@ -158,6 +159,7 @@ export class UiBridge {
       incidentId: v.incidentId,
       patients: v.patients ? { count: v.patients.count, need: v.patients.need } : null,
       linked: this.fleet.comms ? this.fleet.comms.isUnitLinked(v) : true,
+      ...(this.fleet.resourcesCfg ? resourceStatus(v, this.fleet.resourcesCfg) : {}),
       canGreenWave:
         v.state === VEHICLE_STATES.EN_ROUTE && this.greenWave.routeIntersections(v).length > 0,
     };

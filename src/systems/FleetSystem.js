@@ -1,18 +1,30 @@
 import { VEHICLE_STATES, Vehicle } from '../entities/Vehicle.js';
+import { addArrivalFatigue, dispatchBlock, tickResources } from './ResourceLogic.js';
 
 const MS_PER_SEC = 1000;
 const S = VEHICLE_STATES;
 
 // Flota: pojazdy w bazach, dysponowanie, ruch, przeliczanie tras po blokadach.
 // bus: { emit, on, off }; clock: GameClock; vehicleSpecs: data/vehicles.json;
-// dispatchBalance: balance.dispatch; traffic: TrafficModel (opcjonalnie) - korki i światła,
+// dispatchBalance: balance.dispatch; resources: balance.resources (null = bez zasobów);
+// traffic: TrafficModel (opcjonalnie) - korki i światła,
 // FleetSystem przesuwa jego czas razem z ruchem pojazdów.
 export class FleetSystem {
-  constructor({ map, pathfinder, vehicleSpecs, dispatchBalance, bus, clock, traffic = null }) {
+  constructor({
+    map,
+    pathfinder,
+    vehicleSpecs,
+    dispatchBalance,
+    resources = null,
+    bus,
+    clock,
+    traffic = null,
+  }) {
     this.map = map;
     this.pathfinder = pathfinder;
     this.specs = vehicleSpecs;
     this.balance = dispatchBalance;
+    this.resourcesCfg = resources;
     this.bus = bus;
     this.clock = clock;
     this.traffic = traffic;
@@ -198,12 +210,26 @@ export class FleetSystem {
     const canEnter = traffic ? (from, to) => traffic.canEnter(from, to) : null;
     traffic?.update(dtSec);
     for (const v of this.vehicles) {
+      if (this.resourcesCfg) this.tickResources(v, dtSec);
       const result = v.update(dtSec, speedFactorAt, canEnter);
       if (traffic && v.isMoving && v.nextTile) this.refreshEta(v);
       if (result === 'arrived') this.onArrived(v);
       else if (result === 'sceneDone') this.onSceneDone(v);
     }
     this.releaseHeldArrivals();
+  }
+
+  tickResources(v, dtSec) {
+    for (const e of tickResources(v, dtSec, this.resourcesCfg)) {
+      if (e.type === 'low')
+        this.bus.emit('unit:resource-low', { unitId: v.id, resourceId: e.resourceId });
+      else this.bus.emit('unit:refilled', { unitId: v.id });
+    }
+  }
+
+  // Powód, dla którego jednostki nie wolno wysłać (za mało zasobów) albo null.
+  dispatchBlock(v) {
+    return this.resourcesCfg ? dispatchBlock(v) : null;
   }
 
   // ETA z uwzględnieniem korków i świateł (bez ruchu: koszt trasy ze stałą prędkością).
@@ -243,6 +269,7 @@ export class FleetSystem {
 
   onArrived(v) {
     if (v.state === S.EN_ROUTE) {
+      if (this.resourcesCfg) addArrivalFatigue(v, this.resourcesCfg);
       const incidentId = v.incidentId;
       if (this.comms && !this.comms.isUnitLinked(v)) {
         v.setOnScene(Number.POSITIVE_INFINITY);

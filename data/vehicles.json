@@ -6,7 +6,25 @@
     "acceleration": 1.5,
     "crew": 6,
     "capabilities": ["extinguish", "rescue"],
-    "cost": 1200
+    "cost": 1200,
+    "resources": [
+      {
+        "id": "fuel",
+        "name": "Paliwo",
+        "capacity": 100,
+        "drivePerSec": 0.45,
+        "scenePerSec": 0.3,
+        "minPct": 0.2
+      },
+      {
+        "id": "agent",
+        "name": "Woda i środek gaśniczy",
+        "capacity": 100,
+        "drivePerSec": 0,
+        "scenePerSec": 6,
+        "minPct": 0.25
+      }
+    ]
   },
   "ambulance": {
     "name": "Karetka",
@@ -16,7 +34,25 @@
     "crew": 2,
     "patientCapacity": 3,
     "capabilities": ["medical", "rescue"],
-    "cost": 800
+    "cost": 800,
+    "resources": [
+      {
+        "id": "fuel",
+        "name": "Paliwo",
+        "capacity": 100,
+        "drivePerSec": 0.4,
+        "scenePerSec": 0.2,
+        "minPct": 0.2
+      },
+      {
+        "id": "medical",
+        "name": "Materiały medyczne",
+        "capacity": 100,
+        "drivePerSec": 0,
+        "scenePerSec": 4.5,
+        "minPct": 0.2
+      }
+    ]
   },
   "policeCar": {
     "name": "Radiowóz",
@@ -25,6 +61,16 @@
     "acceleration": 3,
     "crew": 2,
     "capabilities": ["traffic"],
-    "cost": 600
+    "cost": 600,
+    "resources": [
+      {
+        "id": "fuel",
+        "name": "Paliwo",
+        "capacity": 100,
+        "drivePerSec": 0.35,
+        "scenePerSec": 0.15,
+        "minPct": 0.2
+      }
+    ]
   }
 }

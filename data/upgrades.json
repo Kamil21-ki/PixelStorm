@@ -153,6 +153,60 @@
         }
       ]
     },
+    "res-capacity-1": {
+      "branch": "fleet",
+      "tier": 1,
+      "name": "Większe zbiorniki i zapasy",
+      "description": "Pojemność paliwa, wody, środka gaśniczego i materiałów medycznych +25%.",
+      "cost": 1300,
+      "requires": [],
+      "effects": [
+        { "type": "vehicle", "vehicle": "fireTruck", "capacityPct": 25 },
+        { "type": "vehicle", "vehicle": "ambulance", "capacityPct": 25 },
+        { "type": "vehicle", "vehicle": "policeCar", "capacityPct": 25 }
+      ]
+    },
+    "res-refill-1": {
+      "branch": "fleet",
+      "tier": 1,
+      "name": "Szybka stacja uzupełniania",
+      "description": "Uzupełnianie zasobów w bazie o 40% szybsze.",
+      "cost": 1400,
+      "requires": [],
+      "effects": [
+        { "type": "vehicle", "vehicle": "fireTruck", "refillPct": 40 },
+        { "type": "vehicle", "vehicle": "ambulance", "refillPct": 40 },
+        { "type": "vehicle", "vehicle": "policeCar", "refillPct": 40 }
+      ]
+    },
+    "res-rest-1": {
+      "branch": "fleet",
+      "tier": 2,
+      "name": "Pokoje wypoczynkowe",
+      "description": "Załogi odpoczywają w bazie o 50% szybciej.",
+      "cost": 2000,
+      "requires": ["res-refill-1"],
+      "minStars": 3,
+      "effects": [
+        { "type": "vehicle", "vehicle": "fireTruck", "recoveryPct": 50 },
+        { "type": "vehicle", "vehicle": "ambulance", "recoveryPct": 50 },
+        { "type": "vehicle", "vehicle": "policeCar", "recoveryPct": 50 }
+      ]
+    },
+    "res-capacity-2": {
+      "branch": "fleet",
+      "tier": 2,
+      "name": "Rozbudowane magazyny",
+      "description": "Pojemność zasobów +25% (łącznie +50%).",
+      "cost": 2400,
+      "requires": ["res-capacity-1"],
+      "minStars": 3,
+      "effects": [
+        { "type": "vehicle", "vehicle": "fireTruck", "capacityPct": 25 },
+        { "type": "vehicle", "vehicle": "ambulance", "capacityPct": 25 },
+        { "type": "vehicle", "vehicle": "policeCar", "capacityPct": 25 }
+      ]
+    },
     "ext-lpr": {
       "branch": "extensions",
       "tier": 3,

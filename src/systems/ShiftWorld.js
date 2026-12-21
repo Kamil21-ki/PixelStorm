@@ -55,6 +55,7 @@ export function createShiftWorld({
     pathfinder: w.pathfinder,
     vehicleSpecs: applyVehicleEffects(data.vehicles, upgrades),
     dispatchBalance: balance.dispatch,
+    resources: balance.resources,
     bus,
     clock,
     traffic: w.traffic,

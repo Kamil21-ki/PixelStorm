@@ -1465,5 +1465,26 @@
       "F8",
       "F11"
     ]
+  },
+  "resources": {
+    "lowPct": 0.35,
+    "refillSec": 45,
+    "emptyFuelSpeedFactor": 0.3,
+    "fatigue": {
+      "max": 100,
+      "perDriveSec": 0.5,
+      "perSceneSec": 1.5,
+      "perArrival": 6,
+      "recoverPerSec": 1,
+      "warnAt": 60,
+      "speed": {
+        "startAt": 30,
+        "maxReduction": 0.4
+      },
+      "minigame": {
+        "startAt": 30,
+        "minMultiplier": 0.5
+      }
+    }
   }
 }

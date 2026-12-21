@@ -65,7 +65,9 @@ export class DispatchBot {
     for (const service of missing) {
       // Pomyłka: najbliższy wolny wóz bez względu na służbę (błąd początkującego).
       const wrong = this.rng() < this.skill.misdispatchChance;
-      const pick = options.find((o) => (wrong || o.service === service) && o.etaSec !== null);
+      const pick = options.find(
+        (o) => (wrong || o.service === service) && o.etaSec !== null && !o.blocked,
+      );
       if (!pick) continue;
       const res = await this.world.dispatch.dispatch(pick.unitId, inc.id);
       if (res.ok) {
