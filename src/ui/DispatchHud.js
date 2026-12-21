@@ -1,6 +1,7 @@
 import { CameraPreviewPanel } from './CameraPreviewPanel.js';
 import { DispatchPanel } from './DispatchPanel.js';
 import { Hotkeys } from './Hotkeys.js';
+import { HospitalPanel } from './HospitalPanel.js';
 import { IncidentList } from './IncidentList.js';
 import { Narrator } from './Narrator.js';
 import { RadioLog } from './RadioLog.js';
@@ -10,7 +11,7 @@ import { UnitList } from './UnitList.js';
 import { button, el, uiZoom } from './dom.js';
 
 // Interfejs dyspozytorski: góra (zegar, budżet, punkty, czas), lewa kolumna (zgłoszenia),
-// prawa kolumna (kamery, jednostki), dół (radio, skróty). Rozmawia z grą wyłącznie
+// prawa kolumna (kamery, szpitale, jednostki), dół (radio, skróty). Rozmawia z grą wyłącznie
 // przez EventBus. Szkielet (#topbar, #left, #bottom, #stage, #game) jest w index.html.
 export class DispatchHud {
   constructor({ bus, canvas, speeds, settings, maxPreviews }) {
@@ -29,7 +30,7 @@ export class DispatchHud {
     this.radioLog = new RadioLog({ bus, parent: $('bottom'), settings });
 
     this.column = el('aside', 'right-column');
-    this.column.setAttribute('aria-label', 'Kamery i jednostki');
+    this.column.setAttribute('aria-label', 'Kamery, szpitale i jednostki');
     this.backdrop = el('div', 'right-column__backdrop');
     this.column.append(this.backdrop);
     this.cameraPanel = new CameraPreviewPanel({
@@ -37,6 +38,7 @@ export class DispatchHud {
       parent: this.column,
       slots: maxPreviews,
     });
+    this.hospitalPanel = new HospitalPanel({ bus, parent: this.column });
     this.unitList = new UnitList({ bus, parent: this.column });
     $('stage').append(this.column);
     this.layout = new StageLayout({ canvas, stage: $('stage'), column: this.column, bus });
@@ -99,6 +101,7 @@ export class DispatchHud {
       this.narrator,
       this.layout,
       this.unitList,
+      this.hospitalPanel,
       this.cameraPanel,
       this.radioLog,
       this.dispatchPanel,

@@ -6,6 +6,8 @@ export const VEHICLE_STATES = Object.freeze({
   EN_ROUTE: 'enRoute',
   ON_SCENE: 'onScene',
   RETURNING: 'returning',
+  LOADED: 'loaded', // pacjenci na pokładzie, stoi i czeka na wybór szpitala
+  TRANSPORTING: 'transporting', // jedzie do szpitala
 });
 
 // Przybliżony czas przejazdu: koszt trasy przy prędkości maksymalnej
@@ -42,10 +44,17 @@ export class Vehicle {
     this.waitingForRoute = false;
     this.stoppedAtLight = false; // stoi na czerwonym
     this.lostAtLightsSec = 0; // suma czasu straconego na światłach
+    this.patientCapacity = spec.patientCapacity ?? 0;
+    // Pacjenci na pokładzie: { count, need, incidentId, loadedAtSec, hospitalId } albo null.
+    this.patients = null;
   }
 
   get isMoving() {
-    return this.state === VEHICLE_STATES.EN_ROUTE || this.state === VEHICLE_STATES.RETURNING;
+    return (
+      this.state === VEHICLE_STATES.EN_ROUTE ||
+      this.state === VEHICLE_STATES.RETURNING ||
+      this.state === VEHICLE_STATES.TRANSPORTING
+    );
   }
 
   get nextTile() {
@@ -81,6 +90,13 @@ export class Vehicle {
   setOnScene(durationSec) {
     this.state = VEHICLE_STATES.ON_SCENE;
     this.sceneTimerSec = durationSec;
+    this.clearPath();
+  }
+
+  // Stoi z pacjentami na pokładzie (po załadunku albo odrzuceniu w szpitalu).
+  setLoaded() {
+    this.state = VEHICLE_STATES.LOADED;
+    this.destination = null;
     this.clearPath();
   }
 

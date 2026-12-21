@@ -31,6 +31,8 @@ export const UNIT_STATUS = {
   onScene: { label: 'Na miejscu', icon: '●' },
   returning: { label: 'Powrót do bazy', icon: '↩' },
   waiting: { label: 'Czeka na trasę', icon: '⚠' },
+  loaded: { label: 'Z poszkodowanymi - wybierz szpital', icon: '✚' },
+  transporting: { label: 'Transport do szpitala', icon: '✚' },
 };
 
 export const DISPATCH_ERROR_LABELS = {
@@ -40,6 +42,20 @@ export const DISPATCH_ERROR_LABELS = {
   noComms: 'Jednostka poza zasięgiem łączności - nie przyjmuje rozkazów.',
   unknownUnit: 'Nieznana jednostka.',
   unknownIncident: 'Nieznane zgłoszenie.',
+};
+export const SPECIALTY_LABELS = { general: 'ogólny', trauma: 'urazowy', burn: 'oparzeniowy' };
+export const NEED_LABELS = { general: 'ogólne', trauma: 'urazy', burn: 'oparzenia' };
+export const FIT_LABELS = {
+  match: { icon: '✔', label: 'pasuje' },
+  partial: { icon: '≈', label: 'częściowo pasuje' },
+  mismatch: { icon: '✖', label: 'nie pasuje - dłuższe leczenie' },
+};
+export const TRANSPORT_ERROR_LABELS = {
+  full: 'Szpital jest przepełniony i nie przyjmie poszkodowanych.',
+  noRoute: 'Brak przejazdu do szpitala.',
+  notLoaded: 'Karetka nie wiezie poszkodowanych.',
+  unknownUnit: 'Nieznana jednostka.',
+  unknownHospital: 'Nieznany szpital.',
 };
 export const GREEN_WAVE_ERROR_LABELS = {
   unknownIntersection: 'Nieznane skrzyżowanie.',

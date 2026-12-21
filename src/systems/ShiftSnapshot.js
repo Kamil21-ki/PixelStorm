@@ -36,6 +36,7 @@ const VEHICLE_FIELDS = [
   'waitingForRoute',
   'stoppedAtLight',
   'lostAtLightsSec',
+  'patients',
 ];
 const LIGHT_FIELDS = ['phase', 'elapsed', 'forcedAxis', 'forcedLeft', 'releaseLeft', 'powered'];
 const LPR_FIELDS = ['status', 'path', 'progress', 'track', 'lastSeenSec', 'impacted'];
@@ -46,7 +47,7 @@ const SENSOR_FIELDS = ['state', 'incidentId', 'redAtSec', 'warned', 'reacted'];
 export function isQuiescent(world) {
   for (const v of world.fleet.vehicles) {
     if (v.state === S.DISPATCHED) return false;
-    if ((v.state === S.EN_ROUTE || v.state === S.RETURNING) && !v.path) return false;
+    if (v.isMoving && !v.path) return false;
   }
   return !world.lpr.fleet.some((v) => v.status === 'driving' && !v.path);
 }
@@ -98,6 +99,7 @@ export function captureShiftState(
       routeTokens: entries(fleet.routeTokens),
       vehicles: fleet.vehicles.map((v) => ({ id: v.id, ...pick(v, VEHICLE_FIELDS) })),
     },
+    hospitals: world.hospitals.captureState(),
     fire: {
       rng: fire.rng.getState?.() ?? null,
       tickAccSec: fire.tickAccSec,
@@ -206,6 +208,17 @@ export function validateShiftState(state, world) {
     }
   }
   if (!isObj(state.weather)) return 'weather: oczekiwano obiektu';
+  // Starsze zapisy nie mają szpitali (wtedy łóżka startują od nowa).
+  if (state.hospitals !== undefined) {
+    if (!isArr(state.hospitals)) return 'hospitals: oczekiwano listy';
+    for (const h of state.hospitals) {
+      const known = world.hospitals.get(h?.id);
+      if (!known) return `szpital ${h?.id}: nieznany`;
+      const bedsOk =
+        isArr(h.beds) && h.beds.every((b) => isObj(b) && Number.isFinite(b.remainingSec));
+      if (!bedsOk || h.beds.length > known.capacity) return `szpital ${h.id}: błędne łóżka`;
+    }
+  }
   if (!isObj(state.loadout) || !isArr(state.loadout.upgrades) || !isArr(state.loadout.cameras)) {
     return 'loadout: oczekiwano { upgrades, cameras }';
   }
@@ -309,7 +322,11 @@ export function applyShiftState(world, state) {
   for (const saved of s.fleet.vehicles) {
     const v = fleet.get(saved.id);
     for (const f of VEHICLE_FIELDS) v[f] = saved[f];
+    v.patients ??= null; // starsze zapisy nie znają pacjentów
   }
+
+  // Szpitale: zajęte łóżka z czasami do wypisu.
+  if (s.hospitals) world.hospitals.restoreState(s.hospitals);
 
   // Pożary.
   if (s.fire.rng !== null) fire.rng.setState?.(s.fire.rng);

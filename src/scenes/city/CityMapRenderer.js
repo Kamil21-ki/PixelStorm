@@ -117,7 +117,7 @@ export class CityMapRenderer {
   drawTrees() {
     const { map, ts } = this;
     const reserved = new Set(
-      [...map.depots, ...map.cameraSlots, ...map.intersections].map(
+      [...map.depots, ...(map.hospitals ?? []), ...map.cameraSlots, ...map.intersections].map(
         (o) => `${o.tile.x},${o.tile.y}`,
       ),
     );
@@ -250,6 +250,10 @@ export class CityMapRenderer {
     for (const d of this.map.depots) {
       const c = center(d.tile);
       this.depotIcons.push(assets.image(this.scene, `icon.depot.${d.service}`, ts, c.x, c.y));
+    }
+    for (const h of this.map.hospitals ?? []) {
+      const c = center(h.tile);
+      this.depotIcons.push(assets.image(this.scene, 'icon.hospital', ts, c.x, c.y));
     }
   }
 

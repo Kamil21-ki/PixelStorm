@@ -84,6 +84,68 @@ describe('CityMap - mapa testowa', () => {
     }
     expect(map.cameraSlots.length).toBeGreaterThan(0);
   });
+
+  it('ma 2 szpitale z pojemnością, specjalizacją i dojazdem do drogi', () => {
+    expect(map.hospitals.map((h) => [h.name, h.capacity, h.specialty])).toEqual([
+      ['Szpital Miejski', 6, 'general'],
+      ['Centrum Urazowe', 4, 'trauma'],
+    ]);
+    for (const h of map.hospitals) {
+      expect(map.grid.isPassable(h.accessTile.x, h.accessTile.y)).toBe(true);
+    }
+    expect(map.districtAt(map.hospitals[0].tile.x, map.hospitals[0].tile.y).id).toBe(
+      'office-center',
+    );
+    expect(map.districtAt(map.hospitals[1].tile.x, map.hospitals[1].tile.y).id).toBe('residential');
+  });
+});
+
+describe('CityMap - warstwa szpitali', () => {
+  const hospitalProps = (j, i = 0) => layer(j, 'hospitals').objects[i].properties;
+  const setProp = (j, name, value) => {
+    hospitalProps(j).find((p) => p.name === name).value = value;
+  };
+
+  it('warstwa jest opcjonalna: mapa bez niej nie ma szpitali', () => {
+    const json = fresh();
+    json.layers = json.layers.filter((l) => l.name !== 'hospitals');
+    expect(CityMap.fromTiled(json, FILE).hospitals).toEqual([]);
+  });
+
+  it('zgłasza złą specjalizację ze wskazaniem obiektu i pola', () => {
+    expect(loadWith((j) => setProp(j, 'specialty', 'pediatria'))).toThrow(
+      /warstwa "hospitals", obiekt id \d+ "Szpital Miejski", pole "specialty"/,
+    );
+  });
+
+  it.each([0, -3, 2.5, 'dużo'])('zgłasza błędną pojemność %s', (capacity) => {
+    expect(loadWith((j) => setProp(j, 'capacity', capacity))).toThrow(
+      /warstwa "hospitals", obiekt id \d+ "Szpital Miejski", pole "capacity"/,
+    );
+  });
+
+  it('zgłasza szpital oddalony od drogi', () => {
+    const load = loadWith((j) => {
+      const o = layer(j, 'hospitals').objects[0];
+      [o.x, o.y] = [32 * 2 + 16, 32 * 2 + 16];
+    });
+    expect(load).toThrow(/warstwa "hospitals".*szpital nie przylega do drogi/);
+  });
+
+  it('zgłasza powtórzoną nazwę i brak nazwy', () => {
+    expect(loadWith((j) => (layer(j, 'hospitals').objects[1].name = 'Szpital Miejski'))).toThrow(
+      /pole "name".*powtórzona nazwa/,
+    );
+    expect(loadWith((j) => (layer(j, 'hospitals').objects[0].name = ''))).toThrow(
+      /pole "name".*musi mieć nazwę/,
+    );
+  });
+
+  it('zgłasza złą warstwę (kafelkowa zamiast obiektowej)', () => {
+    expect(loadWith((j) => (layer(j, 'hospitals').type = 'tilelayer'))).toThrow(
+      /warstwa "hospitals": oczekiwano typu "objectgroup"/,
+    );
+  });
 });
 
 describe('CityMap - błędy mapy', () => {

@@ -49,6 +49,10 @@
         "accuracy": "approximate",
         "radiusTiles": 3
       },
+      "casualties": {
+        "need": "burn",
+        "perSeverity": 0.5
+      },
       "timeLimitSec": 240,
       "hiddenAttributes": [
         {
@@ -128,6 +132,10 @@
       "location": {
         "accuracy": "approximate",
         "radiusTiles": 2
+      },
+      "casualties": {
+        "need": "trauma",
+        "perSeverity": 1
       },
       "timeLimitSec": 180,
       "hiddenAttributes": [
@@ -310,6 +318,10 @@
       "location": {
         "accuracy": "exact"
       },
+      "casualties": {
+        "need": "burn",
+        "perSeverity": 1
+      },
       "timeLimitSec": 200,
       "hiddenAttributes": [],
       "escalation": {
@@ -339,6 +351,10 @@
       "requiredServices": ["police", "ambulance"],
       "location": {
         "accuracy": "exact"
+      },
+      "casualties": {
+        "need": "trauma",
+        "perSeverity": 1
       },
       "timeLimitSec": 200,
       "hiddenAttributes": [
@@ -382,6 +398,10 @@
       "requiredServices": ["fire", "ambulance"],
       "location": {
         "accuracy": "exact"
+      },
+      "casualties": {
+        "need": "burn",
+        "perSeverity": 0.75
       },
       "timeLimitSec": 150,
       "hiddenAttributes": [],

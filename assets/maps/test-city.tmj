@@ -9,8 +9,8 @@
  "height": 30,
  "tilewidth": 32,
  "tileheight": 32,
- "nextlayerid": 8,
- "nextobjectid": 18,
+ "nextlayerid": 9,
+ "nextobjectid": 20,
  "compressionlevel": -1,
  "tilesets": [
   {
@@ -427,6 +427,66 @@
        "name": "service",
        "type": "string",
        "value": "police"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "name": "hospitals",
+   "type": "objectgroup",
+   "draworder": "topdown",
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0,
+   "objects": [
+    {
+     "id": 18,
+     "name": "Szpital Miejski",
+     "type": "",
+     "point": true,
+     "rotation": 0,
+     "visible": true,
+     "x": 336,
+     "y": 240,
+     "width": 0,
+     "height": 0,
+     "properties": [
+      {
+       "name": "capacity",
+       "type": "int",
+       "value": 6
+      },
+      {
+       "name": "specialty",
+       "type": "string",
+       "value": "general"
+      }
+     ]
+    },
+    {
+     "id": 19,
+     "name": "Centrum Urazowe",
+     "type": "",
+     "point": true,
+     "rotation": 0,
+     "visible": true,
+     "x": 944,
+     "y": 336,
+     "width": 0,
+     "height": 0,
+     "properties": [
+      {
+       "name": "capacity",
+       "type": "int",
+       "value": 4
+      },
+      {
+       "name": "specialty",
+       "type": "string",
+       "value": "trauma"
       }
      ]
     }

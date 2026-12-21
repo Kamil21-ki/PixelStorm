@@ -440,6 +440,7 @@ export class CityScene extends Phaser.Scene {
       greenWave: this.greenWave,
       map: this.map,
       minigames: this.minigames,
+      hospitals: this.world.hospitals,
       onMenu: () => this.exitToMenu(),
     });
     this.bridge.publish();

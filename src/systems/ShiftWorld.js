@@ -10,6 +10,7 @@ import { FireSystem } from './FireSystem.js';
 import { FleetSystem } from './FleetSystem.js';
 import { GreenWaveSystem } from './GreenWaveSystem.js';
 import { HazardSystem } from './HazardSystem.js';
+import { HospitalSystem } from './HospitalSystem.js';
 import { IncidentSystem } from './IncidentSystem.js';
 import { LprSystem } from './LprSystem.js';
 import { MinigameManager } from './MinigameManager.js';
@@ -80,6 +81,17 @@ export function createShiftWorld({
     pathfinder: w.pathfinder,
     bus,
     targetCandidates: balance.dispatch.targetCandidates,
+  });
+
+  // Szpitale (mapa bez szpitali wyłącza transport poszkodowanych).
+  w.hospitals = new HospitalSystem({
+    hospitals: map.hospitals ?? [],
+    fleet: w.fleet,
+    incidents: w.incidents,
+    pathfinder: w.pathfinder,
+    bus,
+    clock,
+    cfg: balance.hospitals,
   });
 
   // Kamery AI (zasięg zależy od pogody).
@@ -164,7 +176,12 @@ export function createShiftWorld({
   });
   w.traffic.addModifier(w.power);
 
-  w.scoring = new ScoringSystem({ incidents: w.incidents, bus, cfg: balance.scoring });
+  w.scoring = new ScoringSystem({
+    incidents: w.incidents,
+    bus,
+    cfg: balance.scoring,
+    transport: w.hospitals.enabled,
+  });
   w.debug = new DebugTools({ world: w, cfg: balance.debug });
   w.telemetry = new Telemetry({
     bus,
@@ -190,6 +207,7 @@ export function createShiftWorld({
     scoring: w.scoring,
     power: w.power,
     pending: [w.sensors, w.lpr],
+    hospitals: w.hospitals,
     isDebug: () => w.debug.used,
   });
 
@@ -206,6 +224,7 @@ export function createShiftWorld({
 
   w.step = (stepMs) => {
     w.fleet.update(stepMs);
+    w.hospitals.update(stepMs);
     w.greenWave.update(stepMs);
     w.incidents.update(stepMs);
     w.power.update();
@@ -233,6 +252,7 @@ export function createShiftWorld({
     w.fire.destroy();
     w.hazards.destroy();
     w.dispatch.destroy();
+    w.hospitals.destroy();
     w.fleet.destroy();
   };
   return w;
