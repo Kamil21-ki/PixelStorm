@@ -1,0 +1,237 @@
+import { createSeededRng } from '../core/seededRng.js';
+import { ZoneMap } from '../world/zones.js';
+import { Pathfinder } from '../world/Pathfinder.js';
+import { TrafficModel } from '../world/TrafficModel.js';
+import { CameraSystem } from './CameraSystem.js';
+import { CommsSystem } from './CommsSystem.js';
+import { DispatchSystem } from './DispatchSystem.js';
+import { EscalationSystem } from './EscalationSystem.js';
+import { FireSystem } from './FireSystem.js';
+import { FleetSystem } from './FleetSystem.js';
+import { GreenWaveSystem } from './GreenWaveSystem.js';
+import { HazardSystem } from './HazardSystem.js';
+import { IncidentSystem } from './IncidentSystem.js';
+import { LprSystem } from './LprSystem.js';
+import { MinigameManager } from './MinigameManager.js';
+import { PowerGrid } from './PowerGrid.js';
+import { ScoringSystem } from './ScoringSystem.js';
+import { SensorSystem } from './SensorSystem.js';
+import { ShiftRunner } from './ShiftRunner.js';
+import { SlowMotion } from './SlowMotion.js';
+import { WeatherSystem } from './WeatherSystem.js';
+import { buildTimeline } from './shiftTimeline.js';
+import { applyVehicleEffects } from './Upgrades.js';
+import { DebugTools } from './DebugTools.js';
+import { Telemetry } from './Telemetry.js';
+
+// Wszystkie systemy jednego dyżuru bez renderowania (czysta logika). Używają go
+// scena City (która dokłada grafikę) i bot symulacyjny (`npm run sim`), więc
+// symulacja gra według tych samych reguł co gra.
+// Wejście: data (dataLoader.loadAll), map (CityMap), shift, upgrades (Campaign.effects()),
+// cameraSlots (dodatkowe sloty z kampanii), bus, clock, launcher (nakładki minigier).
+export function createShiftWorld({
+  data,
+  map,
+  shift,
+  upgrades,
+  cameraSlots = [],
+  bus,
+  clock,
+  launcher,
+}) {
+  const { balance } = data;
+  const w = { data, map, shift, upgrades, bus, clock };
+
+  // Flota, ruch i Zielona Fala.
+  w.pathfinder = new Pathfinder(map, bus);
+  w.traffic = new TrafficModel({
+    map,
+    trafficBalance: balance.traffic,
+    reliefFraction: balance.greenWave.congestionRelief,
+  });
+  w.fleet = new FleetSystem({
+    map,
+    pathfinder: w.pathfinder,
+    vehicleSpecs: applyVehicleEffects(data.vehicles, upgrades),
+    dispatchBalance: balance.dispatch,
+    bus,
+    clock,
+    traffic: w.traffic,
+  });
+  w.weatherSystem = new WeatherSystem({ balance: balance.weather, map, bus });
+  w.traffic.addModifier(w.weatherSystem);
+  w.greenWave = new GreenWaveSystem({ fleet: w.fleet, balance: balance.greenWave, bus, clock });
+  w.vehicles = w.fleet.spawnFromDepots(shift.start.units);
+
+  // Zgłoszenia z harmonogramu dyżuru (bez losowego dopływu), ziarno z pliku dyżuru.
+  w.timeline = buildTimeline(shift, createSeededRng(shift.seed), balance.shifts.defaultSenders);
+  w.incidents = new IncidentSystem({
+    incidentData: data.incidents,
+    balance: { ...balance.incidents, randomSpawn: false },
+    map,
+    bus,
+    clock,
+    rng: createSeededRng(shift.seed + 1),
+    schedule: w.timeline.incidents,
+  });
+  w.dispatch = new DispatchSystem({
+    fleet: w.fleet,
+    incidents: w.incidents,
+    pathfinder: w.pathfinder,
+    bus,
+    targetCandidates: balance.dispatch.targetCandidates,
+  });
+
+  // Kamery AI (zasięg zależy od pogody).
+  w.cameraSystem = new CameraSystem({
+    cameraData: data.cameras,
+    map,
+    incidents: w.incidents,
+    bus,
+    enabledSlots: [...new Set([...shift.start.cameras, ...cameraSlots])],
+    bonus: { fovDeg: upgrades.cameraFovDeg, rangeTiles: upgrades.cameraRangeTiles },
+  });
+  w.applyWeather = () => w.cameraSystem.setRangeMultiplier(w.weatherSystem.cameraRangeMultiplier());
+  bus.on('weather:changed', w.applyWeather);
+
+  // Pożary, eskalacja, blokady dróg.
+  w.fire = new FireSystem({
+    map,
+    bus,
+    clock,
+    incidents: w.incidents,
+    balance: balance.fire,
+    rng: createSeededRng(balance.fire.seed),
+  });
+  w.escalation = new EscalationSystem({ incidents: w.incidents, bus });
+  w.hazards = new HazardSystem({
+    incidents: w.incidents,
+    pathfinder: w.pathfinder,
+    map,
+    bus,
+    balance: balance.collision,
+  });
+
+  w.minigames = new MinigameManager({
+    bus,
+    incidents: w.incidents,
+    fleet: w.fleet,
+    fire: w.fire,
+    slowMotion: new SlowMotion({ clock, balance }),
+    balance,
+    launcher,
+  });
+
+  // Awarie zasilania, strefy, czujniki, łączność i LPR.
+  w.power = new PowerGrid({
+    map,
+    incidents: w.incidents,
+    bus,
+    cfg: balance.power,
+    outages: w.timeline.outages,
+    lights: w.traffic.lights,
+    cameras: w.cameraSystem,
+    pathfinder: w.pathfinder,
+    fleet: w.fleet,
+  });
+  w.greenWave.power = w.power;
+  w.zones = new ZoneMap(data.zones);
+  w.comms = new CommsSystem({
+    zones: w.zones,
+    incidents: w.incidents,
+    bus,
+    cfg: balance.comms,
+    fleet: w.fleet,
+    relays: { available: shift.comms?.relaysAvailable, active: shift.comms?.active },
+  });
+  // Tunel odcina łączność tylko w dyżurach, które to zapowiadają (sekcja "comms").
+  if (shift.comms) w.fleet.comms = w.comms;
+  w.sensors = new SensorSystem({
+    zones: w.zones,
+    incidents: w.incidents,
+    bus,
+    cfg: balance.sensors,
+    events: w.timeline.sensorEvents,
+  });
+  w.lpr = new LprSystem({
+    incidents: w.incidents,
+    bus,
+    cfg: balance.lpr,
+    cameras: w.cameraSystem,
+    findRoute: async (from, to) => (await w.pathfinder.findPath(from, to))?.path ?? null,
+    vehicles: shift.lpr?.vehicles ?? [],
+    enabled: upgrades.features.includes('lpr'),
+  });
+  w.traffic.addModifier(w.power);
+
+  w.scoring = new ScoringSystem({ incidents: w.incidents, bus, cfg: balance.scoring });
+  w.debug = new DebugTools({ world: w, cfg: balance.debug });
+  w.telemetry = new Telemetry({
+    bus,
+    cfg: balance.telemetry,
+    shiftId: shift.id,
+    now: () => w.incidents.timeSec,
+    isDebug: () => w.debug.used,
+  });
+  // Po dyżurze telemetria jest gotowa do zapisu (Electron, pobranie w przeglądarce, sim).
+  w.onShiftEnded = () => {
+    w.telemetry.syncFrom(w.incidents.incidents);
+    bus.emit('telemetry:ready', { shiftId: shift.id, csv: w.telemetry.csv() });
+  };
+  bus.on('shift:ended', w.onShiftEnded);
+  w.shiftRunner = new ShiftRunner({
+    shift,
+    timeline: w.timeline,
+    incidents: w.incidents,
+    bus,
+    cfg: balance.shifts,
+    scoring: w.scoring,
+    power: w.power,
+    pending: [w.sensors, w.lpr],
+    isDebug: () => w.debug.used,
+  });
+
+  // Jedna klatka logiki; kolejność jak w grze. rawDeltaMs: surowa delta (skala czasu w zegarze).
+  // Przy przyspieszonym czasie klatka dzieli się na kroki do balance.sim.maxStepMs,
+  // żeby ruch wozów i timery działały tak samo jak przy 1x (deterministycznie).
+  w.update = (rawDeltaMs) => {
+    w.minigames.update(rawDeltaMs);
+    const scaledMs = clock.delta(rawDeltaMs);
+    const steps = Math.max(1, Math.ceil(scaledMs / balance.sim.maxStepMs));
+    const stepMs = rawDeltaMs / steps;
+    for (let i = 0; i < steps && !w.shiftRunner.ended; i++) w.step(stepMs);
+  };
+
+  w.step = (stepMs) => {
+    w.fleet.update(stepMs);
+    w.greenWave.update(stepMs);
+    w.incidents.update(stepMs);
+    w.power.update();
+    w.comms.update();
+    w.sensors.update();
+    w.lpr.update();
+    if (!w.minigames.isActive) w.shiftRunner.update();
+    w.escalation.update();
+    w.fire.update(stepMs);
+  };
+
+  w.start = () => w.shiftRunner.start();
+
+  w.destroy = () => {
+    bus.off('weather:changed', w.applyWeather);
+    bus.off('shift:ended', w.onShiftEnded);
+    w.telemetry.destroy();
+    w.shiftRunner.destroy();
+    w.power.destroy();
+    w.sensors.destroy();
+    w.weatherSystem.destroy();
+    w.scoring.destroy();
+    w.minigames.destroy();
+    w.cameraSystem.destroy();
+    w.fire.destroy();
+    w.hazards.destroy();
+    w.dispatch.destroy();
+    w.fleet.destroy();
+  };
+  return w;
+}

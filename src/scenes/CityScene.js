@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import {
+  DEBUG_BALANCE_KEY,
   DEBUG_BLOCK_KEY,
   DEBUG_INCIDENT_KEY,
   DEBUG_KEY,
@@ -15,37 +16,19 @@ import {
   minigameSceneKey,
 } from '../core/config.js';
 import { iconBoost } from '../core/assetManifest.js';
+import { isDebugEnabled } from '../core/debugFlag.js';
+import { downloadText } from '../core/saveFile.js';
+import { telemetryFileName } from '../systems/Telemetry.js';
+import { BalanceDebugPanel } from '../ui/BalanceDebugPanel.js';
 import { eventBus, gameClock } from '../core/index.js';
-import { createSeededRng } from '../core/seededRng.js';
-import { DispatchSystem } from '../systems/DispatchSystem.js';
-import { CameraSystem } from '../systems/CameraSystem.js';
-import { EscalationSystem } from '../systems/EscalationSystem.js';
-import { FireSystem } from '../systems/FireSystem.js';
 import { FxLayers } from '../systems/FxLayers.js';
-import { FleetSystem } from '../systems/FleetSystem.js';
-import { GreenWaveSystem } from '../systems/GreenWaveSystem.js';
-import { HazardSystem } from '../systems/HazardSystem.js';
-import { IncidentSystem } from '../systems/IncidentSystem.js';
-import { MinigameManager } from '../systems/MinigameManager.js';
-import { CommsSystem } from '../systems/CommsSystem.js';
-import { LprSystem } from '../systems/LprSystem.js';
-import { PowerGrid } from '../systems/PowerGrid.js';
-import { SensorSystem } from '../systems/SensorSystem.js';
-import { ZoneMap } from '../world/zones.js';
 import { ZoneOverlay } from './city/ZoneOverlay.js';
 import { RadioSystem } from '../systems/RadioSystem.js';
-import { ScoringSystem } from '../systems/ScoringSystem.js';
-import { ShiftRunner } from '../systems/ShiftRunner.js';
-import { SlowMotion } from '../systems/SlowMotion.js';
-import { WeatherSystem } from '../systems/WeatherSystem.js';
-import { buildTimeline } from '../systems/shiftTimeline.js';
-import { applyVehicleEffects } from '../systems/Upgrades.js';
+import { createShiftWorld } from '../systems/ShiftWorld.js';
 import { MINIGAME_TYPES } from '../minigames/index.js';
 import { DispatchHud } from '../ui/DispatchHud.js';
 import { MapHud } from '../ui/MapHud.js';
 import { MinigameDebugPanel } from '../ui/MinigameDebugPanel.js';
-import { Pathfinder } from '../world/Pathfinder.js';
-import { TrafficModel } from '../world/TrafficModel.js';
 import { CameraMarker } from './city/CameraMarker.js';
 import { CameraPreviews } from './city/CameraPreviews.js';
 import { CityMapRenderer } from './city/CityMapRenderer.js';
@@ -86,6 +69,7 @@ export class CityScene extends Phaser.Scene {
     this.hud = new MapHud();
     this.createDebugLayer();
     this.incidentLayer = this.add.container(0, 0); // pod pojazdami
+    this.createWorld();
     this.createFleet();
     this.trafficOverlay = new TrafficOverlay({
       scene: this,
@@ -118,18 +102,15 @@ export class CityScene extends Phaser.Scene {
     this.input.keyboard
       .addKey(DEBUG_MINIGAME_KEY, true)
       .on('down', () => this.minigamePanel.toggle());
+    this.createBalanceTools();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       gameClock.setTimeScale(1);
-      this.shiftRunner.destroy();
-      this.power.destroy();
-      this.sensors.destroy();
+      this.balancePanel?.destroy();
+      eventBus.off('telemetry:ready', this.onTelemetry);
       this.zoneOverlay?.destroy();
-      this.weatherSystem.destroy();
-      this.scoring.destroy();
       this.radio.destroy();
       this.hud.destroy();
       this.minigamePanel.destroy();
-      this.minigames.destroy();
       this.bridge.destroy();
       this.dispatchHud.destroy();
       eventBus.off('ui:layout', this.onLayout);
@@ -137,13 +118,9 @@ export class CityScene extends Phaser.Scene {
       this.fxLayers.destroy();
       this.weather.destroy();
       this.dispatcherFilter.destroy();
-      this.cameraSystem.destroy();
       this.fireRenderer.destroy();
-      this.fire.destroy();
-      this.hazards.destroy();
       this.trafficOverlay.destroy();
-      this.dispatch.destroy();
-      this.fleet.destroy();
+      this.world.destroy();
       for (const [name, fn] of this.busHandlers) eventBus.off(name, fn);
     });
 
@@ -154,45 +131,87 @@ export class CityScene extends Phaser.Scene {
     });
   }
 
-  // Przebieg dyżuru: komunikaty, pogoda, statystyki; koniec -> ekran podsumowania.
-  createShift() {
-    const { balance } = this.registry.get('data');
-    // Awarie zasilania z harmonogramu dyżuru: światła, kamery, trasy i Zielona Fala.
-    this.power = new PowerGrid({
+  // Narzędzia balansu (F8) tylko w buildzie deweloperskim / z flagą debug; telemetria w Electronie
+  // zapisuje się sama po każdym dyżurze (katalog danych użytkownika).
+  createBalanceTools() {
+    if (isDebugEnabled()) {
+      this.balancePanel = new BalanceDebugPanel({
+        tools: this.world.debug,
+        world: this.world,
+        getFps: () => this.game.loop.actualFps,
+        getSelectedIncidentId: () => this.selectedIncidentId,
+        download: (name, text) => downloadText(name, text),
+        parent: document.getElementById('game'),
+      });
+      this.input.keyboard
+        .addKey(DEBUG_BALANCE_KEY, true)
+        .on('down', () => this.balancePanel.toggle());
+    }
+    this.onTelemetry = async ({ shiftId, csv }) => {
+      const writer = globalThis.nexus?.telemetry;
+      if (!writer) return;
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      try {
+        for (const kind of ['incidents', 'minigames']) {
+          await writer.write(telemetryFileName(shiftId, stamp, kind), csv[kind]);
+        }
+        eventBus.emit('telemetry:saved', { shiftId, stamp });
+      } catch (err) {
+        console.warn('Telemetria: zapis nie powiódł się', err);
+      }
+    };
+    eventBus.on('telemetry:ready', this.onTelemetry);
+  }
+
+  // Logika dyżuru bez grafiki (te same systemy używa bot `npm run sim`).
+  createWorld() {
+    const data = this.registry.get('data');
+    this.world = createShiftWorld({
+      data,
       map: this.map,
-      incidents: this.incidents,
-      bus: eventBus,
-      cfg: balance.power,
-      outages: this.timeline.outages,
-      lights: this.traffic.lights,
-      cameras: this.cameraSystem,
-      pathfinder: this.pathfinder,
-      fleet: this.fleet,
-    });
-    this.greenWave.power = this.power;
-    this.createZones();
-    this.traffic.addModifier(this.power);
-    this.scoring = new ScoringSystem({
-      incidents: this.incidents,
-      bus: eventBus,
-      cfg: balance.scoring,
-    });
-    this.shiftRunner = new ShiftRunner({
       shift: this.shift,
-      timeline: this.timeline,
-      incidents: this.incidents,
+      upgrades: this.upgrades,
+      cameraSlots: this.campaign.cameraSlots,
       bus: eventBus,
-      cfg: balance.shifts,
-      scoring: this.scoring,
-      power: this.power,
-      pending: [this.sensors, this.lpr],
+      clock: gameClock,
+      launcher: {
+        open: (type, params) => this.scene.launch(minigameSceneKey(type), params),
+        close: (type) => this.scene.stop(minigameSceneKey(type)),
+      },
     });
+    Object.assign(this, {
+      pathfinder: this.world.pathfinder,
+      traffic: this.world.traffic,
+      fleet: this.world.fleet,
+      weatherSystem: this.world.weatherSystem,
+      greenWave: this.world.greenWave,
+      timeline: this.world.timeline,
+      incidents: this.world.incidents,
+      dispatch: this.world.dispatch,
+      cameraSystem: this.world.cameraSystem,
+      fire: this.world.fire,
+      escalation: this.world.escalation,
+      hazards: this.world.hazards,
+      minigames: this.world.minigames,
+      power: this.world.power,
+      zones: this.world.zones,
+      comms: this.world.comms,
+      sensors: this.world.sensors,
+      lpr: this.world.lpr,
+      scoring: this.world.scoring,
+      shiftRunner: this.world.shiftRunner,
+    });
+  }
+
+  // Koniec dyżuru -> ekran podsumowania; nakładka stref; start przebiegu dyżuru.
+  createShift() {
+    this.createZones();
     this.onShiftEnded = (result) => this.scene.start(SCENE_KEYS.DEBRIEF, { result });
     eventBus.on('shift:ended', this.onShiftEnded);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
       eventBus.off('shift:ended', this.onShiftEnded),
     );
-    this.shiftRunner.start();
+    this.world.start();
     eventBus.emit('budget:changed', {
       total: this.campaign.budget,
       delta: 0,
@@ -200,39 +219,10 @@ export class CityScene extends Phaser.Scene {
     });
   }
 
-  // Czujniki IoT, łączność w tunelu i LPR (strefy z data/zones.json, zdarzenia z pliku dyżuru).
+  // Nakładka stref (czujniki IoT, łączność w tunelu, LPR); same systemy tworzy świat.
   createZones() {
-    const data = this.registry.get('data');
-    const { balance } = data;
     const shift = this.shift;
-    this.zones = new ZoneMap(data.zones);
-    this.comms = new CommsSystem({
-      zones: this.zones,
-      incidents: this.incidents,
-      bus: eventBus,
-      cfg: balance.comms,
-      fleet: this.fleet,
-      relays: { available: shift.comms?.relaysAvailable, active: shift.comms?.active },
-    });
-    // Tunel odcina łączność tylko w dyżurach, które to zapowiadają (sekcja "comms").
-    if (shift.comms) this.fleet.comms = this.comms;
-    this.sensors = new SensorSystem({
-      zones: this.zones,
-      incidents: this.incidents,
-      bus: eventBus,
-      cfg: balance.sensors,
-      events: this.timeline.sensorEvents,
-    });
     this.bridge.attachSensors(this.sensors);
-    this.lpr = new LprSystem({
-      incidents: this.incidents,
-      bus: eventBus,
-      cfg: balance.lpr,
-      cameras: this.cameraSystem,
-      findRoute: async (from, to) => (await this.pathfinder.findPath(from, to))?.path ?? null,
-      vehicles: shift.lpr?.vehicles ?? [],
-      enabled: this.upgrades.features.includes('lpr'),
-    });
     if (!shift.comms && !shift.sensorEvents && !shift.lpr) return;
     const zoneLayer = this.add.container(0, 0);
     this.children.moveBelow(zoneLayer, this.incidentLayer);
@@ -306,64 +296,13 @@ export class CityScene extends Phaser.Scene {
   }
 
   createFleet() {
-    const data = this.registry.get('data');
-    this.pathfinder = new Pathfinder(this.map, eventBus);
-    this.traffic = new TrafficModel({
-      map: this.map,
-      trafficBalance: data.balance.traffic,
-      reliefFraction: data.balance.greenWave.congestionRelief,
-    });
-    this.fleet = new FleetSystem({
-      map: this.map,
-      pathfinder: this.pathfinder,
-      vehicleSpecs: applyVehicleEffects(data.vehicles, this.upgrades),
-      dispatchBalance: data.balance.dispatch,
-      bus: eventBus,
-      clock: gameClock,
-      traffic: this.traffic,
-    });
-    // Pogoda dyżuru: wolniejsze pojazdy na zakrętach i skrzyżowaniach, krótszy zasięg kamer.
-    this.weatherSystem = new WeatherSystem({
-      balance: data.balance.weather,
-      map: this.map,
-      bus: eventBus,
-    });
-    this.traffic.addModifier(this.weatherSystem);
-    this.greenWave = new GreenWaveSystem({
-      fleet: this.fleet,
-      balance: data.balance.greenWave,
-      bus: eventBus,
-      clock: gameClock,
-    });
-    this.vehicleSprites = this.fleet
-      .spawnFromDepots(this.shift.start.units)
-      .map((v) => new VehicleSprite(this, v, this.map.tileSize));
+    this.vehicleSprites = this.world.vehicles.map(
+      (v) => new VehicleSprite(this, v, this.map.tileSize),
+    );
     this.selectedUnitId = null;
   }
 
   createIncidents() {
-    const data = this.registry.get('data');
-    // Dyżur: zgłoszenia tylko z harmonogramu (bez losowego dopływu), ziarno z pliku dyżuru.
-    this.timeline = buildTimeline(
-      this.shift,
-      createSeededRng(this.shift.seed),
-      data.balance.shifts.defaultSenders,
-    );
-    this.incidents = new IncidentSystem({
-      incidentData: data.incidents,
-      balance: { ...data.balance.incidents, randomSpawn: false },
-      map: this.map,
-      bus: eventBus,
-      clock: gameClock,
-      rng: createSeededRng(this.shift.seed + 1),
-      schedule: this.timeline.incidents,
-    });
-    this.dispatch = new DispatchSystem({
-      fleet: this.fleet,
-      incidents: this.incidents,
-      pathfinder: this.pathfinder,
-      bus: eventBus,
-    });
     this.incidentMarkers = new Map();
     this.selectedIncidentId = null;
     this.panelRefreshMs = 0;
@@ -375,25 +314,9 @@ export class CityScene extends Phaser.Scene {
     for (const [name, fn] of this.busHandlers) eventBus.on(name, fn);
   }
 
-  // Pożary, eskalacja i blokady dróg po kolizjach.
+  // Rysowanie pożarów (logika pożarów i blokad jest w świecie dyżuru).
   createHazards() {
     const { balance } = this.registry.get('data');
-    this.fire = new FireSystem({
-      map: this.map,
-      bus: eventBus,
-      clock: gameClock,
-      incidents: this.incidents,
-      balance: balance.fire,
-      rng: createSeededRng(balance.fire.seed),
-    });
-    this.escalation = new EscalationSystem({ incidents: this.incidents, bus: eventBus });
-    this.hazards = new HazardSystem({
-      incidents: this.incidents,
-      pathfinder: this.pathfinder,
-      map: this.map,
-      bus: eventBus,
-      balance: balance.collision,
-    });
     this.fireRenderer = new FireRenderer({
       scene: this,
       layer: this.incidentLayer,
@@ -406,19 +329,6 @@ export class CityScene extends Phaser.Scene {
 
   // Minigry: nakładka nad miastem, slow-motion, efekty na zgłoszeniu.
   createMinigames() {
-    const { balance } = this.registry.get('data');
-    this.minigames = new MinigameManager({
-      bus: eventBus,
-      incidents: this.incidents,
-      fleet: this.fleet,
-      fire: this.fire,
-      slowMotion: new SlowMotion({ clock: gameClock, balance }),
-      balance,
-      launcher: {
-        open: (type, params) => this.scene.launch(minigameSceneKey(type), params),
-        close: (type) => this.scene.stop(minigameSceneKey(type)),
-      },
-    });
     this.minigamePanel = new MinigameDebugPanel({
       types: MINIGAME_TYPES,
       getIncidentId: () => this.selectedIncidentId,
@@ -445,21 +355,6 @@ export class CityScene extends Phaser.Scene {
 
   // Sieć kamer AI: stożki pod zgłoszeniami, ikony nad nimi, podglądy na żywo.
   createCameras() {
-    const data = this.registry.get('data');
-    this.cameraSystem = new CameraSystem({
-      cameraData: data.cameras,
-      map: this.map,
-      incidents: this.incidents,
-      bus: eventBus,
-      enabledSlots: [...new Set([...this.shift.start.cameras, ...this.campaign.cameraSlots])],
-      bonus: { fovDeg: this.upgrades.cameraFovDeg, rangeTiles: this.upgrades.cameraRangeTiles },
-    });
-    const applyWeather = () =>
-      this.cameraSystem.setRangeMultiplier(this.weatherSystem.cameraRangeMultiplier());
-    eventBus.on('weather:changed', applyWeather);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
-      eventBus.off('weather:changed', applyWeather),
-    );
     const coneLayer = this.add.container(0, 0);
     const iconLayer = this.add.container(0, 0);
     this.children.moveBelow(coneLayer, this.incidentLayer); // stożki pod zgłoszeniami
@@ -520,18 +415,9 @@ export class CityScene extends Phaser.Scene {
 
   update(time, delta) {
     this.cameraCtl.update(delta);
-    this.minigames.update(delta);
-    this.fleet.update(delta);
-    this.greenWave.update(delta);
-    this.incidents.update(delta);
-    this.power.update();
-    this.comms.update();
-    this.sensors.update();
-    this.lpr.update();
+    this.world.update(delta);
+    this.balancePanel?.update(delta);
     this.zoneOverlay?.sync(time);
-    if (!this.minigames.isActive) this.shiftRunner.update();
-    this.escalation.update();
-    this.fire.update(delta);
     this.fireRenderer.sync();
     this.applyIconBoost();
     this.weather.sync(delta);

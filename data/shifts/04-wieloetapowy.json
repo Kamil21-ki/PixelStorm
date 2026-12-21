@@ -76,8 +76,8 @@
     }
   ],
   "stars": {
-    "1": { "maxAvgReactionSec": 110, "minSaved": 3, "maxLost": 2 },
-    "2": { "maxAvgReactionSec": 80, "minSaved": 4, "maxLost": 1 },
-    "3": { "maxAvgReactionSec": 55, "minSaved": 5, "maxLost": 0 }
+    "1": { "maxAvgReactionSec": 26, "minSaved": 5, "maxLost": 2 },
+    "2": { "maxAvgReactionSec": 18, "minSaved": 6, "maxLost": 1 },
+    "3": { "maxAvgReactionSec": 12, "minSaved": 6, "maxLost": 0 }
   }
 }

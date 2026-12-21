@@ -81,6 +81,7 @@ export const DEBUG_KEY = 'F3';
 export const DEBUG_BLOCK_KEY = 'B';
 export const DEBUG_INCIDENT_KEY = 'N';
 export const DEBUG_MINIGAME_KEY = 'F4';
+export const DEBUG_BALANCE_KEY = 'F8';
 
 // Klucz sceny-nakładki minigry; typ z balance.minigames.types.
 export const minigameSceneKey = (type) => `Minigame:${type}`;
@@ -175,6 +176,8 @@ export const INCIDENT_RENDER = {
 
 // Ogień i dym (cząsteczki). Indeks tablic = intensywność 0-3.
 export const FIRE_RENDER = {
+  maxAliveFire: 30, // twardy limit żywych cząsteczek na emiter (ogień)
+  maxAliveSmoke: 20, // jw. (dym)
   fireFrequencyMs: [0, 220, 110, 55],
   fireQuantity: [0, 1, 2, 3],
   smokeFrequencyMs: [0, 0, 260, 140], // dym od intensywności 2

@@ -109,4 +109,16 @@ describe('DispatchSystem', () => {
       DISPATCH_ERRORS.UNKNOWN_INCIDENT,
     );
   });
+
+  it('blokada odcinająca najbliższy kafel: cel zapasowy po stronie dojazdu', async () => {
+    const map = asciiMap(['s'.repeat(11)], { depots: [depot('fire', 0, 0, 1)] });
+    const { dispatch, incidents, pathfinder } = setupSystems(map);
+    const inc = incidents.spawn({ templateId: 'officeFire', position: { x: 5, y: 0 } });
+    pathfinder.blockTile(5, 0);
+    pathfinder.blockTile(6, 0);
+    pathfinder.blockTile(7, 0);
+    const options = await dispatch.getOptions(inc.id);
+    expect(options[0].etaSec).not.toBeNull();
+    expect((await dispatch.dispatch('fireTruck-1', inc.id)).ok).toBe(true);
+  });
 });

@@ -907,7 +907,11 @@
   },
   "dispatch": {
     "baseVehicleSpeed": 1,
-    "unitReturnDelaySec": 5
+    "unitReturnDelaySec": 5,
+    "targetCandidates": {
+      "count": 16,
+      "radiusTiles": 3
+    }
   },
   "incidents": {
     "randomSpawn": true,
@@ -1292,5 +1296,83 @@
     "fireIncidentType": "fire",
     "consequenceTemplateId": "hazmatExplosion",
     "trailLength": 12
+  },
+  "debug": {
+    "timeSpeeds": [1, 2, 3, 5, 10, 30],
+    "weatherPresets": {
+      "clear": {
+        "rain": false,
+        "fog": false
+      },
+      "rain": {
+        "rain": true
+      },
+      "fog": {
+        "fog": true
+      }
+    },
+    "panelRefreshMs": 250
+  },
+  "telemetry": {
+    "csvDelimiter": ";",
+    "decimals": 2,
+    "maxFiles": 40
+  },
+  "sim": {
+    "maxStepMs": 100,
+    "stepMs": 100,
+    "botEveryMs": 500,
+    "minigameStepSec": 0.1,
+    "extraSec": 60,
+    "maxRealFactor": 3,
+    "seedStride": 7919,
+    "botSeedXor": 48879,
+    "skills": {
+      "novice": {
+        "reconSec": 6,
+        "decisionSec": 6,
+        "reactionSec": 4,
+        "agentAccuracy": 0.5,
+        "unitsError": 2,
+        "exitAccuracy": 0.4,
+        "rescueSuccess": 0.4,
+        "rescueTimeFraction": 0.95,
+        "noticeSec": 25,
+        "actionSec": 8,
+        "loadPenalty": 0.5,
+        "misdispatchChance": 0.15,
+        "variability": 0.35
+      },
+      "average": {
+        "reconSec": 4,
+        "decisionSec": 3,
+        "reactionSec": 2.5,
+        "agentAccuracy": 0.8,
+        "unitsError": 1,
+        "exitAccuracy": 0.7,
+        "rescueSuccess": 0.7,
+        "rescueTimeFraction": 0.8,
+        "noticeSec": 14,
+        "actionSec": 5,
+        "loadPenalty": 0.3,
+        "misdispatchChance": 0.05,
+        "variability": 0.35
+      },
+      "expert": {
+        "reconSec": 2,
+        "decisionSec": 1.5,
+        "reactionSec": 1,
+        "agentAccuracy": 1,
+        "unitsError": 0,
+        "exitAccuracy": 1,
+        "rescueSuccess": 0.92,
+        "rescueTimeFraction": 0.6,
+        "noticeSec": 8,
+        "actionSec": 3,
+        "loadPenalty": 0.1,
+        "misdispatchChance": 0,
+        "variability": 0.35
+      }
+    }
   }
 }

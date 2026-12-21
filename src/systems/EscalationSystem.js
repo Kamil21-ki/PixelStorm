@@ -4,10 +4,12 @@ export class EscalationSystem {
   constructor({ incidents, bus }) {
     this.incidents = incidents;
     this.bus = bus;
+    this.suspended = false; // god-mode (DebugTools)
   }
 
   // Wywołuj po IncidentSystem.update (korzysta z jego czasu gry).
   update() {
+    if (this.suspended) return;
     const now = this.incidents.timeSec;
     for (const inc of this.incidents.active()) {
       if (inc.unitsOnScene.length > 0) continue;

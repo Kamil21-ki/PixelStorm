@@ -17,7 +17,11 @@
     "validate:data": "node scripts/validate-data.js",
     "calibrate:greenwave": "node scripts/calibrate-greenwave.js",
     "electron:dev": "concurrently -k -n vite,electron \"vite --strictPort\" \"wait-on tcp:5173 && electron .\"",
-    "electron:build": "vite build && electron-builder --win"
+    "electron:build": "vite build && electron-builder --win",
+    "sim": "node scripts/sim.js",
+    "e2e:smoke": "node scripts/run-e2e.js smoke",
+    "e2e:perf": "node scripts/run-e2e.js perf",
+    "make:icon": "node scripts/make-icon.js"
   },
   "build": {
     "appId": "pl.pceikz.nexus",
@@ -28,10 +32,13 @@
     "files": [
       "dist/**/*",
       "electron/**/*",
+      "build/icon.png",
       "package.json"
     ],
     "win": {
-      "target": "portable"
+      "target": "portable",
+      "icon": "build/icon.png",
+      "artifactName": "${productName}-${version}.${ext}"
     }
   },
   "engines": {

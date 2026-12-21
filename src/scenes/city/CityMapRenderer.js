@@ -3,6 +3,7 @@ import { MAP_COLORS as C } from '../../core/config.js';
 import { assets } from '../../core/Assets.js';
 import { ATLAS_KEY, NEIGHBORS, hasAtlas, tileHash } from './atlas.js';
 
+const MAP_BAKE_MAX_TEXTURE_PX = 4096;
 const WATER_FRAMES = 4;
 const WATER_FRAME_MS = 450;
 const TREE_CHANCE_PERCENT = 24;
@@ -36,12 +37,31 @@ export class CityMapRenderer {
     this.hover = scene.add.graphics();
   }
 
-  tileImage(x, y, frame) {
+  tileImage(x, y, frame, { animated = false } = {}) {
     const ts = this.ts;
-    return this.scene.add
+    const image = this.scene.add
       .image(x * ts, y * ts, ATLAS_KEY, frame)
       .setOrigin(0)
       .setDisplaySize(ts, ts);
+    if (!animated) this.staticImages.push(image);
+    return image;
+  }
+
+  // Statyczny teren (tysiąc kilkaset obrazów) trafia do jednej tekstury: każda dodatkowa
+  // kamera (podglądy kamer AI) przetwarza wtedy kilka obiektów zamiast całej mapy.
+  // Zmierzone: 4 kamery x 1636 obrazów = ok. 20 ms/klatkę na laptopie (docs/performance.md).
+  bakeStaticTiles() {
+    const w = this.map.width * this.ts;
+    const h = this.map.height * this.ts;
+    const images = this.staticImages;
+    this.staticImages = [];
+    if (w > MAP_BAKE_MAX_TEXTURE_PX || h > MAP_BAKE_MAX_TEXTURE_PX) return; // za duża: zostają obrazy
+    const rt = this.scene.add.renderTexture(0, 0, w, h).setOrigin(0);
+    rt.draw(images);
+    rt.render();
+    for (const img of images) img.destroy();
+    // Warstwa wody (animowana) jest pod spodem, więc RT musi leżeć nad nią.
+    this.baked = rt;
   }
 
   inBounds(x, y) {
@@ -61,10 +81,11 @@ export class CityMapRenderer {
     const { map } = this;
     const terrainAt = (x, y) => map.getTerrain(x, y);
     this.waterTiles = [];
+    this.staticImages = [];
     this.eachTile((x, y) => {
       const t = terrainAt(x, y);
       if (t === 'water') {
-        this.waterTiles.push(this.tileImage(x, y, 'ground.water.f0'));
+        this.waterTiles.push(this.tileImage(x, y, 'ground.water.f0', { animated: true }));
       } else if (t === 'plaza') {
         this.tileImage(x, y, `ground.plaza.v${tileHash(x, y) % 2}`);
       } else {
@@ -89,6 +110,7 @@ export class CityMapRenderer {
       this.tileImage(x, y, `bld.${b.kind}.m${mask}.v${tileHash(x, y) % 2}`);
     });
     this.drawTrees();
+    this.bakeStaticTiles();
     this.startWaterAnimation();
   }
 
@@ -103,7 +125,7 @@ export class CityMapRenderer {
       if (map.getTerrain(x, y) !== 'grass' || map.getRoad(x, y) || map.getBuilding(x, y)) return;
       if (reserved.has(`${x},${y}`) || tileHash(x, y) % 100 >= TREE_CHANCE_PERCENT) return;
       const jitter = (seed) => (tileHash(x + seed, y) % 9) - 4;
-      this.scene.add
+      const tree = this.scene.add
         .image(
           x * ts + jitter(5),
           y * ts + jitter(9),
@@ -112,6 +134,7 @@ export class CityMapRenderer {
         )
         .setOrigin(0)
         .setScale(ts / 32);
+      this.staticImages.push(tree);
     });
   }
 

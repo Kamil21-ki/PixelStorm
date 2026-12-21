@@ -183,9 +183,9 @@ describe('ocena', () => {
 
   it('przyznaje najwyższy spełniony próg', () => {
     const base = { total: 2, saved: 2, lost: 0 };
-    expect(computeStars({ ...base, avgReactionSec: 40 }, cfg)).toBe(3);
-    expect(computeStars({ ...base, avgReactionSec: 70 }, cfg)).toBe(2);
-    expect(computeStars({ ...base, avgReactionSec: 110 }, cfg)).toBe(1);
+    expect(computeStars({ ...base, avgReactionSec: 25 }, cfg)).toBe(3);
+    expect(computeStars({ ...base, avgReactionSec: 40 }, cfg)).toBe(2);
+    expect(computeStars({ ...base, avgReactionSec: 100 }, cfg)).toBe(1);
     expect(computeStars({ ...base, avgReactionSec: 500 }, cfg)).toBe(0);
     expect(computeStars({ total: 2, saved: 0, lost: 2, avgReactionSec: null }, cfg)).toBe(0);
   });
