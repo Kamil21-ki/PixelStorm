@@ -8,6 +8,8 @@ import {
   FONT_FAMILY,
   FX_LAYERS,
   GAME_WIDTH,
+  HEATMAP_KEY,
+  HEATMAP_UI,
   ICON_ZOOM,
   INCIDENT_UI,
   MAP_CAMERA,
@@ -37,6 +39,7 @@ import { CameraPreviews } from './city/CameraPreviews.js';
 import { CityMapRenderer } from './city/CityMapRenderer.js';
 import { DispatcherFilter } from './city/DispatcherFilter.js';
 import { FireRenderer } from './city/FireRenderer.js';
+import { HeatOverlay } from './city/HeatOverlay.js';
 import { IncidentMarker } from './city/IncidentMarker.js';
 import { MapCameraController } from './city/MapCameraController.js';
 import { TrafficOverlay } from './city/TrafficOverlay.js';
@@ -93,6 +96,7 @@ export class CityScene extends Phaser.Scene {
     });
     this.createIncidents();
     this.createCameras();
+    this.createHeat();
     this.createHazards();
     this.createMinigames();
     this.createBridge();
@@ -109,6 +113,7 @@ export class CityScene extends Phaser.Scene {
     for (const [layer, key] of Object.entries(FX_LAYERS.keys)) {
       this.input.keyboard.addKey(key, true).on('down', () => this.fxLayers.toggle(layer));
     }
+    this.input.keyboard.addKey(HEATMAP_KEY).on('down', () => this.cycleHeat());
     this.input.keyboard.addKey(DEBUG_KEY, true).on('down', () => this.toggleDebug());
     this.input.keyboard.addKey(DEBUG_BLOCK_KEY).on('down', () => this.toggleBlockAtCursor());
     this.input.keyboard.addKey(DEBUG_INCIDENT_KEY).on('down', () => this.spawnDebugIncident());
@@ -123,6 +128,7 @@ export class CityScene extends Phaser.Scene {
       this.balancePanel?.destroy();
       eventBus.off('telemetry:ready', this.onTelemetry);
       this.zoneOverlay?.destroy();
+      this.heat.destroy();
       this.radio.destroy();
       this.hud.destroy();
       this.minigamePanel.destroy();
@@ -452,6 +458,55 @@ export class CityScene extends Phaser.Scene {
     });
   }
 
+  // Mapa cieplna zgłoszeń (H): wył. -> ten dyżur -> cała kampania -> wył.
+  createHeat() {
+    const { balance } = this.registry.get('data');
+    this.heatScope = -1;
+    this.heat = new HeatOverlay({
+      scene: this,
+      below: this.incidentLayer,
+      map: this.map,
+      cfg: balance.heatmap,
+      getPoints: (scope) => this.heatPoints(scope),
+      getCameras: () => this.cameraSystem.cameras,
+      onChange: (analysis) => this.showHeatLegend(analysis),
+    });
+  }
+
+  // Zgłoszenia trwającego dyżuru liczone na żywo; kampania = zapisane dyżury + bieżący.
+  heatPoints(scope) {
+    const live = this.world.telemetry.points();
+    if (scope === 'shift') return live;
+    return [...this.campaign.campaignHeat(this.shift.id), ...live];
+  }
+
+  cycleHeat() {
+    if (this.minigames.isActive) return;
+    this.heatScope += 1;
+    if (this.heatScope >= HEATMAP_UI.scopes.length) this.heatScope = -1;
+    const scope = HEATMAP_UI.scopes[this.heatScope] ?? null;
+    this.heat.setScope(scope);
+    if (scope === null) this.hud.setHeat(null);
+    eventBus.emit('heatmap:scope', { scope });
+  }
+
+  showHeatLegend(analysis) {
+    const scope = this.heat.scope;
+    if (!scope) return;
+    const dead = analysis.hotspots.filter((h) => h.deadZone).length;
+    const [first, ...rest] = HEATMAP_UI.stops;
+    const stops = [first, ...rest].map(
+      (s) => `#${s.color.toString(16).padStart(6, '0')} ${s.at * 100}%`,
+    );
+    this.hud.setHeat({
+      title: `Mapa ciepła: ${HEATMAP_UI.scopeLabels[scope]}`,
+      cold: HEATMAP_UI.legendLabels.cold,
+      hot: HEATMAP_UI.legendLabels.hot,
+      gradient: `linear-gradient(90deg, ${stops.join(', ')})`,
+      summary: `Zgłoszeń: ${analysis.total}. Obszary poza zasięgiem kamer: ${dead} (czerwony pierścień). H - zmiana trybu.`,
+    });
+  }
+
   cameraAt(worldX, worldY) {
     for (const m of this.cameraMarkers.values()) if (m.hitTest(worldX, worldY)) return m.camera;
     return null;
@@ -497,6 +552,7 @@ export class CityScene extends Phaser.Scene {
     this.world.update(delta);
     this.balancePanel?.update(delta);
     this.zoneOverlay?.sync(time);
+    this.heat.sync();
     this.fireRenderer.sync();
     this.applyIconBoost();
     this.weather.sync(delta);

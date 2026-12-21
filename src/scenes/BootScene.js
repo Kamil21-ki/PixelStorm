@@ -49,6 +49,7 @@ export class BootScene extends Phaser.Scene {
       state,
       catalog: data.upgrades,
       budgetCfg,
+      heatmapCfg: data.balance.heatmap,
       bus: eventBus,
       onChange: (s) => store.save(s),
     });

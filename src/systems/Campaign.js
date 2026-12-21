@@ -1,5 +1,6 @@
 import { budgetReward } from './ScoringSystem.js';
 import { ShiftProgress } from './ShiftProgress.js';
+import { campaignPoints, packPoints, unpackPoints, validateHeatmapState } from './heatmap.js';
 import { aggregateEffects, checkPurchase } from './Upgrades.js';
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -12,6 +13,7 @@ export function newCampaignState(budgetCfg) {
     upgrades: [],
     cameras: [],
     tutorialDone: false,
+    heatmap: {},
   };
 }
 
@@ -31,6 +33,7 @@ export function validateCampaignState(s) {
   if (s.tutorialDone !== undefined && typeof s.tutorialDone !== 'boolean') {
     return 'tutorialDone: oczekiwano true/false';
   }
+  if (s.heatmap !== undefined) return validateHeatmapState(s.heatmap);
   return null;
 }
 
@@ -38,13 +41,15 @@ export function validateCampaignState(s) {
 // state: obiekt z zapisu (zmieniany w miejscu); onChange(state) zapisuje go.
 // catalog: data/upgrades.json; budgetCfg: balance.scoring.budget.
 export class Campaign {
-  constructor({ state, catalog, budgetCfg, bus = null, onChange = () => {} }) {
+  constructor({ state, catalog, budgetCfg, heatmapCfg = null, bus = null, onChange = () => {} }) {
     this.state = state;
     this.catalog = catalog;
     this.budgetCfg = budgetCfg;
+    this.heatmapCfg = heatmapCfg;
     this.bus = bus;
     this.onChange = onChange;
     // Katalog mógł się zmienić po zapisie: nieznane ulepszenia i sloty odrzucamy.
+    state.heatmap ??= {};
     state.upgrades = state.upgrades.filter((id) => catalog.nodes[id]);
     state.cameras = [...new Set(state.cameras)].filter((id) => catalog.placementSlots.includes(id));
     state.cameras = state.cameras.slice(0, this.effects().cameraSlots);
@@ -71,6 +76,17 @@ export class Campaign {
     if (this.tutorialDone) return;
     this.state.tutorialDone = true;
     this.onChange(this.state);
+  }
+
+  // Punkty zgłoszeń zapisane dla dyżuru (powtórka zastępuje poprzedni zapis, nie sumuje się).
+  shiftHeat(shiftId) {
+    return unpackPoints(this.state.heatmap[shiftId] ?? []);
+  }
+
+  // Wszystkie zapisane dyżury; exceptShiftId pomija jeden (np. trwający, liczony na żywo).
+  campaignHeat(exceptShiftId = null) {
+    const entries = Object.entries(this.state.heatmap).filter(([id]) => id !== exceptShiftId);
+    return campaignPoints(Object.fromEntries(entries));
   }
 
   get cameraSlots() {
@@ -138,6 +154,10 @@ export class Campaign {
   awardShift(result) {
     const reduced = this.progress.isCompleted(result.shiftId) || result.stars === 0;
     const recordBroken = this.progress.record(result.shiftId, result.stars);
+    if (!result.debug && result.incidentPoints) {
+      const limit = this.heatmapCfg?.maxStoredPerShift ?? result.incidentPoints.length;
+      this.state.heatmap[result.shiftId] = packPoints(result.incidentPoints, limit);
+    }
     const earned = result.report
       ? budgetReward(result.report, result.stars, this.budgetCfg, { replay: reduced })
       : 0;

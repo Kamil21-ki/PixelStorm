@@ -37,7 +37,7 @@ startowymi dyżurów) i `nodes`:
 
 ## Zapis kampanii (`src/core/SaveStore.js`)
 
-Format: `{ version, savedAt, campaign: { budget, progress, upgrades, cameras, tutorialDone? } }` (`tutorialDone`: samouczek ukończony lub pominięty; brak pola = nie), bieżąca `SAVE_VERSION = 1`.
+Format: `{ version, savedAt, campaign: { budget, progress, upgrades, cameras, tutorialDone?, heatmap? } }` (`tutorialDone`: samouczek ukończony lub pominięty; brak pola = nie; `heatmap`: `{ [shiftId]: [[x, y, typ], ...] }` - zgłoszenia ostatniego przebiegu każdego dyżuru, powtórka zastępuje wpis, dyżur z narzędziami balansu nie zapisuje, limit `balance.heatmap.maxStoredPerShift`; brak pola = pusta mapa), bieżąca `SAVE_VERSION = 1`.
 Starszy zapis przechodzi przez łańcuch `MIGRATIONS[n]` (n → n+1). Stary postęp z `nexus.shiftProgress.v1`
 (przed P20) jest przenoszony przy pierwszym uruchomieniu.
 

@@ -22,6 +22,9 @@ export const INCIDENT_COLUMNS = [
   'peopleSaved',
   'infrastructureLoss',
   'debug',
+  'x',
+  'y',
+  'districtId',
 ];
 
 export const MINIGAME_COLUMNS = [
@@ -89,7 +92,7 @@ export class Telemetry {
     if (row && row[field] === null) row[field] = this.now();
   }
 
-  onCreated({ id, type, templateId, severity }) {
+  onCreated({ id, type, templateId, severity, position, districtId }) {
     this.incidents.set(id, {
       shiftId: this.shiftId,
       incidentId: id,
@@ -110,6 +113,9 @@ export class Telemetry {
       peopleSaved: 0,
       infrastructureLoss: 0,
       debug: false,
+      x: position?.x ?? null,
+      y: position?.y ?? null,
+      districtId: districtId ?? null,
     });
   }
 
@@ -177,6 +183,13 @@ export class Telemetry {
 
   incidentRows() {
     return [...this.incidents.values()];
+  }
+
+  // Punkty dla mapy cieplnej: pozycja i typ każdego zgłoszenia z dyżuru.
+  points() {
+    return this.incidentRows()
+      .filter((r) => r.x !== null && r.y !== null)
+      .map((r) => ({ x: r.x, y: r.y, type: r.type }));
   }
 
   // -> { incidents: tekst CSV, minigames: tekst CSV }
