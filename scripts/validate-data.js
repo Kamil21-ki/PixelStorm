@@ -7,6 +7,7 @@ import { validateRescueConfig } from '../src/systems/RescueLogic.js';
 import { validateVideoScanConfig } from '../src/systems/VideoScanLogic.js';
 import { validateRadioData } from '../src/systems/radioTemplates.js';
 import { formatIssue, validateShifts } from '../src/systems/shiftValidation.js';
+import { validateTutorial } from '../src/systems/TutorialSystem.js';
 import { validateUpgrades } from '../src/systems/Upgrades.js';
 import { validateTemplates } from '../src/entities/Incident.js';
 import { validateZones } from '../src/world/zones.js';
@@ -53,6 +54,9 @@ function checkShifts(data) {
       slotIds: ctx.cameraSlotIds,
       baseSlotIds: Object.values(shifts).flatMap((s) => s.start?.cameras ?? []),
     }),
+  );
+  problems.push(
+    ...validateTutorial(data.tutorial, { shiftIds: Object.values(shifts).map((s) => s.id) }),
   );
   if (Object.keys(shifts).length === 0) problems.push('data/shifts: brak plików dyżurów');
   return problems;

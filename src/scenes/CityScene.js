@@ -7,11 +7,13 @@ import {
   DEBUG_MINIGAME_KEY,
   FONT_FAMILY,
   FX_LAYERS,
+  GAME_WIDTH,
   ICON_ZOOM,
   INCIDENT_UI,
   MAP_CAMERA,
   MAP_COLORS,
   SCENE_KEYS,
+  TUTORIAL_UI,
   VEHICLE_RENDER,
   minigameSceneKey,
 } from '../core/config.js';
@@ -24,6 +26,7 @@ import { eventBus, gameClock } from '../core/index.js';
 import { FxLayers } from '../systems/FxLayers.js';
 import { ZoneOverlay } from './city/ZoneOverlay.js';
 import { RadioSystem } from '../systems/RadioSystem.js';
+import { shouldAutoStart } from '../systems/TutorialSystem.js';
 import { createShiftWorld } from '../systems/ShiftWorld.js';
 import { MINIGAME_TYPES } from '../minigames/index.js';
 import { DispatchHud } from '../ui/DispatchHud.js';
@@ -46,12 +49,22 @@ export class CityScene extends Phaser.Scene {
     super(SCENE_KEYS.CITY);
   }
 
-  init({ shiftId } = {}) {
+  init({ shiftId, tutorial = false } = {}) {
     const shifts = this.registry.get('shifts');
     this.shift = shifts.find((s) => s.id === shiftId) ?? shifts[0];
     // Ulepszenia kupione w centrum działają na cały dyżur.
     this.campaign = this.registry.get('campaign');
     this.upgrades = this.campaign.effects();
+    // Samouczek: wymuszony z menu albo automatycznie przy pierwszym uruchomieniu dyżuru 1.
+    const { data } = this.registry.get('tutorial');
+    this.tutorialMode =
+      tutorial ||
+      shouldAutoStart({
+        tutorial: data,
+        shiftId: this.shift.id,
+        tutorialDone: this.campaign.tutorialDone,
+        shiftCompleted: this.campaign.progress.isCompleted(this.shift.id),
+      });
   }
 
   create() {
@@ -103,7 +116,9 @@ export class CityScene extends Phaser.Scene {
       .addKey(DEBUG_MINIGAME_KEY, true)
       .on('down', () => this.minigamePanel.toggle());
     this.createBalanceTools();
+    this.createTutorial();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.destroyTutorial();
       gameClock.setTimeScale(1);
       this.balancePanel?.destroy();
       eventBus.off('telemetry:ready', this.onTelemetry);
@@ -129,6 +144,67 @@ export class CityScene extends Phaser.Scene {
       height: this.map.height,
       districts: this.map.districts.map(({ id, name }) => ({ id, name })),
     });
+  }
+
+  // Samouczek (system i nakładkę tworzy BootScene): scena podaje tylko cele z mapy i zasady pauzy.
+  createTutorial() {
+    const { system, overlay } = this.registry.get('tutorial');
+    this.tutorialSystem = system;
+    system.canPause = () => !this.minigames.isActive;
+    overlay.setMapResolver((target) => this.tutorialTargetRect(target));
+    if (this.tutorialMode) system.start();
+  }
+
+  // Po końcu dyżuru samouczek zostaje na ekran oceny; wyjście inną drogą go przerywa.
+  destroyTutorial() {
+    const { overlay } = this.registry.get('tutorial');
+    overlay.setMapResolver(null);
+    if (this.tutorialSystem.active && this.tutorialSystem.state !== 'hold') {
+      this.tutorialSystem.abort();
+    }
+  }
+
+  // Cel z mapy -> prostokąt w pikselach okna (null: poza widokiem mapy albo brak celu).
+  tutorialTargetRect(target) {
+    const tile = this.tutorialTargetTile(target);
+    if (!tile) return null;
+    const ts = this.map.tileSize;
+    const cam = this.cameras.main;
+    const canvas = this.game.canvas.getBoundingClientRect();
+    const k = canvas.width / GAME_WIDTH;
+    const toScreen = (world, scroll, origin, size) =>
+      origin + size / 2 + (world - scroll - size / 2) * cam.zoom;
+    const gx = toScreen((tile.x + 0.5) * ts, cam.scrollX, cam.x, cam.width);
+    const gy = toScreen((tile.y + 0.5) * ts, cam.scrollY, cam.y, cam.height);
+    if (gx < cam.x || gx > cam.x + cam.width || gy < cam.y || gy > cam.y + cam.height) return null;
+    const radius = TUTORIAL_UI.mapHighlightTiles * ts * cam.zoom;
+    const half = Math.max(TUTORIAL_UI.mapHighlightMinPx, radius * k);
+    return {
+      left: canvas.left + gx * k - half,
+      top: canvas.top + gy * k - half,
+      width: 2 * half,
+      height: 2 * half,
+    };
+  }
+
+  // Kafel celu: zgłoszenie (wybrane albo pierwsze otwarte), kamera widząca je, wolne skrzyżowanie.
+  tutorialTargetTile(target) {
+    const open = this.incidents.incidents.filter((i) => !i.isClosed);
+    const incident = this.incidents.get(this.selectedIncidentId) ?? open[0] ?? null;
+    if (target === 'incident') return incident?.position ?? null;
+    if (target === 'camera') {
+      const free = this.cameraSystem.cameras.filter(
+        (c) => c.powered && !this.cameraPreviews.isOpen(c.id),
+      );
+      const blocked = this.cameraSystem.isBlocked;
+      const seeing = incident && free.find((c) => c.sees(incident.position, blocked));
+      return (seeing ?? free[0])?.position ?? null;
+    }
+    const first = this.greenWave
+      .candidates()
+      .filter((c) => !this.greenWave.isActive(c.intersectionId))
+      .sort((a, b) => a.tilesAhead - b.tilesAhead)[0];
+    return this.map.intersections.find((n) => n.id === first?.intersectionId)?.tile ?? null;
   }
 
   // Narzędzia balansu (F8) tylko w buildzie deweloperskim / z flagą debug; telemetria w Electronie
@@ -369,7 +445,10 @@ export class CityScene extends Phaser.Scene {
       panel: this.dispatchHud.cameraPanel,
       tileSize: this.map.tileSize,
       ignored: [coneLayer, this.dispatcherFilter.overlay, ...this.weather.objects],
-      onChange: (id, open) => this.cameraMarkers.get(id)?.setSelected(open),
+      onChange: (id, open) => {
+        this.cameraMarkers.get(id)?.setSelected(open);
+        eventBus.emit('camera:preview', { id, open });
+      },
     });
   }
 

@@ -11,8 +11,9 @@ export class BriefingScene extends Phaser.Scene {
     super(SCENE_KEYS.BRIEFING);
   }
 
-  init({ shiftId }) {
+  init({ shiftId, tutorial = false }) {
     this.shiftId = shiftId;
+    this.tutorial = tutorial;
   }
 
   create() {
@@ -77,7 +78,7 @@ export class BriefingScene extends Phaser.Scene {
   }
 
   begin() {
-    this.scene.start(SCENE_KEYS.CITY, { shiftId: this.shiftId });
+    this.scene.start(SCENE_KEYS.CITY, { shiftId: this.shiftId, tutorial: this.tutorial });
   }
 
   back() {

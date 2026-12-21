@@ -8,3 +8,4 @@ export { SlowMotion } from './SlowMotion.js';
 export { WeatherSystem } from './WeatherSystem.js';
 // Dysponowanie, kamery, ocena, radio, pogoda (czysta logika, bez Phasera).
 export { FxLayers, FX_LAYER_NAMES } from './FxLayers.js';
+export { TutorialSystem } from './TutorialSystem.js';

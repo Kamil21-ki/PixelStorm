@@ -9,6 +9,7 @@ import {
   formatUnits,
   percent,
 } from './debriefModel.js';
+import { eventBus } from '../core/index.js';
 import { MENU_COLORS, addButton, addText, starString } from './menuWidgets.js';
 
 const LEFT_X = 60;
@@ -57,6 +58,12 @@ export class DebriefScene extends Phaser.Scene {
     ).setOrigin(0.5);
     addText(this, cx, 76, `Dyżur ${shift.order}: ${shift.name}`, 20, MENU_COLORS.muted).setOrigin(
       0.5,
+    );
+
+    // Samouczek pokazuje tu ostatni krok i kończy się razem z ekranem oceny.
+    eventBus.emit('debrief:shown', { shiftId: result.shiftId });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+      eventBus.emit('debrief:closed', { shiftId: result.shiftId }),
     );
 
     this.drawSummary(result);

@@ -163,7 +163,8 @@ describe('harmonogram', () => {
     const shift = shifts['01-szkolenie'];
     const t = buildTimeline(shift, createSeededRng(1), defaults);
     const w = t.messages.find((x) => x.event === 'shift:witness');
-    expect(w.atSec).toBe(15);
+    const first = shift.events.find((e) => e.witnessCall);
+    expect(w.atSec).toBe(first.atSec);
     expect(w.payload.from).toBe('Świadek');
     expect(t.messages.some((x) => x.event === 'shift:radio')).toBe(true);
   });

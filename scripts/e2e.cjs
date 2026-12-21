@@ -2,13 +2,14 @@
 //   npx vite build && npx electron scripts/e2e.cjs smoke
 //   npx electron scripts/e2e.cjs perf [sekundy]
 // smoke: menu -> dyżur 1 (klawiatura) -> zgłoszenie -> wysłanie jednostki z panelu -> koniec dyżuru.
+// tutorial: dyżur 1 na świeżym profilu -> nakładka samouczka, pauza czasu, kroki i pominięcie.
 // perf:  1920x1080, aktywne pożary i 3 kamery, pomiar FPS oraz czasu poszczególnych systemów.
 const path = require('node:path');
 const os = require('node:os');
 const fs = require('node:fs');
 const { app, BrowserWindow } = require('electron');
 
-const mode = process.argv.find((a) => a === 'smoke' || a === 'perf') ?? 'smoke';
+const mode = process.argv.find((a) => a === 'smoke' || a === 'perf' || a === 'tutorial') ?? 'smoke';
 const perfSec = Number(process.argv[process.argv.indexOf('perf') + 1]) || 20;
 process.env.NEXUS_E2E = '1';
 process.env.NEXUS_USERDATA = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-e2e-'));
@@ -70,6 +71,38 @@ async function smoke() {
   await run(`void ${CITY}.world.debug.endShift()`);
   await waitFor(`window.__game.scene.isActive('Debrief')`, 'ekran podsumowania');
   step('dyżur zakończony, Debrief widoczny');
+  if (await run(`!!document.querySelector('.crash')`)) throw new Error('pojawił się ekran awarii');
+}
+
+// Samouczek: widoczna nakładka, pauza symulacji na czas czytania, przejście kroków, pominięcie.
+async function tutorial() {
+  await startShift();
+  const timeScale = `${CITY}.world.clock.timeScale`;
+  const shown = `(() => { const t = document.querySelector('.tutorial'); return !!t && !t.hidden; })()`;
+  await run(`void ${CITY}.world.debug.setSpeed(10)`);
+  await waitFor(shown, 'nakładka samouczka (krok 1)');
+  if ((await run(timeScale)) !== 0) throw new Error('czas gry nie zatrzymał się na kroku czytania');
+  step('krok 1 widoczny, czas stoi');
+  if (process.argv.includes('--shot')) {
+    const img = await win.webContents.capturePage();
+    fs.writeFileSync(process.argv[process.argv.indexOf('--shot') + 1], img.toPNG());
+  }
+  await run(`document.querySelector('.tutorial__continue').click()`);
+  if ((await run(timeScale)) === 0) throw new Error('"Rozumiem" nie wznowiło czasu');
+  await run(`document.querySelector('.incident-item').click()`);
+  await waitFor(
+    `document.querySelector('.tutorial__counter')?.textContent.startsWith('Krok 2')`,
+    'krok 2 (kamera)',
+  );
+  await waitFor(
+    `!document.querySelector('.tutorial__spot').hidden`,
+    'podświetlenie kamery na mapie',
+  );
+  step('krok 2: podświetlona kamera na mapie');
+  await run(`document.querySelector('.tutorial__skip').click()`);
+  await waitFor(`!!document.querySelector('.tutorial').hidden`, 'ukrycie nakładki po pominięciu');
+  if (await run(`!${CITY}.registry.get('campaign').tutorialDone`)) throw new Error('brak zapisu');
+  step('pominięcie ukrywa nakładkę i zapisuje ukończenie');
   if (await run(`!!document.querySelector('.crash')`)) throw new Error('pojawił się ekran awarii');
 }
 
@@ -206,7 +239,7 @@ app.whenReady().then(async () => {
   let code = 0;
   let finished = false;
   try {
-    await (mode === 'perf' ? perf() : smoke());
+    await (mode === 'perf' ? perf() : mode === 'tutorial' ? tutorial() : smoke());
     if (errors.length) throw new Error(`błędy w konsoli:\n${errors.join('\n')}`);
     step(`${mode}: OK`);
   } catch (err) {

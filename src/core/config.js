@@ -250,6 +250,19 @@ export const INCIDENT_UI = {
   refreshMs: 250, // odświeżanie liczników czasu
 };
 
+// Samouczek (UX, nie balans): nakładka z podświetleniem i dymkiem.
+export const TUTORIAL_UI = {
+  bubbleWidthPx: 340,
+  bubbleGapPx: 16, // odstęp dymka od podświetlenia
+  viewportMarginPx: 12,
+  highlightPadPx: 8,
+  mapHighlightTiles: 1.5, // promień podświetlenia celu na mapie (w kaflach)
+  mapHighlightMinPx: 24,
+  anchors: ['bottom-right', 'top-right', 'bottom-left', 'top-left'],
+  defaultAnchor: 'bottom-right',
+  mapTargets: ['incident', 'camera', 'intersection'],
+};
+
 const VEHICLE_TYPES = ['fireTruck', 'ambulance', 'policeCar'];
 const VEHICLE_FIELDS = ['name', 'service', 'speed', 'acceleration', 'crew', 'capabilities', 'cost'];
 
@@ -363,6 +376,7 @@ export const DATA_SCHEMAS = {
   upgrades: ['branches', 'nodes', 'placementSlots'],
   radio: ['fallbacks', 'topics'],
   zones: ['zones'],
+  tutorial: ['shiftId', 'steps'],
   cameras: ['defaults.directionDeg', 'defaults.fovDeg', 'defaults.rangeTiles'],
   vehicles: VEHICLE_TYPES.flatMap((t) => VEHICLE_FIELDS.map((f) => `${t}.${f}`)),
   incidents: [

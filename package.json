@@ -21,6 +21,7 @@
     "sim": "node scripts/sim.js",
     "e2e:smoke": "node scripts/run-e2e.js smoke",
     "e2e:perf": "node scripts/run-e2e.js perf",
+    "e2e:tutorial": "node scripts/run-e2e.js tutorial",
     "make:icon": "node scripts/make-icon.js"
   },
   "build": {

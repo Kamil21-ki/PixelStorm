@@ -18,11 +18,21 @@
     ]
   },
   "start": {
-    "units": { "fireTruck": 1, "ambulance": 1, "policeCar": 1 },
+    "units": {
+      "fireTruck": 1,
+      "ambulance": 1,
+      "policeCar": 1
+    },
     "cameras": [6, 7, 8],
     "budget": 5000
   },
-  "weather": [{ "atSec": 0, "rain": false, "fog": false }],
+  "weather": [
+    {
+      "atSec": 0,
+      "rain": false,
+      "fog": false
+    }
+  ],
   "events": [
     {
       "atSec": 2,
@@ -32,27 +42,44 @@
       }
     },
     {
-      "atSec": 15,
+      "atSec": 6,
       "templateId": "trafficCollision",
+      "districtId": "residential",
+      "position": {
+        "x": 30,
+        "y": 22
+      },
       "witnessCall": "Halo, dyspozytornia? Na skrzyżowaniu doszło do zderzenia dwóch aut, ktoś jest ranny!"
     },
     {
-      "atSec": 110,
+      "atSec": 100,
       "message": {
         "kind": "radio",
         "text": "Centrala: kolizja opanowana? Wozy wracają do baz, przygotujcie się na kolejne zgłoszenie."
       }
     },
     {
-      "atSec": 130,
+      "atSec": 70,
       "templateId": "apartmentFire",
       "districtId": "residential",
       "witnessCall": "Z okna na parterze bloku wydobywa się dym, chyba się pali mieszkanie!"
     }
   ],
   "stars": {
-    "1": { "maxAvgReactionSec": 120, "minSaved": 1, "maxLost": 1 },
-    "2": { "maxAvgReactionSec": 45, "minSaved": 2, "maxLost": 0 },
-    "3": { "maxAvgReactionSec": 30, "minSaved": 2, "maxLost": 0 }
+    "1": {
+      "maxAvgReactionSec": 120,
+      "minSaved": 1,
+      "maxLost": 1
+    },
+    "2": {
+      "maxAvgReactionSec": 45,
+      "minSaved": 2,
+      "maxLost": 0
+    },
+    "3": {
+      "maxAvgReactionSec": 30,
+      "minSaved": 2,
+      "maxLost": 0
+    }
   }
 }
