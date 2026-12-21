@@ -738,6 +738,41 @@ body.is-minigame .map-hud {
   color: var(--color-muted);
 }
 
+.map-hud__heat {
+  position: absolute;
+  top: 56px;
+  left: 12px;
+  width: 200px;
+  padding: 8px 12px;
+  background: color-mix(in srgb, var(--color-panel) 88%, transparent);
+  border-left: 3px solid var(--color-warning);
+  color: var(--color-text);
+  font-size: var(--font-size-small);
+}
+
+.map-hud__heat-title {
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.map-hud__heat-bar {
+  height: 8px;
+  border-radius: 2px;
+}
+
+.map-hud__heat-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2px;
+  color: var(--color-muted);
+}
+
+.map-hud__heat-note {
+  margin-top: 6px;
+  color: var(--color-muted);
+}
+
 .map-hud__debug {
   position: absolute;
   bottom: 12px;

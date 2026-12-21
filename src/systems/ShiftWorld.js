@@ -174,8 +174,10 @@ export function createShiftWorld({
     isDebug: () => w.debug.used,
   });
   // Po dyżurze telemetria jest gotowa do zapisu (Electron, pobranie w przeglądarce, sim).
-  w.onShiftEnded = () => {
+  // Wynik dyżuru dostaje punkty zgłoszeń (mapa cieplna) przed ekranem podsumowania.
+  w.onShiftEnded = (result) => {
     w.telemetry.syncFrom(w.incidents.incidents);
+    if (result) result.incidentPoints = w.telemetry.points();
     bus.emit('telemetry:ready', { shiftId: shift.id, csv: w.telemetry.csv() });
   };
   bus.on('shift:ended', w.onShiftEnded);

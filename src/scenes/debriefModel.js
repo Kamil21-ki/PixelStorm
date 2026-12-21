@@ -54,3 +54,15 @@ export function categoryRows(report) {
 export function formatMoney(n) {
   return `${Math.round(n).toLocaleString('pl-PL')} zł`;
 }
+
+export const HEAT_DEAD_ZONE_HINT = 'Obszar poza zasięgiem kamer';
+
+// Wiersze listy najgorętszych obszarów; nazwę dzielnicy podaje map.districtAt(x, y).
+export function hotspotRows(hotspots, map) {
+  return hotspots.map((h, i) => ({
+    rank: i + 1,
+    label: `${map.districtAt(h.x, h.y)?.name ?? 'Poza dzielnicą'} (${h.x}, ${h.y})`,
+    incidents: h.incidents,
+    hint: h.deadZone ? HEAT_DEAD_ZONE_HINT : null,
+  }));
+}

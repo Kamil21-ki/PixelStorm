@@ -1,5 +1,14 @@
 import Phaser from 'phaser';
-import { ACCENT_COLOR, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS } from '../core/config.js';
+import {
+  ACCENT_COLOR,
+  GAME_HEIGHT,
+  GAME_WIDTH,
+  HEATMAP_KEY,
+  HEATMAP_UI,
+  SCENE_KEYS,
+} from '../core/config.js';
+import { camerasForSlots, monitoredTiles } from '../systems/coverage.js';
+import { analyzeHeat, heatColor } from '../systems/heatmap.js';
 import {
   VERDICT_COLORS,
   VERDICT_LABELS,
@@ -7,6 +16,7 @@ import {
   formatMoney,
   formatReaction,
   formatUnits,
+  hotspotRows,
   percent,
 } from './debriefModel.js';
 import { eventBus } from '../core/index.js';
@@ -20,6 +30,20 @@ const TABLE_TOP = 150;
 const ROW_H = 30;
 const MAX_ROWS = 11;
 const COLUMNS = { name: 12, reaction: 330, units: 420, verdict: 640 };
+// Widok mapy cieplnej (zamiast tabeli): mapa po lewej, lista obszarów po prawej.
+const HEAT_VIEW = {
+  top: 122,
+  mapTop: 160,
+  mapW: 400,
+  listX: TABLE_X + 430,
+  listW: 310,
+  entryH: 92,
+  legendW: 200,
+  legendSteps: 20,
+  scopeW: 150,
+  scopeH: 28,
+};
+const HEAT_COLORS = { empty: 0x0b0f1a, building: 0x3a4a6b, road: 0x1f2a42, camera: 0x4aa8ff };
 
 // Ekran końcowy dyżuru: ocena z podziałem na kategorie, tabela zdarzeń, gwiazdki,
 // zdobyty budżet i dalsza droga (rozwój centrum, następny dyżur, powtórka, menu).
@@ -67,7 +91,10 @@ export class DebriefScene extends Phaser.Scene {
     );
 
     this.drawSummary(result);
-    this.drawTable(result.report);
+    this.tableObjs = this.collect(() => this.drawTable(result.report));
+    this.heatOn = false;
+    this.heatScope = HEATMAP_UI.scopes[0];
+    this.heatView = this.add.container(0, 0).setVisible(false);
     this.drawBudget(result.award, campaign.budget);
 
     if (campaignDone) {
@@ -104,7 +131,168 @@ export class DebriefScene extends Phaser.Scene {
       key: 'R',
     });
     buttons.push({ label: 'Menu (Esc)', go: () => this.go(SCENE_KEYS.MENU), key: 'ESC' });
+    buttons.push({
+      label: 'Mapa ciepła (H)',
+      go: () => this.toggleHeat(),
+      key: HEATMAP_KEY,
+      repeat: true,
+      id: 'heat',
+    });
     this.addButtons(buttons);
+  }
+
+  // Obiekty dodane do sceny przez fn (do ukrywania całego widoku naraz).
+  collect(fn) {
+    const before = this.children.list.length;
+    fn();
+    return this.children.list.slice(before);
+  }
+
+  toggleHeat() {
+    this.heatOn = !this.heatOn;
+    for (const o of this.tableObjs) o.setVisible(!this.heatOn);
+    this.heatView.setVisible(this.heatOn);
+    this.heatButton?.text.setText(this.heatOn ? 'Tabela zdarzeń (H)' : 'Mapa ciepła (H)');
+    if (this.heatOn) this.drawHeat();
+  }
+
+  // Punkty i kamery dla wybranego zakresu: ten dyżur albo cała kampania.
+  heatInput(scope) {
+    const { result } = this;
+    const campaign = this.registry.get('campaign');
+    const shifts = this.registry.get('shifts');
+    const { cameras } = this.registry.get('data');
+    const effects = campaign.effects();
+    const bonus = { fovDeg: effects.cameraFovDeg, rangeTiles: effects.cameraRangeTiles };
+    const shift = shifts.find((s) => s.id === result.shiftId);
+    const base =
+      scope === 'shift'
+        ? shift.start.cameras
+        : [...new Set(shifts.flatMap((s) => s.start.cameras))];
+    const points =
+      scope === 'shift'
+        ? (result.incidentPoints ?? campaign.shiftHeat(result.shiftId))
+        : campaign.campaignHeat();
+    const map = this.registry.get('cityMap');
+    return {
+      points,
+      cameras: camerasForSlots(map, cameras, [...base, ...campaign.cameraSlots], bonus),
+    };
+  }
+
+  drawHeat() {
+    const map = this.registry.get('cityMap');
+    const { balance } = this.registry.get('data');
+    const cfg = balance.heatmap;
+    const { points, cameras } = this.heatInput(this.heatScope);
+    const analysis = analyzeHeat({ points, map, cameras, cfg });
+    const view = this.heatView;
+    view.removeAll(true);
+    const put = (o) => view.add(o);
+    const px = Math.floor(HEAT_VIEW.mapW / map.width);
+    const g = this.add.graphics();
+    put(g);
+    const mx = TABLE_X;
+    const my = HEAT_VIEW.mapTop;
+
+    // Przełącznik zakresu.
+    HEATMAP_UI.scopes.forEach((scope, i) => {
+      const active = scope === this.heatScope;
+      const b = addButton(this, {
+        x: TABLE_X + HEAT_VIEW.scopeW / 2 + i * (HEAT_VIEW.scopeW + 12),
+        y: HEAT_VIEW.top + HEAT_VIEW.scopeH / 2,
+        width: HEAT_VIEW.scopeW,
+        height: HEAT_VIEW.scopeH,
+        label: HEATMAP_UI.scopeLabels[scope],
+        size: 15,
+        onClick: () => {
+          this.heatScope = scope;
+          this.drawHeat();
+        },
+      });
+      b.text.setColor(active ? ACCENT_COLOR : MENU_COLORS.muted);
+      put(b.bg);
+      put(b.text);
+    });
+
+    // Mapa: kafle budynków i dróg, plamy ciepła, kamery, pierścienie obszarów.
+    g.fillStyle(HEAT_COLORS.empty, 1).fillRect(mx, my, map.width * px, map.height * px);
+    for (const t of monitoredTiles(map)) {
+      g.fillStyle(t.building ? HEAT_COLORS.building : HEAT_COLORS.road, 1);
+      g.fillRect(mx + t.x * px, my + t.y * px, px, px);
+    }
+    analysis.grid.cells.forEach((v, i) => {
+      const c = analysis.max > 0 ? heatColor(v / analysis.max, HEATMAP_UI) : null;
+      if (!c) return;
+      g.fillStyle(c.color, c.alpha);
+      g.fillRect(mx + (i % map.width) * px, my + Math.floor(i / map.width) * px, px, px);
+    });
+    g.fillStyle(HEAT_COLORS.camera, 1);
+    for (const cam of cameras)
+      g.fillCircle(mx + (cam.position.x + 0.5) * px, my + (cam.position.y + 0.5) * px, 3);
+    analysis.hotspots.forEach((h, i) => {
+      const color = h.deadZone ? HEATMAP_UI.deadZoneColor : 0xffffff;
+      const cx = mx + (h.x + 0.5) * px;
+      const cy = my + (h.y + 0.5) * px;
+      g.lineStyle(2, color, 1).strokeCircle(cx, cy, cfg.deadZoneRadiusTiles * px);
+      put(
+        addText(this, cx, cy, String(i + 1), 14, '#ffffff')
+          .setOrigin(0.5)
+          .setStroke('#000000', 3),
+      );
+    });
+
+    // Legenda pod mapą.
+    const ly = my + map.height * px + 10;
+    const stepW = HEAT_VIEW.legendW / HEAT_VIEW.legendSteps;
+    for (let i = 0; i < HEAT_VIEW.legendSteps; i++) {
+      const c = heatColor((i + 1) / HEAT_VIEW.legendSteps, { ...HEATMAP_UI, minShare: 0 });
+      g.fillStyle(c.color, c.alpha + 0.2).fillRect(mx + i * stepW, ly, stepW, 10);
+    }
+    put(addText(this, mx, ly + 12, HEATMAP_UI.legendLabels.cold, 13, MENU_COLORS.muted));
+    put(
+      addText(
+        this,
+        mx + HEAT_VIEW.legendW,
+        ly + 12,
+        HEATMAP_UI.legendLabels.hot,
+        13,
+        MENU_COLORS.muted,
+      ).setOrigin(1, 0),
+    );
+    put(
+      addText(
+        this,
+        mx + HEAT_VIEW.legendW + 16,
+        ly - 2,
+        'niebieskie punkty: kamery AI',
+        13,
+        MENU_COLORS.muted,
+      ),
+    );
+
+    this.drawHotspotList(put, analysis, map);
+  }
+
+  drawHotspotList(put, analysis, map) {
+    const x = HEAT_VIEW.listX;
+    put(addText(this, x, HEAT_VIEW.top, 'Najgorętsze obszary', 18, ACCENT_COLOR));
+    if (analysis.hotspots.length === 0) {
+      put(addText(this, x, HEAT_VIEW.mapTop, 'Brak zgłoszeń do pokazania.', 16, MENU_COLORS.muted));
+      return;
+    }
+    hotspotRows(analysis.hotspots, map).forEach((row, i) => {
+      const y = HEAT_VIEW.mapTop + i * HEAT_VIEW.entryH;
+      put(
+        this.add
+          .rectangle(x - 8, y - 4, HEAT_VIEW.listW, HEAT_VIEW.entryH - 8, 0x121a2b)
+          .setOrigin(0, 0),
+      );
+      const wrap = { wordWrap: { width: HEAT_VIEW.listW - 24 } };
+      put(addText(this, x, y, `${row.rank}. ${row.label}`, 16, undefined, wrap));
+      put(addText(this, x, y + 40, `Zgłoszeń w okolicy: ${row.incidents}`, 14, MENU_COLORS.muted));
+      if (row.hint) put(addText(this, x, y + 62, row.hint, 15, '#ff5d5d'));
+    });
   }
 
   // Lewa kolumna: gwiazdki, wynik, kategorie z paskami, liczby szczegółowe.
@@ -218,12 +406,15 @@ export class DebriefScene extends Phaser.Scene {
   }
 
   addButtons(buttons) {
-    const width = 240;
     const gap = 16;
+    const width = Math.min(
+      240,
+      (GAME_WIDTH - 2 * gap - (buttons.length - 1) * gap) / buttons.length,
+    );
     const left =
       GAME_WIDTH / 2 - (buttons.length * width + (buttons.length - 1) * gap) / 2 + width / 2;
     buttons.forEach((b, i) => {
-      addButton(this, {
+      const made = addButton(this, {
         x: left + i * (width + gap),
         y: GAME_HEIGHT - 50,
         width,
@@ -232,7 +423,9 @@ export class DebriefScene extends Phaser.Scene {
         size: 18,
         onClick: b.go,
       });
-      this.input.keyboard.once(`keydown-${b.key}`, b.go);
+      if (b.id === 'heat') this.heatButton = made;
+      if (b.repeat) this.input.keyboard.on(`keydown-${b.key}`, b.go);
+      else this.input.keyboard.once(`keydown-${b.key}`, b.go);
     });
   }
 

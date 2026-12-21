@@ -82,6 +82,26 @@ export const DEBUG_BLOCK_KEY = 'B';
 export const DEBUG_INCIDENT_KEY = 'N';
 export const DEBUG_MINIGAME_KEY = 'F4';
 export const DEBUG_BALANCE_KEY = 'F8';
+export const HEATMAP_KEY = 'H';
+
+// Mapa cieplna (UX, nie balans; promień i progi są w balance.heatmap). Rampa od chłodnego do gorącego.
+export const HEATMAP_UI = {
+  depth: 18,
+  stops: [
+    { at: 0, color: 0x2a6bff },
+    { at: 0.35, color: 0x2fd1c5 },
+    { at: 0.6, color: 0xffd23f },
+    { at: 0.8, color: 0xff8a2a },
+    { at: 1, color: 0xff2a2a },
+  ],
+  minAlpha: 0.15,
+  maxAlpha: 0.7,
+  minShare: 0.04, // poniżej 4% maksimum plama jest niewidoczna
+  legendLabels: { cold: 'rzadko', hot: 'często' },
+  deadZoneColor: 0xff5d5d,
+  scopes: ['shift', 'campaign'],
+  scopeLabels: { shift: 'Ten dyżur', campaign: 'Cała kampania' },
+};
 
 // Klucz sceny-nakładki minigry; typ z balance.minigames.types.
 export const minigameSceneKey = (type) => `Minigame:${type}`;
@@ -336,6 +356,12 @@ export const DATA_SCHEMAS = {
     'lpr.impactRadiusTiles',
     'lpr.consequenceTemplateId',
     'cameras.maxPreviews',
+    'heatmap.blurRadiusTiles',
+    'heatmap.hotspotCount',
+    'heatmap.hotspotSeparationTiles',
+    'heatmap.deadZoneRadiusTiles',
+    'heatmap.deadZoneMaxCoverage',
+    'heatmap.maxStoredPerShift',
     'fire.seed',
     'fire.tickSec',
     'fire.baseSpreadChance',

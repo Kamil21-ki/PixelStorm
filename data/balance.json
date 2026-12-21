@@ -1313,6 +1313,14 @@
     },
     "panelRefreshMs": 250
   },
+  "heatmap": {
+    "blurRadiusTiles": 3,
+    "hotspotCount": 3,
+    "hotspotSeparationTiles": 6,
+    "deadZoneRadiusTiles": 3,
+    "deadZoneMaxCoverage": 0.25,
+    "maxStoredPerShift": 200
+  },
   "telemetry": {
     "csvDelimiter": ";",
     "decimals": 2,
