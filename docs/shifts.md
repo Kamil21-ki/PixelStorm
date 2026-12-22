@@ -16,6 +16,18 @@ Sprawdzenie: `npm run validate:data` (błędy w formacie `plik: ścieżka.pola: 
 | `stars`               | progi `"1"`, `"2"`, `"3"`: `{ maxAvgReactionSec, minSaved, maxLost }`; wszystkie warunki progu muszą być spełnione, wyższy próg nie może być łatwiejszy |
 | `requires`            | opcjonalnie lista `id` dyżurów, które trzeba ukończyć; domyślnie poprzedni wg `order`                                                                   |
 
+## Edytor dyżurów (`npm run editor`)
+
+Strona `editor/index.html` (adres http://localhost:5174/editor/index.html) z formularzem, osią czasu, wyborem miejsca na podglądzie
+mapy i walidacją na żywo - tym samym modułem, którego używa `npm run validate:data` (`src/systems/shiftValidation.js`).
+"Zapisz do data/shifts" zapisuje `data/shifts/<id>.json`; zapis przy błędach jest zablokowany, a nadpisanie innego pliku wymaga potwierdzenia.
+"Otwórz dyżur z gry" i "Importuj plik" wczytują istniejące dyżury; pola, których formularz nie obsługuje, nie są gubione.
+Awarie, czujniki, tunel, LPR, zdarzenia masowe i łańcuchy `then` edytuje się jako JSON w sekcji "Zaawansowane" i przy zdarzeniu.
+
+W `npm run dev` nowy dyżur jest widoczny od razu; do paczki .exe trafia po `npm run electron:build`.
+`position` musi leżeć na mapie, na kaflu pasującym do szablonu (droga / budynek) i w dzielnicy zdarzenia, a `start.cameras`
+nie może zawierać slotów z `upgrades.placementSlots`.
+
 ## Zdarzenia (`events`)
 
 - Stała godzina: `{ "atSec", "templateId", "districtId"?, "position"?: {x,y}, "witnessCall"?, "then"? }` - `witnessCall` to tekst zgłoszenia świadka nadany razem ze zgłoszeniem; `then` to zdarzenia złożone (niżej).

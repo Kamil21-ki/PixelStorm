@@ -17,7 +17,7 @@ const EVENT_FIELDS = {
 };
 
 // ctx: { templates, vehicles, districtIds[], cameraSlotIds[], radioEvents[], zones (data/zones.json),
-//        massEvents (data/mass-events.json) }
+//        massEvents (data/mass-events.json), reservedSlotIds?[], map? (CityMap) } - zob. shiftContext.js
 export function validateShift(shift, ctx) {
   const issues = [];
   const add = (path, message) => issues.push({ path, message });
@@ -82,6 +82,8 @@ export function validateShift(shift, ctx) {
       st.cameras.forEach((c, i) => {
         if (!ctx.cameraSlotIds.includes(c))
           add(`start.cameras[${i}]`, `nieznany slot kamery ${c} (dostępne: ${ctx.cameraSlotIds})`);
+        else if (ctx.reservedSlotIds?.includes(c))
+          add(`start.cameras[${i}]`, `slot ${c} jest zarezerwowany na rozbudowę centrum`);
       });
     }
     if (!isNum(st.budget) || st.budget < 0) add('start.budget', 'oczekiwano liczby >= 0');
@@ -335,8 +337,28 @@ function validateEvents(shift, ctx, add) {
       !(isObj(ev.position) && isInt(ev.position.x) && isInt(ev.position.y))
     )
       add(`${p}.position`, 'oczekiwano { x, y } (kafle, liczby całkowite)');
+    else if (ev.position !== undefined && ctx.map) {
+      const allowed = ev.districtId !== undefined ? [ev.districtId] : shiftDistricts;
+      const error = positionError(ctx, ev.templateId, ev.position, allowed);
+      if (error) add(`${p}.position`, error);
+    }
   });
   return total;
+}
+
+// Wskazane miejsce musi pasować do szablonu tak samo jak losowane (IncidentSystem.candidates).
+export function positionError({ map, templates }, templateId, { x, y }, districtIds) {
+  if (!map.inBounds(x, y)) return `kafel (${x}, ${y}) leży poza mapą`;
+  const t = templates[templateId];
+  if (!t) return null;
+  if (t.placement === 'road' ? !map.getRoad(x, y) : !map.getBuilding(x, y))
+    return `szablon "${templateId}" wymaga kafla ${t.placement === 'road' ? 'drogi' : 'budynku'}`;
+  const district = map.districtAt(x, y)?.id;
+  if (!districtIds.includes(district))
+    return `kafel (${x}, ${y}) leży poza dzielnicą zdarzenia (${districtIds.join(', ')})`;
+  if (t.districts && !t.districts.includes(district))
+    return `szablon "${templateId}" nie występuje w tej dzielnicy`;
+  return null;
 }
 
 function validateStars(shift, total, add) {

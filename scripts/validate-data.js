@@ -5,6 +5,7 @@ import { DATA_SCHEMAS } from '../src/core/config.js';
 import { validateFirefightConfig } from '../src/systems/FirefightLogic.js';
 import { validateRescueConfig } from '../src/systems/RescueLogic.js';
 import { validateVideoScanConfig } from '../src/systems/VideoScanLogic.js';
+import { buildShiftContext } from '../src/systems/shiftContext.js';
 import { validateRadioData } from '../src/systems/radioTemplates.js';
 import { formatIssue, validateShifts } from '../src/systems/shiftValidation.js';
 import { validateTutorial } from '../src/systems/TutorialSystem.js';
@@ -44,15 +45,7 @@ function checkShifts(data) {
   }
   const mapFile = new URL('../assets/maps/test-city.tmj', import.meta.url);
   const map = CityMap.fromTiled(JSON.parse(readFileSync(mapFile, 'utf8')), 'test-city.tmj');
-  const ctx = {
-    templates: data.incidents.templates,
-    vehicles: data.vehicles,
-    districtIds: map.districts.map((d) => d.id),
-    cameraSlotIds: map.cameraSlots.map((s) => s.id),
-    radioEvents: Object.values(data.radio.topics).map((t) => t.event),
-    zones: data.zones,
-    massEvents: data['mass-events'],
-  };
+  const ctx = buildShiftContext({ data, map });
   const attributeIds = Object.values(data.incidents.templates).flatMap((t) =>
     (t.hiddenAttributes ?? []).map((a) => a.id),
   );
