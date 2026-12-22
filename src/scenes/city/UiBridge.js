@@ -28,6 +28,11 @@ const REPUBLISH_EVENTS = [
   'analyst:patrol-sent',
   'analyst:patrol-on-station',
   'analyst:patrol-done',
+  'drone:launched',
+  'drone:arrived',
+  'drone:returning',
+  'drone:landed',
+  'drone:ready',
 ];
 
 export class UiBridge {
@@ -43,12 +48,14 @@ export class UiBridge {
     hospitals = null,
     massEvents = null,
     analyst = null,
+    drones = null,
     onMenu,
   }) {
     Object.assign(this, { bus, clock, incidents, fleet, dispatch, greenWave, map, minigames });
     this.hospitals = hospitals;
     this.massEvents = massEvents;
     this.analyst = analyst;
+    this.drones = drones;
     this.onMenu = onMenu;
     this.handlers = [
       ['clock:request', ({ scale }) => this.setScale(scale)],
@@ -58,6 +65,7 @@ export class UiBridge {
       ['ui:transport-request', (req) => this.sendTransport(req)],
       ['ui:greenwave-request', ({ unitId }) => this.greenWaveFor(unitId)],
       ['ui:patrol-request', ({ areaId }) => this.sendPatrol(areaId)],
+      ['ui:drone-request', ({ incidentId }) => this.sendDrone(incidentId)],
       ['ui:menu-request', () => this.onMenu?.()],
       ['ui:warn-request', ({ incidentId }) => this.warn(incidentId)],
       ...REPUBLISH_EVENTS.map((e) => [e, () => this.publish()]),
@@ -132,6 +140,12 @@ export class UiBridge {
     this.publish();
   }
 
+  sendDrone(incidentId) {
+    const result = this.drones?.send(incidentId) ?? { ok: false, reason: 'noDrone' };
+    this.bus.emit('ui:drone-result', { incidentId, ...result });
+    this.publish();
+  }
+
   districtName(id) {
     return this.map.districts.find((d) => d.id === id)?.name ?? 'Poza dzielnicą';
   }
@@ -192,6 +206,7 @@ export class UiBridge {
       hospitals: this.hospitals?.status() ?? [],
       massEvents: this.massEvents?.status() ?? [],
       analyst: this.analyst?.status() ?? null,
+      drones: this.drones?.status() ?? [],
     };
   }
 

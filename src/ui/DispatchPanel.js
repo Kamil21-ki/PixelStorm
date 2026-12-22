@@ -2,6 +2,7 @@ import { severityColor } from '../core/config.js';
 import { el, button } from './dom.js';
 import {
   DISPATCH_ERROR_LABELS,
+  DRONE_ERROR_LABELS,
   SERVICE_ICONS,
   SERVICE_LABELS,
   STATE_ICONS,
@@ -38,6 +39,7 @@ export class DispatchPanel {
       ['ui:snapshot', (s) => this.update(s)],
       ['ui:options', (o) => this.onOptions(o)],
       ['ui:dispatch-result', (r) => this.onResult(r)],
+      ['ui:drone-result', (r) => this.onDroneResult(r)],
       ['clock:timescale', ({ scale }) => this.onScale(scale)],
       ...OPTION_REFRESH_EVENTS.map((e) => [e, this.refreshOptions]),
     ];
@@ -92,6 +94,28 @@ export class DispatchPanel {
     this.requestOptions();
   }
 
+  onDroneResult({ incidentId, ok, etaSec, reason }) {
+    if (incidentId !== this.selectedId) return;
+    this.message = ok
+      ? `Dron w drodze (ETA ${formatCountdown(etaSec)}).`
+      : (DRONE_ERROR_LABELS[reason] ?? 'Nie udało się wysłać drona.');
+    this.renderKey = '';
+    this.render();
+  }
+
+  // Przycisk tylko po odblokowaniu dronów w drzewku ulepszeń.
+  droneButton(inc) {
+    const drones = this.snapshot.drones ?? [];
+    if (!drones.length) return [];
+    const onTheWay = drones.some((d) => d.incidentId === inc.id);
+    const label = onTheWay ? 'Dron nad zgłoszeniem / w drodze' : 'Wyślij drona';
+    const send = button(label, 'dispatch-panel__scan', () =>
+      this.bus.emit('ui:drone-request', { incidentId: inc.id }),
+    );
+    send.disabled = inc.isClosed || onTheWay || drones.every((d) => d.state === 'charging');
+    return [send];
+  }
+
   render() {
     const inc = this.incident;
     if (this.selectedId && this.snapshot && !inc) {
@@ -101,7 +125,8 @@ export class DispatchPanel {
     }
     this.panel.hidden = !inc;
     if (!inc) return;
-    const key = JSON.stringify([inc, this.options, this.message, this.paused]);
+    const drones = (this.snapshot.drones ?? []).map((d) => [d.state, d.incidentId]);
+    const key = JSON.stringify([inc, drones, this.options, this.message, this.paused]);
     if (key === this.renderKey) return;
     this.renderKey = key;
 
@@ -166,6 +191,7 @@ export class DispatchPanel {
       title,
       facts,
       scan,
+      ...this.droneButton(inc),
       ...(warn ? [warn] : []),
       el('h3', null, 'Wolne jednostki'),
       units,

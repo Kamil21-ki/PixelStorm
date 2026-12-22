@@ -1,5 +1,5 @@
 import { el, button, syncChildren } from './dom.js';
-import { SERVICE_ICONS, UNIT_STATUS, formatCountdown } from './uiModel.js';
+import { DRONE_STATUS, SERVICE_ICONS, UNIT_STATUS, formatCountdown } from './uiModel.js';
 
 function createBar() {
   const root = el('div', 'unit-bar');
@@ -40,7 +40,32 @@ export class UnitList {
       this.updateRow(row, u, names);
       return row.li;
     });
+    for (const d of snapshot.drones ?? []) nodes.push(this.droneRow(d, names));
     syncChildren(this.list, nodes);
+  }
+
+  droneRow(d, names) {
+    let row = this.rows.get(d.id);
+    if (!row) {
+      row = this.createRow(d);
+      row.refs.wave.hidden = true;
+      this.rows.set(d.id, row);
+    }
+    const { li, refs } = row;
+    const st = DRONE_STATUS[d.state];
+    // Kolory paska jak dla wozów o zbliżonym stanie.
+    const states = { ready: 'idle', outbound: 'enRoute', watching: 'onScene' };
+    li.dataset.state = states[d.state] ?? d.state;
+    li.dataset.incidentId = d.incidentId ?? '';
+    li.classList.toggle('is-clickable', Boolean(d.incidentId));
+    refs.name.textContent = `🛸 ${d.name}`;
+    refs.status.textContent = `${st.icon} ${st.label}`;
+    refs.eta.textContent = d.etaSec === null ? '' : `ETA ${formatCountdown(d.etaSec)}`;
+    refs.target.textContent = d.incidentId ? `→ ${names.get(d.incidentId) ?? d.incidentId}` : '';
+    this.updateBars(li, refs, {
+      resources: [{ id: 'battery', name: 'Bateria', pct: d.batteryPct, low: false }],
+    });
+    return li;
   }
 
   createRow(u) {
