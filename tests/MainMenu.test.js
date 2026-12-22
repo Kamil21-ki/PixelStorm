@@ -69,6 +69,7 @@ describe('menu główne: Kontynuuj', () => {
       'shifts',
       'endless',
       'daily',
+      'lesson',
       'settings',
       'quit',
     ]);

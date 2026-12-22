@@ -5,13 +5,14 @@
 // tutorial: dyżur 1 na świeżym profilu -> nakładka samouczka, pauza czasu, kroki i pominięcie.
 // settings: okno ustawień (O w menu), skala UI, tryby dostępności, zmiana skrótu, zapis po restarcie strony.
 // resume: wyjście do menu w środku dyżuru, Kontynuuj wraca do tego samego momentu; uszkodzony zapis jest odrzucany.
+// lesson: tryb lekcji -> dyżur 1 -> quiz z wyjaśnieniami -> ocena z premią i sesja do raportu.
 // perf:  1920x1080, aktywne pożary i 3 kamery, pomiar FPS oraz czasu poszczególnych systemów.
 const path = require('node:path');
 const os = require('node:os');
 const fs = require('node:fs');
 const { app, BrowserWindow } = require('electron');
 
-const MODES = ['smoke', 'perf', 'tutorial', 'settings', 'resume'];
+const MODES = ['smoke', 'perf', 'tutorial', 'settings', 'resume', 'lesson'];
 const mode = process.argv.find((a) => MODES.includes(a)) ?? 'smoke';
 const perfSec = Number(process.argv[process.argv.indexOf('perf') + 1]) || 20;
 process.env.NEXUS_E2E = '1';
@@ -83,6 +84,49 @@ async function smoke() {
   await waitFor(`window.__game.scene.isActive('Debrief')`, 'ekran podsumowania');
   step('dyżur zakończony, Debrief widoczny');
   if (await run(`!!document.querySelector('.crash')`)) throw new Error('pojawił się ekran awarii');
+}
+
+// Tryb lekcji: po dyżurze quiz z wyjaśnieniami, premia do budżetu i wpis do raportu.
+async function lesson() {
+  await waitFor(`!!window.__game && window.__game.scene.isActive('Menu')`, 'menu');
+  await run(`window.__game.scene.getScene('Menu').activate({ id: 'lesson', enabled: true })`);
+  await waitFor(`!!document.querySelector('.quiz input[type=checkbox]')`, 'okno trybu lekcji');
+  await run(`document.querySelector('.quiz input[type=checkbox]').click()`);
+  await run(`document.querySelector('.quiz .quiz__next').click()`);
+  await startShift();
+  await run(`void ${CITY}.world.debug.setSpeed(1)`);
+  await sleep(500);
+  // Kończymy bez narzędzi balansu, żeby wynik trafił do kampanii i sesji.
+  await run(`void (${CITY}.world.debug.used = false, ${CITY}.world.shiftRunner.finish())`);
+  await waitFor(`!!document.querySelector('.quiz__answer')`, 'quiz po dyżurze');
+  const budget = `window.__game.registry.get('campaign').budget`;
+  const before = await run(budget);
+  for (let i = 0; i < 3; i++) {
+    await run(`document.querySelector('.quiz__answer').click()`);
+    await waitFor(`!!document.querySelector('.quiz__source')`, 'wyjaśnienie i źródło');
+    if (i === 0) await shot('lesson-question');
+    await run(`document.querySelector('.quiz-modal:not([hidden]) .quiz__next').click()`);
+  }
+  await shot('lesson-result');
+  const records = await run(`window.__game.registry.get('lesson').session.records`);
+  if (records.length !== 1 || records[0].total !== 3) throw new Error('brak wpisu w sesji');
+  if ((await run(budget)) < before) throw new Error('budżet zmalał po quizie');
+  await run(`document.querySelector('.quiz-modal:not([hidden]) .quiz__next').click()`);
+  await waitFor(
+    `window.__game.scene.isActive('Debrief') && !document.querySelector('.quiz__answer')`,
+    'ocena',
+  );
+  await sleep(500);
+  await shot('lesson-debrief');
+  step(`quiz ${records[0].correct}/3, ocena widoczna`);
+}
+
+async function shot(name) {
+  await sleep(300);
+  const dir = process.env.NEXUS_SHOTS;
+  if (!dir) return;
+  const img = await win.webContents.capturePage();
+  fs.writeFileSync(path.join(dir, `${name}.png`), img.toPNG());
 }
 
 // Zapis dyżuru: wyjście w środku dyżuru, powrót przez "Kontynuuj", odrzucenie uszkodzonego pliku.
@@ -382,7 +426,7 @@ app.whenReady().then(async () => {
   let code = 0;
   let finished = false;
   try {
-    await { perf, tutorial, settings, smoke, resume }[mode]();
+    await { perf, tutorial, settings, smoke, resume, lesson }[mode]();
     if (errors.length) throw new Error(`błędy w konsoli:\n${errors.join('\n')}`);
     step(`${mode}: OK`);
   } catch (err) {

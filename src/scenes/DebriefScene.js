@@ -15,6 +15,8 @@ import {
 import { eventBus } from '../core/index.js';
 import { MENU_COLORS, addButton, addText, starString } from './menuWidgets.js';
 import { bindingLabel, onBinding } from './keys.js';
+import { gradeQuiz, pickQuestions } from '../systems/Quiz.js';
+import { QuizPanel } from '../ui/QuizPanel.js';
 
 const LEFT_X = 60;
 const LEFT_W = 380;
@@ -62,6 +64,8 @@ export class DebriefScene extends Phaser.Scene {
     result.award ??= result.debug
       ? { earned: 0, reduced: true, stars: result.stars, recordBroken: false, debug: true }
       : campaign.awardShift(result);
+    // Tryb lekcji: najpierw quiz, potem ocena (nagroda za dyżur jest już zapisana).
+    if (this.startQuiz(shift)) return;
     const nextId = progress.next(shift, shifts);
     const campaignDone = passed && nextId === null;
     const cx = GAME_WIDTH / 2;
@@ -89,7 +93,7 @@ export class DebriefScene extends Phaser.Scene {
     this.heatOn = false;
     this.heatScope = HEATMAP_UI.scopes[0];
     this.heatView = this.add.container(0, 0).setVisible(false);
-    this.drawBudget(result.award, campaign.budget);
+    this.drawBudget(result.award, campaign.budget, result.quiz);
 
     if (campaignDone) {
       addText(this, cx, 604, 'Gratulacje! Ukończyłeś całą kampanię.', 22, ACCENT_COLOR).setOrigin(
@@ -137,6 +141,46 @@ export class DebriefScene extends Phaser.Scene {
       id: 'heat',
     });
     this.addButtons(buttons);
+  }
+
+  // -> true, gdy otwarto quiz; po nim scena startuje ponownie z result.quiz.
+  startQuiz(shift) {
+    const { result } = this;
+    const lesson = this.registry.get('lesson');
+    if (!lesson.session.active || result.quiz) return false;
+    const { quiz, balance } = this.registry.get('data');
+    const { session } = lesson;
+    const questions = pickQuestions({
+      questions: quiz.questions,
+      types: (result.incidentPoints ?? []).map((p) => p.type),
+      count: balance.quiz.questionsPerShift,
+      seed: session.seedFor(shift.id),
+      used: session.usedQuestionIds(),
+    });
+    const factor = result.debug
+      ? 0
+      : result.award.reduced
+        ? balance.scoring.budget.replayFraction
+        : 1;
+    const panel = new QuizPanel({
+      questions,
+      sources: quiz.sources,
+      grade: (given) => {
+        result.quiz = gradeQuiz(questions, given, balance.quiz, factor);
+        this.registry.get('campaign').awardQuiz(result.quiz.bonus);
+        if (!result.debug) {
+          session.addRecord({ result, shiftName: shift.name, quiz: result.quiz });
+        }
+        const { correct, total, bonus } = result.quiz;
+        eventBus.emit('quiz:completed', { shiftId: shift.id, correct, total, bonus });
+        return result.quiz;
+      },
+      onExport: lesson.exportCsv,
+      onDone: () => this.scene.restart({ result }),
+    });
+    const cleanup = () => panel.destroy();
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanup);
+    return true;
   }
 
   // Obiekty dodane do sceny przez fn (do ukrywania całego widoku naraz).
@@ -383,7 +427,7 @@ export class DebriefScene extends Phaser.Scene {
     }
   }
 
-  drawBudget(award, total) {
+  drawBudget(award, total, quiz) {
     const x = TABLE_X;
     const y = 520;
     this.add.rectangle(x, y, TABLE_W, 64, 0x121a2b).setOrigin(0, 0).setStrokeStyle(2, 0x3ddc97);
@@ -395,11 +439,14 @@ export class DebriefScene extends Phaser.Scene {
       24,
       ACCENT_COLOR,
     );
-    const note = award.debug
+    const baseNote = award.debug
       ? 'tryb testowy (narzędzia balansu): wynik nie został zapisany'
       : award.reduced
         ? 'powtórka lub dyżur niezaliczony: obniżona stawka'
         : 'pełna stawka';
+    const note = quiz
+      ? `${baseNote} · quiz ${quiz.correct}/${quiz.total}: +${formatMoney(quiz.bonus)}`
+      : baseNote;
     addText(this, x + 20, y + 42, note, 13, MENU_COLORS.muted);
     addText(this, x + TABLE_W - 20, y + 32, `Na koncie: ${formatMoney(total)}`, 22).setOrigin(
       1,

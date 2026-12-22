@@ -8,8 +8,8 @@ import { MENU_IDS, continueTarget, mainMenuItems } from './mainMenuModel.js';
 import { MENU_COLORS, addButton, addConfirm, addText } from './menuWidgets.js';
 
 const BUTTON_WIDTH = 520;
-const BUTTON_HEIGHT = 54;
-const BUTTON_GAP = 8;
+const BUTTON_HEIGHT = 48;
+const BUTTON_GAP = 6;
 const LIST_TOP = 200;
 
 // Menu główne: kampania, tryb bez końca, wyzwanie dnia, ustawienia, wyjście.
@@ -40,7 +40,12 @@ export class MenuScene extends Phaser.Scene {
       shifts: this.shifts,
       progress: this.campaign.progress,
     });
-    this.items = mainMenuItems({ target: this.target, canQuit: true, today: dateKey() });
+    this.items = mainMenuItems({
+      target: this.target,
+      canQuit: true,
+      today: dateKey(),
+      lesson: this.registry.get('lesson').session.active,
+    });
     this.buttons = this.items.map((item, i) => this.addItem(item, i, cx));
     this.selected = this.items.findIndex((i) => i.enabled);
     this.refreshSelection();
@@ -66,6 +71,10 @@ export class MenuScene extends Phaser.Scene {
       16,
       MENU_COLORS.muted,
     ).setOrigin(0.5);
+
+    const onLesson = () => this.scene.restart();
+    eventBus.on('lesson:changed', onLesson);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => eventBus.off('lesson:changed', onLesson));
 
     const kb = this.input.keyboard;
     kb.on('keydown-UP', () => this.move(-1));
@@ -121,6 +130,7 @@ export class MenuScene extends Phaser.Scene {
       [MENU_IDS.SHIFTS]: () => this.scene.start(SCENE_KEYS.SHIFT_SELECT),
       [MENU_IDS.ENDLESS]: () => this.startChallenge(MENU_IDS.ENDLESS),
       [MENU_IDS.DAILY]: () => this.startChallenge(MENU_IDS.DAILY),
+      [MENU_IDS.LESSON]: () => eventBus.emit('lesson:open', { opener: this.game.canvas }),
       [MENU_IDS.SETTINGS]: () => eventBus.emit('settings:open', { opener: this.game.canvas }),
       [MENU_IDS.CREDITS]: () => this.scene.start(SCENE_KEYS.CREDITS),
       [MENU_IDS.QUIT]: () => this.quit(),

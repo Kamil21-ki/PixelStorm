@@ -6,6 +6,7 @@ export const MENU_IDS = Object.freeze({
   SHIFTS: 'shifts',
   ENDLESS: 'endless',
   DAILY: 'daily',
+  LESSON: 'lesson',
   SETTINGS: 'settings',
   CREDITS: 'credits',
   QUIT: 'quit',
@@ -28,7 +29,7 @@ export function continueTarget({ saveMeta, shifts, progress }) {
 const shiftName = (s) => `Dyżur ${s.order}: ${s.name}`;
 
 // -> [{ id, label, hint, enabled }] w kolejności z menu.
-export function mainMenuItems({ target, canQuit = true, today = '' }) {
+export function mainMenuItems({ target, canQuit = true, today = '', lesson = false }) {
   const cont = target
     ? target.kind === 'resume'
       ? {
@@ -51,6 +52,12 @@ export function mainMenuItems({ target, canQuit = true, today = '' }) {
       id: MENU_IDS.DAILY,
       label: 'Wyzwanie dnia',
       hint: today ? `scenariusz z ${today}` : null,
+      enabled: true,
+    },
+    {
+      id: MENU_IDS.LESSON,
+      label: 'Tryb lekcji',
+      hint: lesson ? 'włączony: quiz po dyżurze' : 'wyłączony',
       enabled: true,
     },
     { id: MENU_IDS.SETTINGS, label: 'Ustawienia', hint: null, enabled: true },
