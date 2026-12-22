@@ -17,6 +17,7 @@ export const SCENE_KEYS = {
   UPGRADES: 'Upgrades',
   SHIFT_SELECT: 'ShiftSelect',
   CREDITS: 'Credits',
+  CHALLENGE_RESULT: 'ChallengeResult',
 };
 
 // Klucz zapisu postępu kampanii (localStorage).

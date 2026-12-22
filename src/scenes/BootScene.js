@@ -3,7 +3,13 @@ import { ASSET_KEYS, SCENE_KEYS, SHIFT_PROGRESS_KEY } from '../core/config.js';
 import { dataLoader, eventBus, gameClock } from '../core/index.js';
 import { loadShifts } from '../core/shiftSources.js';
 import { Campaign, newCampaignState } from '../systems/Campaign.js';
-import { SaveStore, detectAdapter, detectShiftAdapter } from '../core/SaveStore.js';
+import {
+  SaveStore,
+  detectAdapter,
+  detectScoreAdapter,
+  detectShiftAdapter,
+} from '../core/SaveStore.js';
+import { Leaderboard } from '../core/Leaderboard.js';
 import { ShiftSaveStore } from '../core/ShiftSaveStore.js';
 import { getMapSource } from '../core/assetSources.js';
 import { assets } from '../core/Assets.js';
@@ -113,6 +119,11 @@ export class BootScene extends Phaser.Scene {
       this.createSettings(data);
       await this.loadCampaign(data);
       await this.loadShiftSave();
+      const scores = new Leaderboard({
+        adapter: detectScoreAdapter(globalThis),
+        cfg: data.balance.endless.table,
+      });
+      this.registry.set('leaderboard', await scores.load());
       this.createTutorial(data);
       startAudio(data.balance);
       this.registry.set('cityMap', await loadCityMap(ASSET_KEYS.CITY_MAP));

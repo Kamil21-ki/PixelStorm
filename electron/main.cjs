@@ -30,8 +30,8 @@ function createWindow() {
 }
 
 // Zapisy: pliki w katalogu danych użytkownika (zapis atomowy: plik tymczasowy + rename).
-// Dwa miejsca: kampania i dyżur w toku; nazwę pliku wybiera lista, nie renderer.
-const SAVE_FILES = { campaign: 'campaign.json', shift: 'shift.json' };
+// Trzy miejsca: kampania, dyżur w toku i tabele wyników; nazwę pliku wybiera lista, nie renderer.
+const SAVE_FILES = { campaign: 'campaign.json', shift: 'shift.json', scores: 'scores.json' };
 const MAX_SAVE_BYTES = 1_000_000;
 const savePath = (name) => path.join(app.getPath('userData'), name);
 

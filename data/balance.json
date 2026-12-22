@@ -1605,5 +1605,64 @@
       "riskReduction": 0.6,
       "timeLimitMultiplier": 1.3
     }
+  },
+  "endless": {
+    "start": {
+      "units": {
+        "fireTruck": 2,
+        "ambulance": 2,
+        "policeCar": 2
+      },
+      "cameras": [6, 7, 8],
+      "budget": 6000
+    },
+    "firstSpawnSec": 8,
+    "curve": {
+      "intervalStartSec": 45,
+      "intervalMinSec": 12,
+      "intervalHalfLifeSec": 300,
+      "intervalJitter": 0.25,
+      "severityStepSec": 240,
+      "severityBonusMax": 2,
+      "timeLimitScaleMin": 0.6,
+      "timeLimitRampSec": 900
+    },
+    "pool": [
+      {
+        "templateId": "trafficCollision",
+        "weight": 4,
+        "fromSec": 0
+      },
+      {
+        "templateId": "apartmentFire",
+        "weight": 3,
+        "fromSec": 0
+      },
+      {
+        "templateId": "officeFire",
+        "weight": 2,
+        "fromSec": 90
+      },
+      {
+        "templateId": "gasLeak",
+        "weight": 1,
+        "fromSec": 180
+      },
+      {
+        "templateId": "chemicalSpill",
+        "weight": 1,
+        "fromSec": 300
+      }
+    ],
+    "loss": {
+      "limit": 1000,
+      "perFailedSeverity": 100,
+      "perInfrastructure": 0.1
+    },
+    "table": {
+      "size": 10,
+      "nameMaxLength": 16,
+      "defaultName": "Dyspozytor"
+    }
   }
 }

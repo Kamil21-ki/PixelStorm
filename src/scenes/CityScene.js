@@ -31,6 +31,8 @@ import { ZoneOverlay } from './city/ZoneOverlay.js';
 import { RadioSystem } from '../systems/RadioSystem.js';
 import { shouldAutoStart } from '../systems/TutorialSystem.js';
 import { createShiftWorld } from '../systems/ShiftWorld.js';
+import { challengeShift } from '../systems/challengeShift.js';
+import { aggregateEffects } from '../systems/Upgrades.js';
 import { ShiftAutosave } from '../systems/ShiftAutosave.js';
 import { campaignLoadout } from '../systems/ShiftResume.js';
 import { applyShiftState } from '../systems/ShiftSnapshot.js';
@@ -60,18 +62,28 @@ export class CityScene extends Phaser.Scene {
   }
 
   // resume: migawka dyżuru z zapisu (menu "Kontynuuj"); wtedy samouczek się nie włącza.
-  init({ shiftId, tutorial = false, resume = null } = {}) {
+  // challenge: 'endless' | 'daily' - bez kampanii, samouczka i zapisu dyżuru.
+  init({ shiftId, tutorial = false, resume = null, challenge = null } = {}) {
     this.resumeState = resume;
     this.resumeFailed = false;
     this.exiting = false;
     const shifts = this.registry.get('shifts');
-    this.shift = shifts.find((s) => s.id === shiftId) ?? shifts[0];
-    // Ulepszenia kupione w centrum działają na cały dyżur.
+    this.challenge = challenge;
+    const { balance, upgrades } = this.registry.get('data');
+    this.shift = challenge
+      ? challengeShift({
+          type: challenge,
+          cfg: balance.endless,
+          districtIds: this.registry.get('cityMap').districts.map((d) => d.id),
+        })
+      : (shifts.find((s) => s.id === shiftId) ?? shifts[0]);
+    // Ulepszenia z centrum działają na dyżur; w wyzwaniach wszyscy mają wyposażenie bazowe.
     this.campaign = this.registry.get('campaign');
-    this.upgrades = this.campaign.effects();
+    this.upgrades = challenge ? aggregateEffects(upgrades, []) : this.campaign.effects();
     // Samouczek: wymuszony z menu albo automatycznie przy pierwszym uruchomieniu dyżuru 1.
     const { data } = this.registry.get('tutorial');
     this.tutorialMode =
+      !challenge &&
       !resume &&
       (tutorial ||
         shouldAutoStart({
@@ -275,7 +287,7 @@ export class CityScene extends Phaser.Scene {
       map: this.map,
       shift: this.shift,
       upgrades: this.upgrades,
-      cameraSlots: this.campaign.cameraSlots,
+      cameraSlots: this.challenge ? [] : this.campaign.cameraSlots,
       bus: eventBus,
       clock: gameClock,
       launcher: {
@@ -311,14 +323,15 @@ export class CityScene extends Phaser.Scene {
   // Koniec dyżuru -> ekran podsumowania; nakładka stref; start przebiegu dyżuru.
   createShift() {
     this.createZones();
-    this.onShiftEnded = (result) => this.scene.start(SCENE_KEYS.DEBRIEF, { result });
+    const next = this.challenge ? SCENE_KEYS.CHALLENGE_RESULT : SCENE_KEYS.DEBRIEF;
+    this.onShiftEnded = (result) => this.scene.start(next, { result });
     eventBus.on('shift:ended', this.onShiftEnded);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
       eventBus.off('shift:ended', this.onShiftEnded),
     );
     this.world.start();
     eventBus.emit('budget:changed', {
-      total: this.campaign.budget,
+      total: this.challenge ? this.shift.start.budget : this.campaign.budget,
       delta: 0,
       reason: this.resumeState ? 'shiftResume' : 'shiftStart',
     });
@@ -349,6 +362,9 @@ export class CityScene extends Phaser.Scene {
 
   // Zapis dyżuru w toku: co kilkadziesiąt sekund, przy wyjściu do menu i przy ukryciu okna.
   createAutosave() {
+    // Wyzwania nie zapisują i nie kasują zapisu dyżuru kampanii.
+    this.autosave = null;
+    if (this.challenge) return;
     const store = this.registry.get('shiftSaves');
     const { balance } = this.registry.get('data');
     this.autosave = new ShiftAutosave({
@@ -362,7 +378,7 @@ export class CityScene extends Phaser.Scene {
     });
     if (this.resumeFailed) store.clear();
     this.onVisibility = () => {
-      if (document.visibilityState === 'hidden') void this.autosave.save('hidden');
+      if (document.visibilityState === 'hidden') void this.autosave?.save('hidden');
     };
     document.addEventListener('visibilitychange', this.onVisibility);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -375,7 +391,7 @@ export class CityScene extends Phaser.Scene {
   async exitToMenu() {
     if (this.exiting) return;
     this.exiting = true;
-    await this.autosave.save('exit');
+    await this.autosave?.save('exit');
     this.scene.start(SCENE_KEYS.MENU);
   }
 
@@ -670,7 +686,7 @@ export class CityScene extends Phaser.Scene {
     this.cameraCtl.update(delta);
     this.world.update(delta);
     this.civilian.update(delta, gameClock.delta(delta));
-    this.autosave.update(delta);
+    this.autosave?.update(delta);
     this.balancePanel?.update(delta);
     this.zoneOverlay?.sync(time);
     this.heat.sync();
