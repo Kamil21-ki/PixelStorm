@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { headlessSession, runReplay } from '../src/sim/replayRun.js';
 import { upgradeEffects } from '../src/sim/nodeData.js';
+import { challengeShift } from '../src/systems/challengeShift.js';
 import { captureShiftState } from '../src/systems/ShiftSnapshot.js';
 import { ReplayPlayer } from '../src/systems/ReplayPlayer.js';
 import {
@@ -108,6 +109,20 @@ describe('powtórka dyżuru', () => {
     },
     60_000,
   );
+
+  it('tryb bez końca: zgłoszenia z generatora odtwarzają się tak samo', async () => {
+    const { data, map } = await gameData();
+    const shift = challengeShift({
+      type: 'endless',
+      cfg: data.balance.endless,
+      districtIds: map.districts.map((d) => d.id),
+    });
+    const original = await record('01', { shift, challenge: 'endless' });
+    const parsed = parseReplay(serializeReplay(original.replay), { data });
+    const again = await runReplay({ data, map, replay: parsed.replay });
+    expect(matchesRecording(again.result, parsed.replay)).toBe(true);
+    expect(again.telemetry).toEqual(original.session.telemetry);
+  }, 120_000);
 
   it('zapisuje rozkazy z krokiem gry i ziarnem, a bez nich przebieg jest inny', async () => {
     const { data, map, replay, session } = await record('02');
