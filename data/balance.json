@@ -1048,6 +1048,46 @@
     "segmentVariation": 0.3,
     "maxCongestion": 3
   },
+  "civilianTraffic": {
+    "seed": 20260232,
+    "maxCars": 60,
+    "colorVariants": 4,
+    "minSegmentCapacity": 1,
+    "minDensity": 0.2,
+    "maxDensity": 0.7,
+    "densityRefreshSec": 0.5,
+    "speedTilesPerSec": 2.2,
+    "accelerationTilesPerSec2": 3,
+    "brakingTilesPerSec2": 8,
+    "spawnPerSec": 5,
+    "initialBurst": 14,
+    "maxPendingPaths": 3,
+    "minTripTiles": 10,
+    "tripTries": 12,
+    "laneOffsetTiles": 0.17,
+    "patienceSec": 30,
+    "maxStepSec": 0.05,
+    "maxStepsPerFrame": 8,
+    "yield": {
+      "radiusTiles": 6,
+      "stopRadiusTiles": 2.2,
+      "minSpeedFactor": 0.3,
+      "behindToleranceTiles": 1,
+      "pullOverTiles": 0.13,
+      "pullRatePerSec": 2.5
+    },
+    "fps": {
+      "sampleSec": 2,
+      "ignoreFrameMs": 250,
+      "lowFps": 40,
+      "criticalFps": 20,
+      "recoverFps": 55,
+      "shrinkFactor": 0.7,
+      "growFactor": 1.15,
+      "minCars": 10,
+      "disableAfterWindows": 3
+    }
+  },
   "greenWave": {
     "durationSec": 20,
     "cooldownSec": 25,
@@ -1431,6 +1471,7 @@
       "fullscreen": false,
       "reduceFlicker": false,
       "colorblind": false,
+      "civilianTraffic": true,
       "bindings": {
         "pause": "Space",
         "speed1": "Digit1",

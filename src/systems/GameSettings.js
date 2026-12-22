@@ -2,7 +2,7 @@
 // Dźwięk ma własny magazyn (AudioSettings). storage: { getItem, setItem } (np. localStorage).
 import { checkRebind, findConflicts, isBindableCode, normalizeCode } from '../core/keybindings.js';
 
-const FLAGS = ['fullscreen', 'reduceFlicker', 'colorblind'];
+const FLAGS = ['fullscreen', 'reduceFlicker', 'colorblind', 'civilianTraffic'];
 
 export function clampUiScale(value, { min, max, step }, fallback) {
   const n = Number(value);

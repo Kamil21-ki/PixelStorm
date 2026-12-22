@@ -84,6 +84,11 @@ export const VEHICLE_RENDER = {
   stateLabelOffsetPx: 18,
 };
 
+export const CIVILIAN_RENDER = {
+  turnRate: 10, // szybkość wygładzania obrotu auta (1/s)
+  waitAlpha: 0.85, // krycie auta czekającego na czerwonym
+};
+
 export const DEBUG_KEY = 'F3';
 export const DEBUG_BLOCK_KEY = 'B';
 export const DEBUG_INCIDENT_KEY = 'N';
@@ -504,6 +509,10 @@ export const ICON_PALETTE = {
   'vehicle.fire': MAP_COLORS.vehicle.fire,
   'vehicle.ambulance': MAP_COLORS.vehicle.ambulance,
   'vehicle.police': MAP_COLORS.vehicle.police,
+  'civ.1': 0xc9d1e6,
+  'civ.2': 0x7fb069,
+  'civ.3': 0xe0a458,
+  'civ.4': 0x9b7fd1,
   camera: MAP_COLORS.camera,
   ink: 0x0b0f1a,
   paper: 0xffffff,

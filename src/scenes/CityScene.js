@@ -24,6 +24,7 @@ import { downloadText } from '../core/saveFile.js';
 import { telemetryFileName } from '../systems/Telemetry.js';
 import { BalanceDebugPanel } from '../ui/BalanceDebugPanel.js';
 import { eventBus, gameClock } from '../core/index.js';
+import { CivilianTraffic, sirenVehicles } from '../systems/CivilianTraffic.js';
 import { FxLayers } from '../systems/FxLayers.js';
 import { ZoneOverlay } from './city/ZoneOverlay.js';
 import { RadioSystem } from '../systems/RadioSystem.js';
@@ -45,6 +46,7 @@ import { FireRenderer } from './city/FireRenderer.js';
 import { HeatOverlay } from './city/HeatOverlay.js';
 import { IncidentMarker } from './city/IncidentMarker.js';
 import { MapCameraController } from './city/MapCameraController.js';
+import { CivilianTrafficRenderer } from './city/CivilianTrafficRenderer.js';
 import { TrafficOverlay } from './city/TrafficOverlay.js';
 import { UiBridge } from './city/UiBridge.js';
 import { VehicleSprite } from './city/VehicleSprite.js';
@@ -92,9 +94,11 @@ export class CityScene extends Phaser.Scene {
     this.cameraCtl = new MapCameraController(this, this.map.width * ts, this.map.height * ts, ts);
     this.hud = new MapHud();
     this.createDebugLayer();
+    this.civilianLayer = this.add.container(0, 0); // pod markerami i wozami służb
     this.incidentLayer = this.add.container(0, 0); // pod pojazdami
     this.createWorld();
     this.restoreWorld();
+    this.createCivilianTraffic();
     this.createAutosave();
     this.createFleet();
     this.trafficOverlay = new TrafficOverlay({
@@ -151,6 +155,8 @@ export class CityScene extends Phaser.Scene {
       this.dispatcherFilter.destroy();
       this.fireRenderer.destroy();
       this.trafficOverlay.destroy();
+      this.civilianRenderer.destroy();
+      eventBus.off('settings:changed', this.onCivilianSetting);
       this.world.destroy();
       for (const [name, fn] of this.busHandlers) eventBus.off(name, fn);
     });
@@ -448,6 +454,33 @@ export class CityScene extends Phaser.Scene {
     this.bridge.publish();
   }
 
+  // Ruch cywilny: logika poza światem dyżuru (własny RNG, bez wpływu na zapis i symulację),
+  // włączany w ustawieniach; wozy z sygnałami są dla niego źródłem ustępowania.
+  createCivilianTraffic() {
+    const { balance } = this.registry.get('data');
+    const settings = this.registry.get('settings');
+    this.civilian = new CivilianTraffic({
+      map: this.map,
+      pathfinder: this.pathfinder,
+      traffic: this.traffic,
+      cfg: balance.civilianTraffic,
+      bus: eventBus,
+      emergencies: () => sirenVehicles(this.fleet.vehicles),
+    });
+    this.civilian.setEnabled(settings.get('civilianTraffic'));
+    this.civilianRenderer = new CivilianTrafficRenderer({
+      scene: this,
+      layer: this.civilianLayer,
+      civilian: this.civilian,
+      tileSize: this.map.tileSize,
+    });
+    this.onCivilianSetting = ({ keys }) => {
+      if (keys.includes('civilianTraffic'))
+        this.civilian.setEnabled(settings.get('civilianTraffic'));
+    };
+    eventBus.on('settings:changed', this.onCivilianSetting);
+  }
+
   createFleet() {
     this.vehicleSprites = this.world.vehicles.map(
       (v) => new VehicleSprite(this, v, this.map.tileSize),
@@ -624,6 +657,7 @@ export class CityScene extends Phaser.Scene {
     if (this.resumeFailed) return;
     this.cameraCtl.update(delta);
     this.world.update(delta);
+    this.civilian.update(delta, gameClock.delta(delta));
     this.autosave.update(delta);
     this.balancePanel?.update(delta);
     this.zoneOverlay?.sync(time);
@@ -631,6 +665,7 @@ export class CityScene extends Phaser.Scene {
     this.fireRenderer.sync();
     this.applyIconBoost();
     this.weather.sync(delta);
+    this.civilianRenderer.sync(delta);
     for (const s of this.vehicleSprites) s.sync(time, delta);
     this.trafficOverlay.sync(time);
     for (const m of this.incidentMarkers.values()) m.sync(time);

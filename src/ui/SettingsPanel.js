@@ -132,6 +132,12 @@ export class SettingsPanel {
     this.checkbox(box, 'colorblind', 'Tryb dla zaburzeń widzenia barw (deuteranopia)', (v) =>
       this.settings.set('colorblind', v),
     );
+    this.checkbox(
+      box,
+      'civilianTraffic',
+      'Ruch cywilny na mapie (wyłącz przy słabym komputerze)',
+      (v) => this.settings.set('civilianTraffic', v),
+    );
     return box;
   }
 
@@ -163,7 +169,7 @@ export class SettingsPanel {
   }
 
   render(s) {
-    for (const key of ['fullscreen', 'reduceFlicker', 'colorblind']) {
+    for (const key of ['fullscreen', 'reduceFlicker', 'colorblind', 'civilianTraffic']) {
       this.inputs.get(key).input.checked = s[key];
     }
     const scale = this.inputs.get('uiScale');
