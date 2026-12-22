@@ -13,6 +13,7 @@ import { validateTemplates } from '../src/entities/Incident.js';
 import { validateResources } from '../src/systems/ResourceLogic.js';
 import { validateZones } from '../src/world/zones.js';
 import { validateMassEvents } from '../src/systems/MassEvents.js';
+import { validateCivilianTraffic } from '../src/systems/CivilianLogic.js';
 import { validateRiskModel } from '../src/systems/RiskModel.js';
 import { CityMap } from '../src/world/CityMap.js';
 
@@ -52,6 +53,7 @@ function checkShifts(data) {
   };
   problems.push(...validateResources(data.vehicles, data.balance.resources));
   problems.push(...validateRiskModel(data.balance.riskModel));
+  problems.push(...validateCivilianTraffic(data.balance.civilianTraffic));
   problems.push(...validateZones(data.zones, { templates: data.incidents.templates, map }));
   problems.push(
     ...validateMassEvents(data['mass-events'], { templates: data.incidents.templates, map }),

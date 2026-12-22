@@ -77,14 +77,15 @@ Nazwa pliku osobnego sprite'a = klucz + `.png`.
 Tokeny żyją w `ICON_PALETTE` (`src/core/config.js`) i w `placeholder.color`. Barwy niosą znaczenie,
 nie dekorację - nie używaj ich do czego innego.
 
-| Znaczenie                      | Kolor                                        | Token                                   |
-| ------------------------------ | -------------------------------------------- | --------------------------------------- |
-| Sygnały pojazdów (koguty)      | czerwony `#ff3b3b` / niebieski `#3b8bff`     | `signal.red`, `signal.blue`             |
-| Czujniki: ostrzeżenie / alarm  | żółty `#ffc857` / czerwony `#ff3b3b`         | `sensor.warn`, `sensor.alarm`           |
-| Wóz straży / karetka / policja | `#ff5d5d` / `#f2f5fa` / `#4da3ff`            | `vehicle.fire`, `.ambulance`, `.police` |
-| Kamera AI i jej stożek         | niebieski `#4da3ff`                          | `camera`                                |
-| Powaga zgłoszenia 1-5          | zielony, limonka, żółty, pomarańcz, czerwony | `severity.1`-`severity.5`               |
-| Obrys / tekst na ikonie        | `#0b0f1a`                                    | `ink`                                   |
+| Znaczenie                      | Kolor                                         | Token                                                                               |
+| ------------------------------ | --------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Sygnały pojazdów (koguty)      | czerwony `#ff3b3b` / niebieski `#3b8bff`      | `signal.red`, `signal.blue`                                                         |
+| Czujniki: ostrzeżenie / alarm  | żółty `#ffc857` / czerwony `#ff3b3b`          | `sensor.warn`, `sensor.alarm`                                                       |
+| Wóz straży / karetka / policja | `#ff5d5d` / `#f2f5fa` / `#4da3ff`             | `vehicle.fire`, `.ambulance`, `.police`                                             |
+| Auta cywilne (4 kolory)        | `#c9d1e6` / `#7fb069` / `#e0a458` / `#9b7fd1` | `civ.1` … `civ.4` (sprite'y `civ.car.1` … `civ.car.4`, 24x12 px, przodem na wschód) |
+| Kamera AI i jej stożek         | niebieski `#4da3ff`                           | `camera`                                                                            |
+| Powaga zgłoszenia 1-5          | zielony, limonka, żółty, pomarańcz, czerwony  | `severity.1`-`severity.5`                                                           |
+| Obrys / tekst na ikonie        | `#0b0f1a`                                     | `ink`                                                                               |
 
 Ikony zgłoszeń rozróżnia **kształt, nie tylko kolor** (czytelność dla osób z zaburzeniami widzenia
 barw): pożar - trójkąt, kolizja - romb, zagrożenie - kwadrat; powaga dodatkowo jako cyfra w odznace.

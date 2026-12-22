@@ -114,3 +114,4 @@ Nowe zdarzenie dopisz tutaj w tym samym commicie, w którym je dodajesz.
 | `tutorial:continue-request` | `{}` | Gracz kliknął przycisk w dymku („Rozumiem”): wznów czas i przejdź dalej. |
 | `tutorial:skip-request` | `{}` | Gracz kliknął „Pomiń samouczek”. |
 | `tutorial:finished` | `{ reason }` | Koniec samouczka: `completed`, `skipped` albo `aborted` (wyjście z dyżuru w trakcie; nie jest zapisywane jako ukończenie). |
+| `traffic:civilian-throttled` | `{ limit, reason, fps }` | Ochrona wydajności ruchu cywilnego (`CivilianTraffic`): `lowFps` zmniejszył limit aut, `recovered` go podniósł, `critical` / `sustained` wyłączyły ruch do końca dyżuru (`limit: 0`). Parametry: `balance.civilianTraffic.fps`; włączenie w Ustawieniach (`civilianTraffic`) przywraca limit. |

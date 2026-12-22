@@ -488,6 +488,66 @@
         "resolution": 1,
         "color": "effect.fog"
       }
+    },
+    "civ.car.1": {
+      "frame": {
+        "w": 24,
+        "h": 12
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.6,
+      "placeholder": {
+        "shape": "vehicle",
+        "color": "civ.1"
+      }
+    },
+    "civ.car.2": {
+      "frame": {
+        "w": 24,
+        "h": 12
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.6,
+      "placeholder": {
+        "shape": "vehicle",
+        "color": "civ.2"
+      }
+    },
+    "civ.car.3": {
+      "frame": {
+        "w": 24,
+        "h": 12
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.6,
+      "placeholder": {
+        "shape": "vehicle",
+        "color": "civ.3"
+      }
+    },
+    "civ.car.4": {
+      "frame": {
+        "w": 24,
+        "h": 12
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.6,
+      "placeholder": {
+        "shape": "vehicle",
+        "color": "civ.4"
+      }
     }
   },
   "audio": {
