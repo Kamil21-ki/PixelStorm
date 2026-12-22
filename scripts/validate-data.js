@@ -8,6 +8,7 @@ import { validateVideoScanConfig } from '../src/systems/VideoScanLogic.js';
 import { validateRadioData } from '../src/systems/radioTemplates.js';
 import { formatIssue, validateShifts } from '../src/systems/shiftValidation.js';
 import { validateTutorial } from '../src/systems/TutorialSystem.js';
+import { validateDrones } from '../src/systems/DroneSystem.js';
 import { validateUpgrades } from '../src/systems/Upgrades.js';
 import { validateTemplates } from '../src/entities/Incident.js';
 import { validateResources } from '../src/systems/ResourceLogic.js';
@@ -51,6 +52,11 @@ function checkShifts(data) {
     zones: data.zones,
     massEvents: data['mass-events'],
   };
+  const attributeIds = Object.values(data.incidents.templates).flatMap((t) =>
+    (t.hiddenAttributes ?? []).map((a) => a.id),
+  );
+  const depots = map.depots.map((d) => d.service);
+  problems.push(...validateDrones(data.drones, attributeIds, depots));
   problems.push(...validateResources(data.vehicles, data.balance.resources));
   problems.push(...validateRiskModel(data.balance.riskModel));
   problems.push(...validateCivilianTraffic(data.balance.civilianTraffic));

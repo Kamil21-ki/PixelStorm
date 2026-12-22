@@ -88,6 +88,13 @@ Nowe zdarzenie dopisz tutaj w tym samym commicie, w którym je dodajesz.
 
 | `ui:patrol-request` | `{ areaId }` | Przycisk "Wyślij patrol prewencyjny" w panelu Analityka AI; wykonuje UiBridge (AnalystSystem.sendPatrol). Stan panelu: pole `analyst` w `ui:snapshot`. |
 | `ui:patrol-result` | `{ areaId, ok, unitId?, etaSec?, reason? }` | Wynik ui:patrol-request (reason: unknownArea, alreadyPatrolled, tooMany, noUnit, noRoute). |
+| `drone:launched` | `{ id, incidentId }` | DroneSystem: dron wystartował (lub zmienił cel w locie). |
+| `drone:arrived` | `{ id }` | Dron dotarł nad cel i obserwuje. |
+| `drone:returning` | `{ id }` | Bateria na wyczerpaniu - automatyczny powrót. |
+| `drone:landed` | `{ id }` | Dron w bazie, zaczyna ładowanie. |
+| `drone:ready` | `{ id }` | Bateria naładowana. |
+| `ui:drone-request` | `{ incidentId }` | Przycisk "Wyślij drona"; wykonuje UiBridge. Stan dronów: pole `drones` w `ui:snapshot`. |
+| `ui:drone-result` | `{ incidentId, ok, droneId?, etaSec?, reason? }` | Wynik (reason: noDrone, incidentClosed, charging, outOfRange). `incident:detected` i `incident:attribute-revealed` mają wtedy `source: 'drone-N'`. |
 | `analyst:patrol-sent` | `{ unitId, areaId, areaName, etaSec }` | Radiowóz wyjechał na patrol prewencyjny w kwartale (Analityk AI, symulacja; AnalystSystem). |
 | `analyst:patrol-on-station` | `{ unitId, areaId, areaName, untilSec }` | Patrol dojechał: do untilSec (czas dyżuru) obniża ryzyko kwartału, a zgłoszenia w nim są wykrywane od razu. |
 | `analyst:hit` | `{ unitId, areaId, areaName, incidentId }` | Trafne ostrzeżenie: zgłoszenie powstało w kwartale z patrolem na stanowisku; wykryte natychmiast (incident:detected, source "patrol"), limit czasu x patrol.timeLimitMultiplier. |

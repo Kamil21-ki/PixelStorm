@@ -167,6 +167,7 @@ export function captureShiftState(
       open: entries(world.telemetry.open),
     },
     analyst: world.analyst.captureState(),
+    drones: world.drones.captureState(),
     minigameQueue,
   });
 }
@@ -229,6 +230,10 @@ export function validateShiftState(state, world) {
   }
   if (state.analyst !== undefined && !(isObj(state.analyst) && isArr(state.analyst.patrols))) {
     return 'analyst: oczekiwano { patrols, stats }';
+  }
+  if (state.drones !== undefined) {
+    const ok = (d) => isObj(d) && isTile(d.position) && Number.isFinite(d.battery);
+    if (!isArr(state.drones) || !state.drones.every(ok)) return 'drones: błędna lista';
   }
   if (!isArr(state.minigameQueue)) return 'minigameQueue: oczekiwano listy';
   if (!(state.incidents.timeSec >= 0)) return 'incidents.timeSec: oczekiwano liczby >= 0';
@@ -411,6 +416,8 @@ export function applyShiftState(world, state) {
 
   // Analityk AI: patrole w toku i statystyka (starsze zapisy ich nie mają).
   world.analyst.restoreState(s.analyst);
+
+  world.drones.restoreState(s.drones); // starsze zapisy nie mają dronów
 
   // Minigry przerwane zapisem startują od nowa (`startNext` woła scena po zbudowaniu widoku).
   world.minigames.queue = s.minigameQueue;

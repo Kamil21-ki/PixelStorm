@@ -240,7 +240,7 @@
       "branch": "extensions",
       "tier": 4,
       "name": "Drony zwiadowcze",
-      "description": "Odblokowuje rozszerzenie: drony zwiadowcze. Wymaga modułu LPR i szybszej floty. Funkcja pojawi się w kolejnej wersji gry.",
+      "description": "Dron zwiadowczy startuje z komisariatu, leci prosto nad zgłoszenie (także w martwej strefie kamer), ustala dokładną lokalizację i ogólne zagrożenia. Wymaga modułu LPR i szybszej floty.",
       "cost": 6000,
       "requires": ["ext-lpr", "fire-speed-1"],
       "minStars": 9,

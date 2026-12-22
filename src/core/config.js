@@ -253,6 +253,11 @@ export const CAMERA_RENDER = {
   coneRays: 40, // promienie na cały kąt widzenia (gładkość stożka)
 };
 
+export const DRONE_RENDER = {
+  rotorBlinkMs: 90,
+  routeAlpha: 0.45,
+};
+
 // Strefy specjalne na mapie: kolory (0xRRGGBB), rozmiary w kaflach.
 export const ZONE_RENDER = {
   colors: {
@@ -458,6 +463,17 @@ export const DATA_SCHEMAS = {
   'mass-events': ['types', 'events', 'announceLeadSec'],
   tutorial: ['shiftId', 'steps'],
   credits: ['team', 'ai.used', 'ai.statement'],
+  drones: [
+    'base',
+    'count',
+    'speedTilesPerSec',
+    'visionRangeTiles',
+    'fovDeg',
+    'scanDegPerSec',
+    'batterySec',
+    'rechargeSec',
+    'generalAttributes',
+  ],
   cameras: ['defaults.directionDeg', 'defaults.fovDeg', 'defaults.rangeTiles'],
   vehicles: VEHICLE_TYPES.flatMap((t) => VEHICLE_FIELDS.map((f) => `${t}.${f}`)),
   incidents: [
