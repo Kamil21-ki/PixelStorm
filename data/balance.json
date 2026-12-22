@@ -1486,5 +1486,83 @@
         "minMultiplier": 0.5
       }
     }
+  },
+  "riskModel": {
+    "blockTiles": 8,
+    "topCount": 3,
+    "refreshSec": 20,
+    "secondsPerGameHour": 600,
+    "defaultStartHour": 9,
+    "weights": {
+      "history": 0.3,
+      "weather": 0.15,
+      "hour": 0.15,
+      "sensors": 0.25,
+      "building": 0.15
+    },
+    "historyHalfLifeSec": 180,
+    "historyCap": 2,
+    "weatherLevel": {
+      "rain": 0.6,
+      "fog": 0.8
+    },
+    "weatherRoadBase": 0.3,
+    "hourProfile": {
+      "office": {
+        "peakFrom": 8,
+        "peakTo": 18,
+        "peak": 0.9,
+        "off": 0.2
+      },
+      "public": {
+        "peakFrom": 10,
+        "peakTo": 22,
+        "peak": 0.8,
+        "off": 0.2
+      },
+      "residential": {
+        "peakFrom": 17,
+        "peakTo": 7,
+        "peak": 0.9,
+        "off": 0.3
+      },
+      "default": {
+        "peakFrom": 8,
+        "peakTo": 20,
+        "peak": 0.6,
+        "off": 0.3
+      }
+    },
+    "sensorLevel": {
+      "green": 0,
+      "yellow": 1,
+      "red": 1
+    },
+    "buildingAgeYears": {
+      "office": 15,
+      "residential": 45,
+      "public": 30
+    },
+    "defaultAgeYears": 30,
+    "maxAgeYears": 60,
+    "buildingMix": {
+      "flammability": 0.6,
+      "age": 0.4
+    },
+    "fullDensity": 0.5,
+    "noiseAmplitude": 0.3,
+    "levels": {
+      "medium": 0.3,
+      "high": 0.5
+    },
+    "reasonCount": 2,
+    "reasonMinFactor": 0.2,
+    "patrol": {
+      "services": ["police"],
+      "maxActive": 2,
+      "stationSec": 60,
+      "riskReduction": 0.6,
+      "timeLimitMultiplier": 1.3
+    }
   }
 }

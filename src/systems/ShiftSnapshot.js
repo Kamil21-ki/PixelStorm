@@ -166,6 +166,7 @@ export function captureShiftState(
       minigames: world.telemetry.minigames,
       open: entries(world.telemetry.open),
     },
+    analyst: world.analyst.captureState(),
     minigameQueue,
   });
 }
@@ -225,6 +226,9 @@ export function validateShiftState(state, world) {
   }
   if (!isObj(state.loadout) || !isArr(state.loadout.upgrades) || !isArr(state.loadout.cameras)) {
     return 'loadout: oczekiwano { upgrades, cameras }';
+  }
+  if (state.analyst !== undefined && !(isObj(state.analyst) && isArr(state.analyst.patrols))) {
+    return 'analyst: oczekiwano { patrols, stats }';
   }
   if (!isArr(state.minigameQueue)) return 'minigameQueue: oczekiwano listy';
   if (!(state.incidents.timeSec >= 0)) return 'incidents.timeSec: oczekiwano liczby >= 0';
@@ -404,6 +408,9 @@ export function applyShiftState(world, state) {
   world.debug.used = s.debugUsed === true;
   // Zdarzenia masowe: stan wynika z czasu dyżuru (plan fal jest deterministyczny).
   world.massEvents.syncTo(s.incidents.timeSec);
+
+  // Analityk AI: patrole w toku i statystyka (starsze zapisy ich nie mają).
+  world.analyst.restoreState(s.analyst);
 
   // Minigry przerwane zapisem startują od nowa (`startNext` woła scena po zbudowaniu widoku).
   world.minigames.queue = s.minigameQueue;

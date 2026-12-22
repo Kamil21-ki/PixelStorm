@@ -25,6 +25,7 @@ import { buildTimeline } from './shiftTimeline.js';
 import { applyVehicleEffects } from './Upgrades.js';
 import { DebugTools } from './DebugTools.js';
 import { Telemetry } from './Telemetry.js';
+import { AnalystSystem } from './AnalystSystem.js';
 
 // Wszystkie systemy jednego dyżuru bez renderowania (czysta logika). Używają go
 // scena City (która dokłada grafikę) i bot symulacyjny (`npm run sim`), więc
@@ -208,6 +209,23 @@ export function createShiftWorld({
     now: () => w.incidents.timeSec,
     isDebug: () => w.debug.used,
   });
+  // Analityk AI (symulacja): ranking ryzyka i patrole prewencyjne. Po telemetrii, bo czyta historię.
+  w.analyst = new AnalystSystem({
+    map,
+    incidents: w.incidents,
+    fleet: w.fleet,
+    pathfinder: w.pathfinder,
+    weather: w.weatherSystem,
+    sensors: w.sensors,
+    telemetry: w.telemetry,
+    comms: w.comms,
+    bus,
+    cfg: balance.riskModel,
+    seed: shift.seed + 3,
+    startHour: shift.startHour ?? balance.riskModel.defaultStartHour,
+    accuracyPct: upgrades.analystAccuracyPct ?? 0,
+    districtIds: shift.districts,
+  });
   // Po dyżurze telemetria jest gotowa do zapisu (Electron, pobranie w przeglądarce, sim).
   // Wynik dyżuru dostaje punkty zgłoszeń (mapa cieplna) przed ekranem podsumowania.
   w.onShiftEnded = (result) => {
@@ -250,6 +268,7 @@ export function createShiftWorld({
     w.comms.update();
     w.sensors.update();
     w.lpr.update();
+    w.analyst.update();
     if (!w.minigames.isActive) w.shiftRunner.update();
     w.escalation.update();
     w.fire.update(stepMs);
@@ -261,6 +280,7 @@ export function createShiftWorld({
     bus.off('weather:changed', w.applyWeather);
     bus.off('shift:ended', w.onShiftEnded);
     w.telemetry.destroy();
+    w.analyst.destroy();
     w.shiftRunner.destroy();
     w.power.destroy();
     w.sensors.destroy();

@@ -2,7 +2,14 @@
 // Katalog = data/upgrades.json; stan = lista kupionych id.
 
 export const FEATURE_IDS = Object.freeze(['lpr', 'drone']);
-const EFFECT_TYPES = ['cameraSlots', 'cameraFov', 'cameraRange', 'vehicle', 'feature'];
+const EFFECT_TYPES = [
+  'cameraSlots',
+  'cameraFov',
+  'cameraRange',
+  'vehicle',
+  'feature',
+  'analystAccuracy',
+];
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isPosInt = (v) => Number.isInteger(v) && v > 0;
@@ -17,6 +24,8 @@ function checkEffect(e, ctx, add) {
     add('cameraSlots.count: liczba całkowita > 0');
   if (e.type === 'cameraFov' && !isPos(e.deg)) add('cameraFov.deg: liczba > 0');
   if (e.type === 'cameraRange' && !isPos(e.tiles)) add('cameraRange.tiles: liczba > 0');
+  if (e.type === 'analystAccuracy' && !(isPos(e.pct) && e.pct <= 100))
+    add('analystAccuracy.pct: liczba z (0, 100]');
   if (e.type === 'feature' && !FEATURE_IDS.includes(e.id)) {
     add(`feature.id: dozwolone ${FEATURE_IDS.join(', ')}`);
   }
@@ -95,6 +104,7 @@ export function aggregateEffects(catalog, ownedIds) {
     cameraSlots: 0,
     cameraFovDeg: 0,
     cameraRangeTiles: 0,
+    analystAccuracyPct: 0,
     vehicles: {},
     features: [],
   };
@@ -103,6 +113,7 @@ export function aggregateEffects(catalog, ownedIds) {
       if (e.type === 'cameraSlots') total.cameraSlots += e.count;
       else if (e.type === 'cameraFov') total.cameraFovDeg += e.deg;
       else if (e.type === 'cameraRange') total.cameraRangeTiles += e.tiles;
+      else if (e.type === 'analystAccuracy') total.analystAccuracyPct += e.pct;
       else if (e.type === 'feature') total.features.push(e.id);
       else if (e.type === 'vehicle') {
         const v = (total.vehicles[e.vehicle] ??= {
