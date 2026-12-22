@@ -1,4 +1,5 @@
 import { INCIDENT_STATES, Incident, validateTemplates } from '../entities/Incident.js';
+import { hardenTemplate } from './EndlessGenerator.js';
 
 const MS_PER_SEC = 1000;
 const S = INCIDENT_STATES;
@@ -10,6 +11,7 @@ const S = INCIDENT_STATES;
 // następstwo powstaje afterSec po zgłoszeniu nadrzędnym, w pobliżu jego miejsca
 // (balance.chainRadiusTiles); unlessResolved: odwołane, jeśli nadrzędne opanowano wcześniej.
 // massEventId / massWave: zgłoszenie z fali zdarzenia masowego (MassEventSystem).
+// generator: źródło zgłoszeń trybu bez końca (EndlessGenerator), przypisywane po utworzeniu.
 export class IncidentSystem {
   constructor({ incidentData, balance, map, bus, clock, rng = Math.random, schedule = [] }) {
     this.data = validateTemplates(incidentData);
@@ -21,6 +23,7 @@ export class IncidentSystem {
     this.rng = rng;
     this.schedule = [...schedule].sort((a, b) => a.atSec - b.atSec);
     this.incidents = [];
+    this.generator = null;
     this.followUps = []; // oczekujące następstwa łańcuchów zdarzeń
     this.timeSec = 0;
     this.counter = 0;
@@ -130,9 +133,14 @@ export class IncidentSystem {
     parentId = null,
     massEventId = null,
     massWave = null,
+    rng = this.rng,
+    atSec = this.timeSec,
+    severityBonus = 0,
+    timeLimitScale = 1,
   } = {}) {
-    const template = this.templates[templateId];
-    if (!template) throw new Error(`IncidentSystem: nieznany szablon "${templateId}"`);
+    const base = this.templates[templateId];
+    if (!base) throw new Error(`IncidentSystem: nieznany szablon "${templateId}"`);
+    const template = hardenTemplate(base, { severityBonus, timeLimitScale });
     let pos = position;
     if (!pos) {
       const tiles = this.candidates(templateId, districtIds);
@@ -145,8 +153,8 @@ export class IncidentSystem {
       template,
       position: pos,
       districtId: districtId ?? this.map.districtAt?.(pos.x, pos.y)?.id ?? null,
-      nowSec: this.timeSec,
-      rng: this.rng,
+      nowSec: atSec,
+      rng,
       bounds: this.map,
     });
     incident.parentId = parentId;
@@ -194,6 +202,9 @@ export class IncidentSystem {
 
     while (this.schedule.length && this.schedule[0].atSec <= this.timeSec) {
       this.spawn(this.schedule.shift());
+    }
+    while (this.generator && this.generator.peek().atSec <= this.timeSec) {
+      this.spawn(this.generator.take());
     }
     while (this.followUps.length && this.followUps[0].atSec <= this.timeSec) {
       this.spawnFollowUp(this.followUps.shift());

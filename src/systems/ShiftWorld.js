@@ -6,6 +6,8 @@ import { CameraSystem } from './CameraSystem.js';
 import { CommsSystem } from './CommsSystem.js';
 import { DispatchSystem } from './DispatchSystem.js';
 import { DroneSystem } from './DroneSystem.js';
+import { createEndlessGenerator } from './EndlessGenerator.js';
+import { EndlessRunner } from './EndlessRunner.js';
 import { EscalationSystem } from './EscalationSystem.js';
 import { FireSystem } from './FireSystem.js';
 import { FleetSystem } from './FleetSystem.js';
@@ -88,6 +90,15 @@ export function createShiftWorld({
     rng: createSeededRng(shift.seed + 1),
     schedule: [...w.timeline.incidents, ...massSchedule(massPlans)],
   });
+  // Tryb bez końca / wyzwanie dnia: zgłoszenia z generatora zamiast harmonogramu.
+  if (shift.mode) {
+    w.incidents.generator = createEndlessGenerator({
+      cfg: balance.endless,
+      templates: data.incidents.templates,
+      candidates: (id) => w.incidents.candidates(id, shift.districts),
+      seed: shift.seed,
+    });
+  }
   w.massEvents = new MassEventSystem({
     plans: massPlans,
     incidents: w.incidents,
@@ -248,18 +259,23 @@ export function createShiftWorld({
     bus.emit('telemetry:ready', { shiftId: shift.id, csv: w.telemetry.csv() });
   };
   bus.on('shift:ended', w.onShiftEnded);
-  w.shiftRunner = new ShiftRunner({
+  const runnerDeps = {
     shift,
-    timeline: w.timeline,
     incidents: w.incidents,
     bus,
-    cfg: balance.shifts,
     scoring: w.scoring,
-    power: w.power,
-    pending: [w.sensors, w.lpr],
-    hospitals: w.hospitals,
     isDebug: () => w.debug.used,
-  });
+  };
+  w.shiftRunner = shift.mode
+    ? new EndlessRunner({ ...runnerDeps, cfg: balance.endless })
+    : new ShiftRunner({
+        ...runnerDeps,
+        timeline: w.timeline,
+        cfg: balance.shifts,
+        power: w.power,
+        pending: [w.sensors, w.lpr],
+        hospitals: w.hospitals,
+      });
 
   // Jedna klatka logiki; kolejność jak w grze. rawDeltaMs: surowa delta (skala czasu w zegarze).
   // Przy przyspieszonym czasie klatka dzieli się na kroki do balance.sim.maxStepMs,

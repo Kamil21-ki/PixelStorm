@@ -39,3 +39,13 @@ Ograniczenia:
 ## Zmiana formatu
 
 Podnieś `SHIFT_SAVE_VERSION` i dopisz migrację `SHIFT_MIGRATIONS[n]` (n -> n + 1).
+
+## Tabele wyników (tryb bez końca, wyzwanie dnia)
+
+Osobny zapis: `scores.json` (Electron) albo klucz `nexus.scores` (przeglądarka). Format:
+`{ version: 1, playerName, boards: { endless: [], daily: [] } }`, wpis:
+`{ id, name, date, timeSec, peopleSaved }`; po 10 najlepszych na tabelę. Uszkodzony plik trafia
+do kwarantanny. „Nowa kampania” nie kasuje tabel.
+
+Wyzwanie dnia: ziarno liczone z lokalnej daty RRRR-MM-DD. Ten sam scenariusz mają gracze z tą samą
+wersją gry i `balance.endless`; wyposażenie jest bazowe (bez ulepszeń z kampanii).

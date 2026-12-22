@@ -118,6 +118,13 @@ export function detectShiftAdapter(env, key = 'nexus.shiftSave') {
   return createMemoryAdapter();
 }
 
+// Adapter tabel wyników (tryb bez końca, wyzwanie dnia).
+export function detectScoreAdapter(env, key = 'nexus.scores') {
+  if (env.nexus?.save) return createBridgeAdapter(env.nexus.save, 'scores');
+  if (env.localStorage) return createLocalStorageAdapter(env.localStorage, key);
+  return createMemoryAdapter();
+}
+
 export class SaveStore {
   // freshState(): stan nowej kampanii; legacyStorage: { getItem } ze starym postępem.
   constructor({ adapter, freshState, legacyStorage = null, legacyKey = LEGACY_PROGRESS_KEY }) {
