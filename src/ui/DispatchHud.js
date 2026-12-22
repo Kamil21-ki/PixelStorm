@@ -3,6 +3,7 @@ import { DispatchPanel } from './DispatchPanel.js';
 import { Hotkeys } from './Hotkeys.js';
 import { HospitalPanel } from './HospitalPanel.js';
 import { IncidentList } from './IncidentList.js';
+import { MassEventBanner } from './MassEventBanner.js';
 import { Narrator } from './Narrator.js';
 import { RadioLog } from './RadioLog.js';
 import { StageLayout } from './StageLayout.js';
@@ -25,6 +26,7 @@ export class DispatchHud {
     );
     this.settingsBtn.title = 'Dźwięk, obraz, dostępność i skróty klawiszowe';
     this.topBar.root.append(this.settingsBtn);
+    this.massBanner = new MassEventBanner({ bus, parent: $('left') });
     this.incidentList = new IncidentList({ bus, parent: $('left') });
     this.dispatchPanel = new DispatchPanel({ bus, parent: game });
     this.radioLog = new RadioLog({ bus, parent: $('bottom'), settings });
@@ -104,6 +106,7 @@ export class DispatchHud {
       this.hospitalPanel,
       this.cameraPanel,
       this.radioLog,
+      this.massBanner,
       this.dispatchPanel,
       this.incidentList,
       this.topBar,

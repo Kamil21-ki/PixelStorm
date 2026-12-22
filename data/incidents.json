@@ -408,6 +408,111 @@
       "escalation": {
         "thresholdsSec": [30, 60, 90]
       }
+    },
+    "crowdFaint": {
+      "type": "hazard",
+      "placement": "building",
+      "districts": null,
+      "weight": 0.05,
+      "location": {
+        "accuracy": "exact"
+      },
+      "hiddenAttributes": [],
+      "name": "Omdlenie w tłumie",
+      "severity": {
+        "min": 1,
+        "max": 2
+      },
+      "requiredServices": ["ambulance"],
+      "timeLimitSec": 150,
+      "escalation": {
+        "thresholdsSec": [60, 110]
+      }
+    },
+    "crowdFight": {
+      "type": "hazard",
+      "placement": "building",
+      "districts": null,
+      "weight": 0.05,
+      "location": {
+        "accuracy": "exact"
+      },
+      "hiddenAttributes": [],
+      "name": "Bójka w tłumie",
+      "severity": {
+        "min": 1,
+        "max": 2
+      },
+      "requiredServices": ["police"],
+      "timeLimitSec": 150,
+      "escalation": {
+        "thresholdsSec": [60, 110]
+      }
+    },
+    "crowdCrush": {
+      "type": "hazard",
+      "placement": "building",
+      "districts": null,
+      "weight": 0.05,
+      "location": {
+        "accuracy": "exact"
+      },
+      "hiddenAttributes": [],
+      "name": "Ścisk przy wejściu",
+      "severity": {
+        "min": 3,
+        "max": 4
+      },
+      "requiredServices": ["police", "ambulance"],
+      "casualties": {
+        "need": "trauma",
+        "perSeverity": 1
+      },
+      "timeLimitSec": 200,
+      "escalation": {
+        "thresholdsSec": [50, 100, 150]
+      }
+    },
+    "stageFire": {
+      "type": "fire",
+      "name": "Pożar sceny i zaplecza",
+      "placement": "building",
+      "districts": null,
+      "weight": 0.05,
+      "severity": {
+        "min": 3,
+        "max": 5
+      },
+      "requiredServices": ["fire", "ambulance"],
+      "location": {
+        "accuracy": "exact"
+      },
+      "timeLimitSec": 220,
+      "hiddenAttributes": [
+        {
+          "id": "blockedExit",
+          "name": "Zablokowane wyjście ewakuacyjne",
+          "chance": 0.3,
+          "addsService": "ambulance"
+        }
+      ],
+      "escalation": {
+        "thresholdsSec": [40, 80, 130]
+      },
+      "firefight": {
+        "fireClasses": {
+          "ordinary": 2,
+          "electrical": 3
+        },
+        "people": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "casualties": {
+        "need": "burn",
+        "perSeverity": 1
+      }
     }
   }
 }

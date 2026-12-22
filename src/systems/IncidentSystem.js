@@ -9,6 +9,7 @@ const S = INCIDENT_STATES;
 // then: zdarzenia złożone [{ afterSec, templateId, radiusTiles?, unlessResolved?, then? }] -
 // następstwo powstaje afterSec po zgłoszeniu nadrzędnym, w pobliżu jego miejsca
 // (balance.chainRadiusTiles); unlessResolved: odwołane, jeśli nadrzędne opanowano wcześniej.
+// massEventId / massWave: zgłoszenie z fali zdarzenia masowego (MassEventSystem).
 export class IncidentSystem {
   constructor({ incidentData, balance, map, bus, clock, rng = Math.random, schedule = [] }) {
     this.data = validateTemplates(incidentData);
@@ -127,6 +128,8 @@ export class IncidentSystem {
     districtIds = null,
     then = null,
     parentId = null,
+    massEventId = null,
+    massWave = null,
   } = {}) {
     const template = this.templates[templateId];
     if (!template) throw new Error(`IncidentSystem: nieznany szablon "${templateId}"`);
@@ -147,6 +150,8 @@ export class IncidentSystem {
       bounds: this.map,
     });
     incident.parentId = parentId;
+    incident.massEventId = massEventId; // zdarzenie masowe, z którego pochodzi zgłoszenie
+    incident.massWave = massWave;
     this.incidents.push(incident);
     this.bus.emit('incident:created', {
       id: incident.id,
@@ -156,6 +161,7 @@ export class IncidentSystem {
       districtId: incident.districtId,
       severity: incident.severity,
       parentId,
+      massEventId,
     });
     if (parentId) this.bus.emit('incident:chained', { id: incident.id, parentId });
     if (then?.length) this.planFollowUps(incident, then);

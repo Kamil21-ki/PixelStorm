@@ -1,0 +1,218 @@
+{
+  "types": {
+    "concert": {
+      "name": "Koncert"
+    },
+    "match": {
+      "name": "Mecz"
+    },
+    "transportFailure": {
+      "name": "Awaria transportu"
+    }
+  },
+  "announceLeadSec": 30,
+  "events": {
+    "concert-plac": {
+      "type": "concert",
+      "name": "Koncert plenerowy na Placu Letnim",
+      "zone": {
+        "name": "Plac Letni",
+        "rect": {
+          "x": 30,
+          "y": 5,
+          "w": 7,
+          "h": 8
+        }
+      },
+      "durationSec": 240,
+      "congestion": {
+        "peak": 1.4,
+        "radiusTiles": 9,
+        "rampSec": 40,
+        "decaySec": 60
+      },
+      "waves": [
+        {
+          "offsetSec": 0,
+          "spreadSec": 20,
+          "minor": [
+            {
+              "templateId": "crowdFaint",
+              "count": 2
+            },
+            {
+              "templateId": "crowdFight",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "offsetSec": 40,
+          "spreadSec": 20,
+          "minor": [
+            {
+              "templateId": "crowdFaint",
+              "count": 3
+            },
+            {
+              "templateId": "crowdFight",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "offsetSec": 80,
+          "spreadSec": 25,
+          "minor": [
+            {
+              "templateId": "crowdFaint",
+              "count": 3
+            },
+            {
+              "templateId": "crowdFight",
+              "count": 3
+            }
+          ],
+          "major": ["crowdCrush"]
+        },
+        {
+          "offsetSec": 120,
+          "spreadSec": 25,
+          "minor": [
+            {
+              "templateId": "crowdFaint",
+              "count": 4
+            },
+            {
+              "templateId": "crowdFight",
+              "count": 4
+            }
+          ],
+          "major": ["stageFire"]
+        }
+      ]
+    },
+    "mecz-stadion": {
+      "type": "match",
+      "name": "Mecz na stadionie miejskim",
+      "zone": {
+        "name": "Stadion Miejski",
+        "rect": {
+          "x": 9,
+          "y": 7,
+          "w": 8,
+          "h": 7
+        }
+      },
+      "durationSec": 240,
+      "congestion": {
+        "peak": 1.2,
+        "radiusTiles": 8,
+        "rampSec": 40,
+        "decaySec": 60
+      },
+      "waves": [
+        {
+          "offsetSec": 0,
+          "spreadSec": 20,
+          "minor": [
+            {
+              "templateId": "crowdFight",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "offsetSec": 60,
+          "spreadSec": 25,
+          "minor": [
+            {
+              "templateId": "crowdFaint",
+              "count": 2
+            },
+            {
+              "templateId": "crowdFight",
+              "count": 2
+            }
+          ],
+          "major": ["crowdCrush"]
+        },
+        {
+          "offsetSec": 130,
+          "spreadSec": 30,
+          "minor": [
+            {
+              "templateId": "crowdFaint",
+              "count": 3
+            },
+            {
+              "templateId": "crowdFight",
+              "count": 3
+            }
+          ]
+        }
+      ]
+    },
+    "awaria-tramwajowa": {
+      "type": "transportFailure",
+      "name": "Awaria transportu zbiorowego",
+      "zone": {
+        "name": "Węzeł przesiadkowy",
+        "rect": {
+          "x": 20,
+          "y": 12,
+          "w": 8,
+          "h": 5
+        }
+      },
+      "durationSec": 200,
+      "congestion": {
+        "peak": 1.6,
+        "radiusTiles": 7,
+        "rampSec": 20,
+        "decaySec": 60
+      },
+      "waves": [
+        {
+          "offsetSec": 0,
+          "spreadSec": 15,
+          "minor": [
+            {
+              "templateId": "crowdFaint",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "offsetSec": 45,
+          "spreadSec": 20,
+          "minor": [
+            {
+              "templateId": "crowdFaint",
+              "count": 2
+            },
+            {
+              "templateId": "crowdFight",
+              "count": 1
+            }
+          ],
+          "major": ["trafficCollision"]
+        },
+        {
+          "offsetSec": 100,
+          "spreadSec": 20,
+          "minor": [
+            {
+              "templateId": "crowdFaint",
+              "count": 3
+            },
+            {
+              "templateId": "crowdFight",
+              "count": 2
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

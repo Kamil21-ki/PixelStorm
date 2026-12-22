@@ -32,6 +32,7 @@ const ctx = {
   cameraSlotIds: m.cameraSlots.map((s) => s.id),
   radioEvents: Object.values(radio.topics).map((t) => t.event),
   zones: read('../../data/zones.json'),
+  massEvents: read('../../data/mass-events.json'),
 };
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const good = () => clone(shifts['01-szkolenie']);

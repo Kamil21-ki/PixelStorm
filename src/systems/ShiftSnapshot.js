@@ -402,6 +402,8 @@ export function applyShiftState(world, state) {
   world.telemetry.minigames = s.telemetry.minigames;
   world.telemetry.open = new Map(s.telemetry.open);
   world.debug.used = s.debugUsed === true;
+  // Zdarzenia masowe: stan wynika z czasu dyżuru (plan fal jest deterministyczny).
+  world.massEvents.syncTo(s.incidents.timeSec);
 
   // Minigry przerwane zapisem startują od nowa (`startNext` woła scena po zbudowaniu widoku).
   world.minigames.queue = s.minigameQueue;

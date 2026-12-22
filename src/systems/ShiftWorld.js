@@ -13,6 +13,7 @@ import { HazardSystem } from './HazardSystem.js';
 import { HospitalSystem } from './HospitalSystem.js';
 import { IncidentSystem } from './IncidentSystem.js';
 import { LprSystem } from './LprSystem.js';
+import { MassEventSystem, massSchedule, planShiftMassEvents } from './MassEvents.js';
 import { MinigameManager } from './MinigameManager.js';
 import { PowerGrid } from './PowerGrid.js';
 import { ScoringSystem } from './ScoringSystem.js';
@@ -67,6 +68,15 @@ export function createShiftWorld({
 
   // Zgłoszenia z harmonogramu dyżuru (bez losowego dopływu), ziarno z pliku dyżuru.
   w.timeline = buildTimeline(shift, createSeededRng(shift.seed), balance.shifts.defaultSenders);
+  // Zdarzenia masowe: fale zgłoszeń planowane z góry i dołożone do harmonogramu dyżuru.
+  const massData = data['mass-events'];
+  const massPlans = planShiftMassEvents({
+    shift,
+    data: massData,
+    map,
+    templates: data.incidents.templates,
+    rng: createSeededRng(shift.seed + 2),
+  });
   w.incidents = new IncidentSystem({
     incidentData: data.incidents,
     balance: { ...balance.incidents, randomSpawn: false },
@@ -74,7 +84,14 @@ export function createShiftWorld({
     bus,
     clock,
     rng: createSeededRng(shift.seed + 1),
-    schedule: w.timeline.incidents,
+    schedule: [...w.timeline.incidents, ...massSchedule(massPlans)],
+  });
+  w.massEvents = new MassEventSystem({
+    plans: massPlans,
+    incidents: w.incidents,
+    traffic: w.traffic,
+    bus,
+    announceLeadSec: massData.announceLeadSec,
   });
   w.dispatch = new DispatchSystem({
     fleet: w.fleet,
@@ -228,6 +245,7 @@ export function createShiftWorld({
     w.hospitals.update(stepMs);
     w.greenWave.update(stepMs);
     w.incidents.update(stepMs);
+    w.massEvents.update();
     w.power.update();
     w.comms.update();
     w.sensors.update();

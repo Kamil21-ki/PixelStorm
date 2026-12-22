@@ -21,6 +21,7 @@ export class TrafficModel {
     this.balance = trafficBalance;
     this.reliefFraction = reliefFraction;
     this.modifiers = [...modifiers];
+    this.congestionSources = []; // dodatkowy korek (zdarzenia masowe): { congestionAt(x, y) }
     this.segments = map.segments ?? [];
     this.lights = new TrafficLights(map.intersections ?? [], trafficBalance.lightCycle);
     this.segmentOfTile = new Map();
@@ -64,12 +65,18 @@ export class TrafficModel {
     return this.relief.has(segment.from) || (segment.to !== null && this.relief.has(segment.to));
   }
 
-  // Bieżące zatłoczenie (0 = swobodnie) na kaflu drogi.
+  // Dodatkowe źródło korka (np. zdarzenie masowe): { congestionAt(x, y) } -> wartość >= 0 dodawana do bazy.
+  addCongestionSource(source) {
+    this.congestionSources.push(source);
+  }
+
+  // Bieżące zatłoczenie (0 = swobodnie) na kaflu drogi; Zielona Fala zdejmuje część całości.
   congestionAt(x, y) {
     const seg = this.segmentOfTile.get(key(x, y));
     if (!seg) return 0;
-    const base = this.baseCongestion[seg.id - 1];
-    return this.isRelieved(seg) ? base * (1 - this.reliefFraction) : base;
+    let congestion = this.baseCongestion[seg.id - 1];
+    for (const source of this.congestionSources) congestion += source.congestionAt(x, y);
+    return this.isRelieved(seg) ? congestion * (1 - this.reliefFraction) : congestion;
   }
 
   // Dodatkowe mnożniki prędkości na kaflu (pogoda, awaria zasilania): { speedMultiplier(x, y) }.

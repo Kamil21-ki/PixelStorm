@@ -1,0 +1,68 @@
+{
+  "id": "06-wydarzenie-masowe",
+  "order": 6,
+  "name": "Koncert na Placu Letnim",
+  "districts": ["residential", "office-center"],
+  "durationSec": 600,
+  "seed": 606,
+  "briefing": {
+    "title": "Zdarzenie masowe: koncert plenerowy",
+    "paragraphs": [
+      "Na Placu Letnim w dzielnicy mieszkalnej zaczyna się koncert plenerowy. Zgłoszenia będą wpadać falami i z każdą falą będzie ich więcej: omdlenia, bójki, a w szczycie ścisk przy wejściu i pożar zaplecza sceny.",
+      "Jednostek jest mniej niż zgłoszeń. Na liście zgłoszenia z koncertu są zgrupowane pod banerem wydarzenia. Najpierw obsłuż poważne, drobne rozłóż między wolne wozy i nie zostawiaj wszystkich jednostek w jednym miejscu.",
+      "Drogi dojazdowe do placu korkują się od pierwszych minut przed startem, a baza karetek stoi tuż przy placu. Zielona Fala skraca dojazd, ale nie możesz włączyć jej wszędzie naraz."
+    ],
+    "objectives": [
+      "Obsłuż najpierw poważne zgłoszenia (ścisk przy wejściu, pożar sceny).",
+      "Rozłóż jednostki: nie wysyłaj wszystkich wozów do jednego zgłoszenia.",
+      "Używaj Zielonej Fali na zakorkowanych drogach dojazdowych."
+    ]
+  },
+  "start": {
+    "units": {
+      "fireTruck": 2,
+      "ambulance": 3,
+      "policeCar": 2
+    },
+    "cameras": [6, 7, 8],
+    "budget": 10000
+  },
+  "massEvents": [
+    {
+      "eventId": "concert-plac",
+      "atSec": 60
+    }
+  ],
+  "events": [
+    {
+      "atSec": 20,
+      "message": {
+        "kind": "radio",
+        "from": "Centrala",
+        "text": "Za chwilę rusza koncert na Placu Letnim. Spodziewany tłum i korki na dojazdach, zachowaj wozy w gotowości."
+      }
+    },
+    {
+      "atSec": 240,
+      "templateId": "trafficCollision",
+      "districtId": "office-center"
+    }
+  ],
+  "stars": {
+    "1": {
+      "maxAvgReactionSec": 75,
+      "minSaved": 14,
+      "maxLost": 12
+    },
+    "2": {
+      "maxAvgReactionSec": 50,
+      "minSaved": 20,
+      "maxLost": 6
+    },
+    "3": {
+      "maxAvgReactionSec": 35,
+      "minSaved": 23,
+      "maxLost": 3
+    }
+  }
+}

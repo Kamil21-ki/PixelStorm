@@ -1,6 +1,8 @@
 // Walidacja data/shifts/*.json (czysta logika, bez Phasera).
 // Zwraca listę problemów { path, message }; pusta lista = plik poprawny.
 
+import { countMassIncidents } from './MassEvents.js';
+
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const isInt = (v) => Number.isInteger(v);
@@ -14,7 +16,8 @@ const EVENT_FIELDS = {
   message: ['atSec', 'message'],
 };
 
-// ctx: { templates, vehicles, districtIds[], cameraSlotIds[], radioEvents[], zones (data/zones.json) }
+// ctx: { templates, vehicles, districtIds[], cameraSlotIds[], radioEvents[], zones (data/zones.json),
+//        massEvents (data/mass-events.json) }
 export function validateShift(shift, ctx) {
   const issues = [];
   const add = (path, message) => issues.push({ path, message });
@@ -95,13 +98,43 @@ export function validateShift(shift, ctx) {
 
   validateOutages(shift, ctx, add);
   validateZoneFields(shift, ctx, add);
+  const massTotal = validateMassRefs(shift, ctx, add);
   const total = validateEvents(shift, ctx, add);
   validateStars(
     shift,
-    total + (Array.isArray(shift.sensorEvents) ? shift.sensorEvents.length : 0),
+    total + massTotal + (Array.isArray(shift.sensorEvents) ? shift.sensorEvents.length : 0),
     add,
   );
   return issues;
+}
+
+// Zdarzenia masowe dyżuru: [{ eventId, atSec }] z data/mass-events.json. -> liczba ich zgłoszeń.
+function validateMassRefs(shift, ctx, add) {
+  if (shift.massEvents === undefined) return 0;
+  if (!Array.isArray(shift.massEvents)) {
+    add('massEvents', 'oczekiwano listy { eventId, atSec }');
+    return 0;
+  }
+  const list = (v) => v.map((x) => `"${x}"`).join(', ');
+  const defs = ctx.massEvents?.events ?? {};
+  const dur = isNum(shift.durationSec) ? shift.durationSec : Infinity;
+  let total = 0;
+  shift.massEvents.forEach((m, i) => {
+    const p = `massEvents[${i}]`;
+    if (!isObj(m)) return add(p, 'oczekiwano obiektu');
+    const def = defs[m.eventId];
+    if (!def)
+      return add(
+        `${p}.eventId`,
+        `nieznane wydarzenie "${m.eventId}" (dostępne: ${list(Object.keys(defs))})`,
+      );
+    if (!isNum(m.atSec) || m.atSec < 0 || m.atSec > dur)
+      add(`${p}.atSec`, 'oczekiwano liczby od 0 do durationSec');
+    else if (m.atSec + def.durationSec > dur)
+      add(`${p}.atSec`, `wydarzenie (${def.durationSec} s) nie mieści się w czasie dyżuru`);
+    total += countMassIncidents(def);
+  });
+  return total;
 }
 
 const CHAIN_FIELDS = ['afterSec', 'templateId', 'radiusTiles', 'unlessResolved', 'then'];

@@ -61,3 +61,26 @@ Strefy (przemysłowe i tunele) opisuje `data/zones.json`: prostokąt kafli, licz
 - `lpr`: `{ "vehicles": [{ id, plate, label, cargo: "hazmat" | "civil", startSec, from, to, route? }] }`. Pojazd jedzie trasą (`route` albo
   najkrótsza `from` -> `to`) z prędkością `balance.lpr.tilesPerSec`. Ślad i ostrzeżenie wymagają ulepszenia `ext-lpr`; bez niego cysterna
   i tak wywoła `balance.lpr.consequenceTemplateId`, jeśli dojedzie do aktywnego pożaru.
+
+## Zdarzenia masowe (`data/mass-events.json`)
+
+Duże wydarzenie (koncert, mecz, awaria transportu) w strefie mapy generuje serię zgłoszeń w falach o rosnącej intensywności i korkuje
+drogi dojazdowe. Dyżur odwołuje się do niego opcjonalną sekcją `massEvents`: `[{ "eventId", "atSec" }]` (wydarzenie musi zmieścić się
+w `durationSec` dyżuru). Zgłoszenia wydarzenia liczą się do zdarzeń dyżuru przy progach gwiazdek.
+
+`data/mass-events.json`: `types` (nazwy typów), `announceLeadSec` (ile sekund przed startem baner pokazuje odliczanie) i `events`.
+Wydarzenie: `type`, `name`, `zone: { name, rect: { x, y, w, h } }` (kafle mapy), `durationSec`,
+`congestion: { peak, radiusTiles, rampSec, decaySec }` i `waves`.
+
+- **Fala**: `{ offsetSec, spreadSec, minor: [{ templateId, count }], major?: [templateId] }`. Drobne zgłoszenia rozkładają się losowo (ziarno
+  dyżuru) w `spreadSec` od `offsetSec` (czas od startu wydarzenia), poważne wpadają w połowie okna fali. Liczba drobnych nie może maleć
+  z falą, w całym wydarzeniu jest 1-2 poważnych. Miejsca losujemy z kafli strefy pasujących do szablonu (`placement`).
+- **Korek**: do zatłoczenia kafla drogi (`TrafficModel`) dochodzi `peak` x poziom x spadek z odległością od strefy (0 po `radiusTiles`).
+  Poziom rośnie liniowo przez `rampSec` przed startem, do końca wydarzenia wynosi 1, potem opada przez `decaySec`. Zielona Fala zdejmuje
+  część całego zatłoczenia, razem z tym dodatkowym.
+- **Zdarzenia**: `mass:start`, `mass:wave` (każda fala), `mass:end` (zob. `docs/EVENTS.md`). Zgłoszenia mają `massEventId`; lista zgłoszeń
+  grupuje je pod wspólnym nagłówkiem, a baner nad listą pokazuje odliczanie i liczbę aktywnych.
+
+Plan fal jest liczony raz przy budowie świata i trafia do zwykłego harmonogramu zgłoszeń, więc zapis dyżuru nie ma osobnego stanu
+(po wczytaniu `MassEventSystem.syncTo` uznaje za ogłoszone to, co minęło). Dyżur `06-wydarzenie-masowe` (koncert, 25 zgłoszeń w czterech
+falach przy 7 wozach) wymaga priorytetyzacji: poważne najpierw, drobne rozłożone między wolne jednostki.
