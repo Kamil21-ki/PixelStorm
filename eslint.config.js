@@ -17,7 +17,13 @@ export default [
     languageOptions: { sourceType: 'commonjs', globals: { ...globals.node } },
   },
   {
-    files: ['scripts/**/*.js', 'vite.config.js', 'eslint.config.js'],
+    files: [
+      'scripts/**/*.js',
+      'editor/shiftStore.js',
+      'editor/vitePlugin.js',
+      'vite.config.js',
+      'eslint.config.js',
+    ],
     languageOptions: { globals: { ...globals.node } },
   },
   prettier,

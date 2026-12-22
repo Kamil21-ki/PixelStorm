@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NEXUS: edytor dyżurów</title>
+    <link rel="stylesheet" href="./editor.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Edytor dyżurów</h1>
+      <button id="new" type="button">Nowy</button>
+      <select id="existing" aria-label="Dyżur z data/shifts"></select>
+      <label class="file">Importuj plik <input id="import" type="file" accept=".json" /></label>
+      <button id="save" type="button" class="primary">Zapisz do data/shifts</button>
+      <span id="status" role="status"></span>
+    </header>
+    <main>
+      <form id="form" autocomplete="off"></form>
+      <aside>
+        <canvas id="map"></canvas>
+        <p id="map-hint"></p>
+        <h2>Walidacja</h2>
+        <ul id="issues"></ul>
+      </aside>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

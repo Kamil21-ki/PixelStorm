@@ -9,6 +9,7 @@
   "author": "PixelStorm PCEiKZ",
   "scripts": {
     "dev": "vite",
+    "editor": "vite --mode editor --port 5174 --open /editor/index.html",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",

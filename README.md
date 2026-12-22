@@ -6,17 +6,18 @@ Stos: Phaser 4, Vite, Electron, Vitest. Wymagany Node.js >= 20.19.
 
 ## Komendy
 
-| Komenda                  | Działanie                                   |
-| ------------------------ | ------------------------------------------- |
-| `npm install`            | instalacja zależności                       |
-| `npm run dev`            | gra w przeglądarce (http://localhost:5173)  |
-| `npm test`               | testy (Vitest)                              |
-| `npm run lint`           | ESLint i Prettier (sprawdzenie)             |
-| `npm run format`         | Prettier (formatowanie)                     |
-| `npm run validate:data`  | walidacja `data/*.json`                     |
-| `npm run build`          | build webowy do `dist/`                     |
-| `npm run electron:dev`   | okno Electron z serwerem Vite               |
-| `npm run electron:build` | paczka Windows (portable .exe) w `release/` |
+| Komenda                  | Działanie                                                |
+| ------------------------ | -------------------------------------------------------- |
+| `npm install`            | instalacja zależności                                    |
+| `npm run dev`            | gra w przeglądarce (http://localhost:5173)               |
+| `npm test`               | testy (Vitest)                                           |
+| `npm run lint`           | ESLint i Prettier (sprawdzenie)                          |
+| `npm run format`         | Prettier (formatowanie)                                  |
+| `npm run editor`         | edytor dyżurów (http://localhost:5174/editor/index.html) |
+| `npm run validate:data`  | walidacja `data/*.json`                                  |
+| `npm run build`          | build webowy do `dist/`                                  |
+| `npm run electron:dev`   | okno Electron z serwerem Vite                            |
+| `npm run electron:build` | paczka Windows (portable .exe) w `release/`              |
 
 ## Sterowanie (szkielet)
 
