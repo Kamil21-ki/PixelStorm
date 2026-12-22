@@ -9,6 +9,9 @@ const REPUBLISH_EVENTS = [
   'incident:created',
   'incident:updated',
   'incident:resolved',
+  'mass:start',
+  'mass:wave',
+  'mass:end',
   'unit:dispatched',
   'unit:arrived',
   'unit:returned',
@@ -35,10 +38,12 @@ export class UiBridge {
     map,
     minigames,
     hospitals = null,
+    massEvents = null,
     onMenu,
   }) {
     Object.assign(this, { bus, clock, incidents, fleet, dispatch, greenWave, map, minigames });
     this.hospitals = hospitals;
+    this.massEvents = massEvents;
     this.onMenu = onMenu;
     this.handlers = [
       ['clock:request', ({ scale }) => this.setScale(scale)],
@@ -123,6 +128,7 @@ export class UiBridge {
     return {
       id: inc.id,
       name: inc.name,
+      massEventId: inc.massEventId ?? null,
       type: inc.type,
       typeName: this.incidents.typeName(inc.type),
       severity: inc.severity,
@@ -172,6 +178,7 @@ export class UiBridge {
       incidents: this.incidents.incidents.map((i) => this.incidentSnapshot(i)),
       units: this.fleet.vehicles.map((v) => this.unitSnapshot(v)),
       hospitals: this.hospitals?.status() ?? [],
+      massEvents: this.massEvents?.status() ?? [],
     };
   }
 

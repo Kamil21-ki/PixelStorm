@@ -129,6 +129,50 @@ export function visibleIncidents(snapshotIncidents, closedSeenAt, nowMs, keepMs)
   });
 }
 
+// Grupuje posortowane zgłoszenia: te z jednego zdarzenia masowego trafiają pod wspólny nagłówek.
+// Grupa stoi na miejscu swojego najpilniejszego zgłoszenia, wewnątrz zostaje kolejność priorytetu.
+// -> [{ kind: 'incident', incident } | { kind: 'group', id, name, items[], active, maxSeverity }]
+export function groupIncidents(sorted, massEvents = []) {
+  const groups = new Map();
+  const out = [];
+  for (const inc of sorted) {
+    const gid = inc.massEventId ?? null;
+    if (!gid) {
+      out.push({ kind: 'incident', incident: inc });
+      continue;
+    }
+    let group = groups.get(gid);
+    if (!group) {
+      const ev = massEvents.find((e) => e.id === gid);
+      group = { kind: 'group', id: gid, name: ev?.name ?? 'Zdarzenie masowe', items: [] };
+      groups.set(gid, group);
+      out.push(group);
+    }
+    group.items.push(inc);
+  }
+  for (const g of groups.values()) {
+    const open = g.items.filter((i) => !i.isClosed);
+    g.active = open.length;
+    g.maxSeverity = open.reduce((m, i) => Math.max(m, i.severity), 0);
+  }
+  return out;
+}
+
+// Baner zdarzenia masowego: odliczanie (do startu albo do końca), fala i liczba aktywnych zgłoszeń.
+export function massBannerView(ev) {
+  const upcoming = ev.phase === 'upcoming';
+  return {
+    title: `${ev.typeName}: ${ev.name}`,
+    zone: ev.zoneName,
+    label: upcoming ? 'Start za' : ev.phase === 'live' ? 'Do końca' : 'Zakończone',
+    countdown: ev.phase === 'ended' ? '' : formatCountdown(ev.countdownSec),
+    wave: upcoming ? 'Zapowiedź' : `Fala ${ev.wave}/${ev.waves}`,
+    active: `Aktywne zgłoszenia: ${ev.active}`,
+    done: `obsłużone ${ev.resolved}/${ev.total}`,
+    urgent: ev.active > 0 && ev.phase === 'live',
+  };
+}
+
 // Opis aktualnej skali czasu do wskaźnika (ikona + etykieta, nie sam kolor).
 export function describeClock(scale) {
   if (scale === 0) return { mode: 'paused', icon: '⏸', label: 'Pauza' };
@@ -228,6 +272,24 @@ export function narrate(event, p, ctx) {
         priority: 'high',
         text: GREEN_WAVE_ERROR_LABELS[p.reason] ?? 'Odrzucono Zieloną Falę.',
       };
+    case 'mass:start':
+      return {
+        from: 'Zdarzenie masowe',
+        priority: 'high',
+        text: `Start: ${p.name} (${p.zoneName}). Spodziewanych fal: ${p.waves}, drogi dojazdowe zakorkowane.`,
+      };
+    case 'mass:wave':
+      return {
+        from: 'Zdarzenie masowe',
+        priority: p.major > 0 ? 'critical' : 'high',
+        text: `Fala ${p.wave}/${p.waves}: ${p.count} nowych zgłoszeń${p.major > 0 ? `, w tym poważnych: ${p.major}` : ''}.`,
+      };
+    case 'mass:end':
+      return {
+        from: 'Zdarzenie masowe',
+        priority: 'normal',
+        text: `Koniec: ${p.name}. Pozostało aktywnych zgłoszeń: ${p.active}.`,
+      };
     case 'incident:chained':
       return {
         from: 'Zgłoszenia',
@@ -273,6 +335,9 @@ export const NARRATED_EVENTS = [
   'incident:detected',
   'incident:escalated',
   'incident:chained',
+  'mass:start',
+  'mass:wave',
+  'mass:end',
   'power:outage',
   'power:restored',
   'weather:changed',

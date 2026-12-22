@@ -446,6 +446,7 @@ export const DATA_SCHEMAS = {
   upgrades: ['branches', 'nodes', 'placementSlots'],
   radio: ['fallbacks', 'topics'],
   zones: ['zones'],
+  'mass-events': ['types', 'events', 'announceLeadSec'],
   tutorial: ['shiftId', 'steps'],
   credits: ['team', 'ai.used', 'ai.statement'],
   cameras: ['defaults.directionDeg', 'defaults.fovDeg', 'defaults.rangeTiles'],

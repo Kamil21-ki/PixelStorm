@@ -12,6 +12,7 @@ import { validateUpgrades } from '../src/systems/Upgrades.js';
 import { validateTemplates } from '../src/entities/Incident.js';
 import { validateResources } from '../src/systems/ResourceLogic.js';
 import { validateZones } from '../src/world/zones.js';
+import { validateMassEvents } from '../src/systems/MassEvents.js';
 import { CityMap } from '../src/world/CityMap.js';
 
 const dir = new URL('../data/', import.meta.url);
@@ -46,9 +47,13 @@ function checkShifts(data) {
     cameraSlotIds: map.cameraSlots.map((s) => s.id),
     radioEvents: Object.values(data.radio.topics).map((t) => t.event),
     zones: data.zones,
+    massEvents: data['mass-events'],
   };
   problems.push(...validateResources(data.vehicles, data.balance.resources));
   problems.push(...validateZones(data.zones, { templates: data.incidents.templates, map }));
+  problems.push(
+    ...validateMassEvents(data['mass-events'], { templates: data.incidents.templates, map }),
+  );
   problems.push(...validateShifts(shifts, ctx).map(formatIssue));
   problems.push(
     ...validateUpgrades(data.upgrades, {

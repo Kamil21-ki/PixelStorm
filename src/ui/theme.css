@@ -81,6 +81,7 @@ h3 {
   grid-area: left;
   min-height: 0;
   display: flex;
+  flex-direction: column;
 }
 
 #stage {
@@ -253,9 +254,74 @@ h3 {
 /* Lewa kolumna: zgłoszenia */
 .incident-list {
   display: flex;
+  flex: 1;
   flex-direction: column;
   width: 100%;
   min-height: 0;
+}
+
+/* Baner zdarzenia masowego (nad listą zgłoszeń) */
+.mass-banner {
+  flex: none;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.mass-banner__item {
+  display: grid;
+  gap: 2px;
+  padding: 7px 10px;
+  border-left: 5px solid var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning) 12%, transparent);
+}
+
+.mass-banner__item.is-urgent {
+  border-left-color: var(--color-danger, var(--color-warning));
+}
+
+.mass-banner__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mass-banner__zone,
+.mass-banner__done {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.mass-banner__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mass-banner__timer {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.mass-banner__active {
+  font-weight: 600;
+}
+
+.incident-group {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+  border-top: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-warning) 14%, var(--color-panel-2));
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.incident-group__count {
+  font-variant-numeric: tabular-nums;
+}
+
+.incident-item.is-grouped {
+  margin-left: 8px;
 }
 
 .incident-list__badge {

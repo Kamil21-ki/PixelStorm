@@ -7,6 +7,7 @@ import {
   TYPE_ICONS,
   filterIncidents,
   formatCountdown,
+  groupIncidents,
   severityBars,
   severityLabel,
   sortIncidents,
@@ -29,6 +30,7 @@ export class IncidentList {
     this.snapshot = null;
     this.selectedId = null;
     this.rows = new Map(); // id -> { li, refs }
+    this.groupRows = new Map(); // id grupy zdarzenia masowego -> { li, name, count }
     this.closedSeenAt = new Map();
     this.newUntil = new Map(); // id -> czas rzeczywisty końca migania (ms)
     this.order = '';
@@ -136,16 +138,46 @@ export class IncidentList {
         this.rows.delete(id);
       }
     }
-    const nodes = shown.map((inc) => {
+    // Zgłoszenia z jednego zdarzenia masowego stoją razem pod nagłówkiem grupy.
+    const entries = groupIncidents(shown, this.snapshot.massEvents);
+    const rowNode = (inc, grouped) => {
       let row = this.rows.get(inc.id);
       if (!row) {
         row = this.createRow(inc);
         this.rows.set(inc.id, row);
       }
       this.updateRow(row, inc, now);
+      row.li.classList.toggle('is-grouped', grouped);
       return row.li;
+    };
+    const usedGroups = new Set();
+    const nodes = entries.flatMap((entry) => {
+      if (entry.kind === 'incident') return [rowNode(entry.incident, false)];
+      usedGroups.add(entry.id);
+      return [this.groupNode(entry), ...entry.items.map((inc) => rowNode(inc, true))];
     });
+    for (const gid of [...this.groupRows.keys()]) {
+      if (!usedGroups.has(gid)) this.groupRows.delete(gid);
+    }
     syncChildren(this.list, nodes.length ? nodes : [this.empty]);
+  }
+
+  groupNode(group) {
+    let row = this.groupRows.get(group.id);
+    if (!row) {
+      const li = el('li', 'incident-group');
+      const name = el('span', 'incident-group__name');
+      const count = el('span', 'incident-group__count');
+      li.append(name, count);
+      row = { li, name, count };
+      this.groupRows.set(group.id, row);
+    }
+    row.name.textContent = `🎪 ${group.name}`;
+    row.count.textContent = group.active
+      ? `${group.active} aktywnych · maks. powaga ${group.maxSeverity}`
+      : 'wszystkie obsłużone';
+    row.li.setAttribute('aria-label', `Grupa zgłoszeń: ${group.name}, aktywnych ${group.active}`);
+    return row.li;
   }
 
   createRow(inc) {
