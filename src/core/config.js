@@ -328,7 +328,11 @@ const VEHICLE_FIELDS = [
 
 // Wymagane pola plików data/*.json (ścieżki z kropką dla zagnieżdżeń).
 export const DATA_SCHEMAS = {
+  quiz: ['sources', 'questions'],
   balance: [
+    'quiz.questionsPerShift',
+    'quiz.budgetPerCorrect',
+    'quiz.maxRecords',
     'greenWaveTimeReduction',
     'minigameDurationSec.min',
     'minigameDurationSec.max',

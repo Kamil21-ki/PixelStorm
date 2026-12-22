@@ -1,0 +1,370 @@
+{
+  "accessed": "2026-12-22",
+  "sources": {
+    "poradnik": {
+      "title": "Poradnik bezpieczeństwa (1/2025)",
+      "publisher": "MON, MSWiA, Rządowe Centrum Bezpieczeństwa",
+      "url": "https://www.gov.pl/attachment/726ed2d0-c058-4aa1-b049-cc44154176b7"
+    },
+    "erc2025": {
+      "title": "Resuscytacja dla każdego według Wytycznych ERC 2025",
+      "publisher": "Polska Rada Resuscytacji (polskie tłumaczenie)",
+      "url": "https://www.prc.krakow.pl/wp-content/uploads/2026/04/Broszura-ERC-2025-i.pdf"
+    },
+    "mz": {
+      "title": "Sposób postępowania na miejscu zdarzenia",
+      "publisher": "Ministerstwo Zdrowia",
+      "url": "https://www.gov.pl/web/zdrowie/sposob-postepowania-na-miejscu-zdarzenia"
+    },
+    "mswia112": {
+      "title": "Kiedy dzwonić i NIE dzwonić na numer alarmowy 112?",
+      "publisher": "MSWiA",
+      "url": "https://www.gov.pl/web/mswia/kiedy-dzwonic-i-nie-dzwonic-na-numer-alarmowy-112"
+    },
+    "cpr112": {
+      "title": "Co zgłaszać?",
+      "publisher": "Numer alarmowy 112 (gov.pl)",
+      "url": "https://www.gov.pl/web/numer-alarmowy-112/co-zglaszac"
+    },
+    "gaz": {
+      "title": "Gaz w domu",
+      "publisher": "Komenda Wojewódzka PSP w Opolu",
+      "url": "https://www.gov.pl/web/kwpsp-opole/prewencja-spoleczna-porady-gaz-w-domu"
+    },
+    "wypadek": {
+      "title": "Wypadek drogowy",
+      "publisher": "Komenda Wojewódzka PSP w Poznaniu",
+      "url": "https://www.gov.pl/web/kwpsp-poznan/zasady-postepowania-w-przypadku-wypadku-drogowego"
+    }
+  },
+  "questions": [
+    {
+      "id": "fire-elevator",
+      "incidentType": "fire",
+      "question": "W bloku wybuchł pożar. Jak opuścisz budynek?",
+      "answers": [
+        "Schodami",
+        "Windą, bo jest szybsza",
+        "Windą, jeśli pali się niżej niż Twoje piętro"
+      ],
+      "correct": 0,
+      "explanation": "Podczas pożaru nie wolno korzystać z windy. Ewakuujemy się schodami.",
+      "source": {
+        "doc": "poradnik",
+        "where": "s. 31, Pożar",
+        "quote": "W czasie pożaru nie używaj windy! Korzystaj ze schodów."
+      }
+    },
+    {
+      "id": "fire-windows",
+      "incidentType": "fire",
+      "question": "W mieszkaniu wybuchł pożar. Co zrobić z oknami i drzwiami?",
+      "answers": [
+        "Nie otwierać ich",
+        "Otworzyć wszystkie okna, żeby wywietrzyć dym",
+        "Otworzyć drzwi i okna, żeby zrobić przeciąg"
+      ],
+      "correct": 0,
+      "explanation": "Dopływ powietrza podsyca ogień. Zamknięte okna i drzwi spowalniają jego rozprzestrzenianie.",
+      "source": {
+        "doc": "poradnik",
+        "where": "s. 31, Pożar",
+        "quote": "Nie otwieraj okien ani drzwi. Ograniczenie dostępu powietrza spowolni rozprzestrzenianie się ognia."
+      }
+    },
+    {
+      "id": "fire-oil",
+      "incidentType": "fire",
+      "question": "Na patelni zapalił się olej. Co robisz?",
+      "answers": [
+        "Przykrywam szczelnie pokrywką, kocem lub mokrą ścierką",
+        "Polewam wodą",
+        "Przenoszę patelnię pod kran"
+      ],
+      "correct": 0,
+      "explanation": "Palącego się oleju nigdy nie gasi się wodą. Przykrycie odcina dopływ powietrza.",
+      "source": {
+        "doc": "poradnik",
+        "where": "s. 30, tabela gaśnicza",
+        "quote": "Przykryj szczelnie garnek lub patelnię pokrywką, kocem lub mokrą ścierką"
+      }
+    },
+    {
+      "id": "fire-electric",
+      "incidentType": "fire",
+      "question": "Czego NIE wolno gasić wodą?",
+      "answers": ["Urządzeń elektrycznych", "Palącego się papieru", "Palącego się drewna"],
+      "correct": 0,
+      "explanation": "Wodą nie gasi się urządzeń elektrycznych ani palących się olejów i tłuszczów.",
+      "source": {
+        "doc": "poradnik",
+        "where": "s. 31, Pożar",
+        "quote": "nie gaś wodą urządzeń elektrycznych, palących się olejów ani tłuszczu."
+      }
+    },
+    {
+      "id": "fire-smoke",
+      "incidentType": "fire",
+      "question": "Na klatce schodowej jest dym. Jak chronić drogi oddechowe?",
+      "answers": [
+        "Osłonić usta i nos, najlepiej mokrym materiałem",
+        "Oddychać głęboko i szybko",
+        "Nie trzeba ich chronić, jeśli nie widać ognia"
+      ],
+      "correct": 0,
+      "explanation": "Dym jest groźny także z dala od płomieni. Osłoń usta i nos, najlepiej mokrą tkaniną.",
+      "source": {
+        "doc": "poradnik",
+        "where": "s. 31, Pożar",
+        "quote": "Chroń drogi oddechowe. Osłaniaj usta i nos, najlepiej mokrym materiałem."
+      }
+    },
+    {
+      "id": "collision-safety",
+      "incidentType": "collision",
+      "question": "Widzisz wypadek drogowy. O co dbasz przed udzieleniem pomocy?",
+      "answers": [
+        "O bezpieczeństwo własne, poszkodowanych i świadków",
+        "O zrobienie zdjęć dla ubezpieczyciela",
+        "O jak najszybsze usunięcie aut z drogi"
+      ],
+      "correct": 0,
+      "explanation": "Ratownik, który sam ulegnie wypadkowi, nikomu nie pomoże. Jeśli miejsce jest niebezpieczne, nie podchodź i wezwij pomoc.",
+      "source": {
+        "doc": "mz",
+        "where": "akapit o bezpieczeństwie",
+        "quote": "Zadbaj o własne bezpieczeństwo, bezpieczeństwo poszkodowanego oraz świadków zdarzenia."
+      }
+    },
+    {
+      "id": "collision-mark",
+      "incidentType": "collision",
+      "question": "Jak oznaczysz miejsce wypadku?",
+      "answers": [
+        "Włączę światła awaryjne i ustawię trójkąt ostrzegawczy",
+        "Stanę na jezdni i będę machać rękami",
+        "Zgaszę wszystkie światła, żeby nie oślepiać"
+      ],
+      "correct": 0,
+      "explanation": "Światła awaryjne i trójkąt ostrzegają innych kierowców i chronią przed kolejnym zderzeniem.",
+      "source": {
+        "doc": "wypadek",
+        "where": "zabezpieczenie miejsca wypadku",
+        "quote": "w odpowiedniej odległości ustaw trójkąty ostrzegawcze"
+      }
+    },
+    {
+      "id": "collision-move",
+      "incidentType": "collision",
+      "question": "Ranny po zderzeniu leży w bezpiecznym miejscu. Czy go przenosić?",
+      "answers": [
+        "Nie, jeśli nie jest to konieczne",
+        "Tak, zawsze trzeba go posadzić",
+        "Tak, najlepiej od razu zawieźć go własnym autem"
+      ],
+      "correct": 0,
+      "explanation": "Niepotrzebne przemieszczanie może pogłębić uraz, na przykład kręgosłupa.",
+      "source": {
+        "doc": "poradnik",
+        "where": "s. 41, Pierwsza pomoc",
+        "quote": "Nie przemieszczaj go, jeśli nie jest to konieczne."
+      }
+    },
+    {
+      "id": "collision-bleeding",
+      "incidentType": "collision",
+      "question": "Poszkodowany ma obfity krwotok z ręki. Co robisz najpierw?",
+      "answers": [
+        "Zakładam opatrunek uciskowy",
+        "Podaję mu coś do picia",
+        "Czekam, aż krew sama przestanie płynąć"
+      ],
+      "correct": 0,
+      "explanation": "Obfity krwotok może zabić w kilka minut. Najpierw opatrunek uciskowy, a gdy nie wystarcza, opaska powyżej rany.",
+      "source": {
+        "doc": "poradnik",
+        "where": "s. 44, obfity krwotok",
+        "quote": "Załóż opatrunek uciskowy. Użyj np. bandaża, materiału, chusty."
+      }
+    },
+    {
+      "id": "collision-breath",
+      "incidentType": "collision",
+      "question": "Poszkodowany nie reaguje. Jak długo sprawdzasz, czy oddycha?",
+      "answers": [
+        "Nie dłużej niż 10 sekund",
+        "Około 2 minut",
+        "Nie sprawdzam, czekam na ratowników"
+      ],
+      "correct": 0,
+      "explanation": "Na ocenę oddechu masz do 10 sekund. Jeśli nie oddycha prawidłowo, wezwij pomoc i rozpocznij RKO.",
+      "source": {
+        "doc": "erc2025",
+        "where": "s. 28, podstawowe zabiegi resuscytacyjne",
+        "quote": "Przez nie dłużej niż 10 sekund oceniaj wzrokiem, słuchem i staraj się wyczuć, czy poszkodowany oddycha"
+      }
+    },
+    {
+      "id": "hazard-gas",
+      "incidentType": "hazard",
+      "question": "Czujesz w mieszkaniu gaz. Czego NIE wolno robić?",
+      "answers": [
+        "Włączać światła ani urządzeń elektrycznych",
+        "Otwierać okien",
+        "Wychodzić z budynku"
+      ],
+      "correct": 0,
+      "explanation": "Iskra z włącznika może spowodować wybuch. Zakręć zawór gazu, otwórz okna, ostrzeż sąsiadów i wyjdź.",
+      "source": {
+        "doc": "gaz",
+        "where": "Gdy poczujesz ulatniający się gaz",
+        "quote": "nie włączaj światła ani żadnych urządzeń elektrycznych"
+      }
+    },
+    {
+      "id": "hazard-chemical",
+      "incidentType": "hazard",
+      "question": "Ogłoszono skażenie chemiczne, a Ty zostajesz w budynku. Co robisz?",
+      "answers": [
+        "Zamykam i uszczelniam okna i drzwi, wyłączam klimatyzację",
+        "Otwieram okna, żeby dobrze wywietrzyć",
+        "Wychodzę na balkon zobaczyć, co się dzieje"
+      ],
+      "correct": 0,
+      "explanation": "Uszczelnienie i wyłączenie wentylacji ogranicza dostawanie się skażonego powietrza do środka.",
+      "source": {
+        "doc": "poradnik",
+        "where": "s. 35, zagrożenia CBRN",
+        "quote": "zamknij i uszczelnij okna, drzwi, otwory wentylacyjne"
+      }
+    },
+    {
+      "id": "hazard-hangup",
+      "incidentType": "hazard",
+      "question": "Zgłosiłeś zdarzenie pod numerem alarmowym. Kiedy się rozłączysz?",
+      "answers": [
+        "Dopiero gdy operator potwierdzi przyjęcie zgłoszenia",
+        "Od razu po podaniu adresu",
+        "Kiedy usłyszę syreny"
+      ],
+      "correct": 0,
+      "explanation": "Mów spokojnie, podaj adres i powiedz, co się stało. Nie rozłączaj się pierwszy.",
+      "source": {
+        "doc": "poradnik",
+        "where": "Jak wezwać pomoc",
+        "quote": "Poczekaj, aż operator potwierdzi przyjęcie zgłoszenia. Nie rozłączaj się pierwszy."
+      }
+    },
+    {
+      "id": "hazard-accidental",
+      "incidentType": "hazard",
+      "question": "Przypadkiem wybrałeś numer 112. Co robisz?",
+      "answers": [
+        "Zostaję na linii i mówię, że pomoc nie jest potrzebna",
+        "Szybko się rozłączam",
+        "Dzwonię jeszcze kilka razy, żeby przeprosić"
+      ],
+      "correct": 0,
+      "explanation": "Operator musi wiedzieć, że nikomu nic nie grozi. Niepotrzebne połączenia blokują linię.",
+      "source": {
+        "doc": "cpr112",
+        "where": "przypadkowe połączenie",
+        "quote": "jeśli przypadkowo wybierzesz numer alarmowy 112, pozostań na linii"
+      }
+    },
+    {
+      "id": "hazard-recovery",
+      "incidentType": "hazard",
+      "question": "Ktoś zemdlał (bez wypadku i urazu), nie reaguje, ale oddycha. Co robisz?",
+      "answers": [
+        "Układam go w pozycji bocznej i obserwuję oddech",
+        "Rozpoczynam uciskanie klatki piersiowej",
+        "Sadzam go i podaję wodę"
+      ],
+      "correct": 0,
+      "explanation": "Pozycja boczna pomaga utrzymać drożne drogi oddechowe. Nie stosuj jej przy podejrzeniu urazu kręgosłupa.",
+      "source": {
+        "doc": "poradnik",
+        "where": "s. 42, brak kontaktu",
+        "quote": "Jeśli oddycha – ułóż go w pozycji bocznej ustalonej."
+      }
+    },
+    {
+      "id": "hazard-crowd",
+      "incidentType": "hazard",
+      "question": "Przewróciłeś się w tłumie i nie możesz wstać. Co robisz?",
+      "answers": [
+        "Kulę się i osłaniam głowę",
+        "Szukam upuszczonego telefonu",
+        "Leżę płasko z rozłożonymi rękami"
+      ],
+      "correct": 0,
+      "explanation": "Skulona pozycja z osłoniętą głową zmniejsza ryzyko poważnych obrażeń.",
+      "source": {
+        "doc": "poradnik",
+        "where": "s. 28, Bezpieczeństwo w tłumie",
+        "quote": "Jeśli nie możesz wstać, skul się i osłoń głowę."
+      }
+    },
+    {
+      "id": "tech-number",
+      "incidentType": "technical",
+      "question": "Który numer to pogotowie energetyczne?",
+      "answers": ["991", "992", "994", "999"],
+      "correct": 0,
+      "explanation": "991 to pogotowie energetyczne, 992 gazownicze, 994 wodno-kanalizacyjne, a 999 ratunkowe.",
+      "source": {
+        "doc": "poradnik",
+        "where": "Telefony alarmowe",
+        "quote": "991 pogotowie energetyczne"
+      }
+    },
+    {
+      "id": "tech-devices",
+      "incidentType": "technical",
+      "question": "Trwa przerwa w dostawie prądu. Co zrobić z urządzeniami elektrycznymi?",
+      "answers": [
+        "Odłączyć je od zasilania",
+        "Zostawić wszystkie włączone",
+        "Podłączyć więcej, żeby sprawdzić, kiedy wróci prąd"
+      ],
+      "correct": 0,
+      "explanation": "W czasie przerwy w dostawie prądu poradnik zaleca odłączenie urządzeń od zasilania.",
+      "source": {
+        "doc": "poradnik",
+        "where": "s. 33, blackout",
+        "quote": "Odłącz wszystkie urządzenia elektryczne od zasilania."
+      }
+    },
+    {
+      "id": "tech-fridge",
+      "incidentType": "technical",
+      "question": "Nie ma prądu. Jak dłużej utrzymać chłód w lodówce?",
+      "answers": [
+        "Rzadziej ją otwierać",
+        "Zostawić otwarte drzwi",
+        "Włożyć do niej ciepłe potrawy"
+      ],
+      "correct": 0,
+      "explanation": "Ograniczenie otwierania lodówki i zamrażarki pozwala dłużej utrzymać niską temperaturę.",
+      "source": {
+        "doc": "poradnik",
+        "where": "s. 33, blackout",
+        "quote": "Ogranicz otwieranie lodówki i zamrażarki"
+      }
+    },
+    {
+      "id": "tech-water",
+      "incidentType": "technical",
+      "question": "Ile wody dziennie na osobę przygotować na wypadek długiej przerwy w prądzie?",
+      "answers": ["Co najmniej 3 litry", "Pół litra", "Jedną szklankę"],
+      "correct": 0,
+      "explanation": "Zapas powinien wynosić minimum 3 litry wody na osobę dziennie.",
+      "source": {
+        "doc": "poradnik",
+        "where": "s. 33, blackout",
+        "quote": "wody (min. 3 litry dziennie na osobę)"
+      }
+    }
+  ]
+}

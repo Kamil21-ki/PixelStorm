@@ -20,6 +20,9 @@ import { TutorialOverlay } from '../ui/TutorialOverlay.js';
 import { GameSettings } from '../systems/GameSettings.js';
 import { SettingsApplier } from '../ui/SettingsApplier.js';
 import { SettingsPanel } from '../ui/SettingsPanel.js';
+import { LessonSession } from '../systems/LessonSession.js';
+import { LessonPanel } from '../ui/LessonPanel.js';
+import { downloadText } from '../core/saveFile.js';
 
 async function loadCityMap(key) {
   const source = getMapSource(key);
@@ -98,6 +101,18 @@ export class BootScene extends Phaser.Scene {
     this.registry.set('settingsUi', { applier, panel });
   }
 
+  // Tryb lekcji: sesja (osobny zapis) i okno nauczyciela.
+  createLesson(data) {
+    const session = new LessonSession({
+      storage: globalThis.localStorage ?? null,
+      cfg: data.balance.quiz,
+      bus: eventBus,
+    });
+    const exportCsv = () => downloadText(session.fileName(), session.csv(data.balance.telemetry));
+    const panel = new LessonPanel({ bus: eventBus, session, onExport: exportCsv });
+    this.registry.set('lesson', { session, panel, exportCsv });
+  }
+
   // Samouczek żyje przez całą grę (dymek działa też na ekranie oceny); startuje go scena City.
   createTutorial(data) {
     const campaign = this.registry.get('campaign');
@@ -117,6 +132,7 @@ export class BootScene extends Phaser.Scene {
       this.registry.set('data', data);
       this.registry.set('shifts', loadShifts());
       this.createSettings(data);
+      this.createLesson(data);
       await this.loadCampaign(data);
       await this.loadShiftSave();
       const scores = new Leaderboard({

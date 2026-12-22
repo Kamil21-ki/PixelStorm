@@ -159,6 +159,13 @@ export class Campaign {
     return { ok: true };
   }
 
+  // Premia za quiz w trybie lekcji.
+  awardQuiz(amount) {
+    if (amount <= 0) return;
+    this.changeBudget(amount, 'quiz');
+    this.onChange(this.state);
+  }
+
   // Zapisuje wynik dyżuru i dolicza budżet. result: wynik ShiftRunner (stars, report).
   // Powtórka ukończonego dyżuru i dyżur niezaliczony płacą ułamek (replayFraction).
   // -> { earned, reduced, stars, recordBroken }.

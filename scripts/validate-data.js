@@ -17,6 +17,7 @@ import { validateResources } from '../src/systems/ResourceLogic.js';
 import { validateZones } from '../src/world/zones.js';
 import { validateMassEvents } from '../src/systems/MassEvents.js';
 import { validateCivilianTraffic } from '../src/systems/CivilianLogic.js';
+import { validateQuiz } from '../src/systems/Quiz.js';
 import { validateRiskModel } from '../src/systems/RiskModel.js';
 import { CityMap } from '../src/world/CityMap.js';
 
@@ -50,6 +51,12 @@ function checkShifts(data) {
     (t.hiddenAttributes ?? []).map((a) => a.id),
   );
   const depots = map.depots.map((d) => d.service);
+  problems.push(
+    ...validateQuiz(data.quiz, {
+      types: Object.keys(data.incidents.types),
+      count: data.balance.quiz.questionsPerShift,
+    }),
+  );
   problems.push(...validateDrones(data.drones, attributeIds, depots));
   problems.push(...validateEndless(data.balance.endless, data.incidents.templates));
   problems.push(...validateResources(data.vehicles, data.balance.resources));

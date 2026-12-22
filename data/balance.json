@@ -1,4 +1,5 @@
 {
+  "quiz": { "questionsPerShift": 3, "budgetPerCorrect": 200, "maxRecords": 200 },
   "greenWaveTimeReduction": 0.4,
   "minigameDurationSec": {
     "min": 15,
