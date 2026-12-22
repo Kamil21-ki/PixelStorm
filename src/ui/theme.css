@@ -1551,3 +1551,26 @@ body.is-minigame .tutorial {
 body.reduce-flicker .tutorial__spot {
   animation: none;
 }
+
+/* Tryb bez końca: licznik strat i nazwa gracza na ekranie wyniku. */
+.stat[hidden] {
+  display: none;
+}
+
+.score-name {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  gap: 8px;
+  transform: translate(-50%, -50%);
+}
+
+.score-name__input {
+  width: 16ch;
+  padding: 6px 10px;
+  border: 1px solid #3ddc97;
+  border-radius: 6px;
+  background: #121a2b;
+  color: #e6ecff;
+  font: inherit;
+}

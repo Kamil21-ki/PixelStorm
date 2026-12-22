@@ -2,16 +2,17 @@ import Phaser from 'phaser';
 import { ACCENT_COLOR, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS } from '../core/config.js';
 import { EventBus } from '../core/EventBus.js';
 import { eventBus } from '../core/index.js';
+import { dateKey } from '../core/dailySeed.js';
 import { checkResume } from '../systems/ShiftResume.js';
 import { MENU_IDS, continueTarget, mainMenuItems } from './mainMenuModel.js';
 import { MENU_COLORS, addButton, addConfirm, addText } from './menuWidgets.js';
 
 const BUTTON_WIDTH = 520;
-const BUTTON_HEIGHT = 62;
-const BUTTON_GAP = 12;
-const LIST_TOP = 210;
+const BUTTON_HEIGHT = 54;
+const BUTTON_GAP = 8;
+const LIST_TOP = 200;
 
-// Menu główne: Kontynuuj, Nowa kampania, Wybór dyżuru, Ustawienia, Wyjście.
+// Menu główne: kampania, tryb bez końca, wyzwanie dnia, ustawienia, wyjście.
 export class MenuScene extends Phaser.Scene {
   constructor() {
     super(SCENE_KEYS.MENU);
@@ -39,7 +40,7 @@ export class MenuScene extends Phaser.Scene {
       shifts: this.shifts,
       progress: this.campaign.progress,
     });
-    this.items = mainMenuItems({ target: this.target, canQuit: true });
+    this.items = mainMenuItems({ target: this.target, canQuit: true, today: dateKey() });
     this.buttons = this.items.map((item, i) => this.addItem(item, i, cx));
     this.selected = this.items.findIndex((i) => i.enabled);
     this.refreshSelection();
@@ -85,9 +86,9 @@ export class MenuScene extends Phaser.Scene {
       onClick: () => this.activate(item),
     });
     const color = item.enabled ? undefined : MENU_COLORS.muted;
-    const labelY = item.hint ? y - 12 : y;
+    const labelY = item.hint ? y - 10 : y;
     addText(this, cx, labelY, item.label, 24, color).setOrigin(0.5);
-    if (item.hint) addText(this, cx, y + 16, item.hint, 15, MENU_COLORS.muted).setOrigin(0.5);
+    if (item.hint) addText(this, cx, y + 14, item.hint, 14, MENU_COLORS.muted).setOrigin(0.5);
     return bg;
   }
 
@@ -118,6 +119,8 @@ export class MenuScene extends Phaser.Scene {
       [MENU_IDS.CONTINUE]: () => this.continueGame(),
       [MENU_IDS.NEW_CAMPAIGN]: () => this.askNewCampaign(),
       [MENU_IDS.SHIFTS]: () => this.scene.start(SCENE_KEYS.SHIFT_SELECT),
+      [MENU_IDS.ENDLESS]: () => this.startChallenge(MENU_IDS.ENDLESS),
+      [MENU_IDS.DAILY]: () => this.startChallenge(MENU_IDS.DAILY),
       [MENU_IDS.SETTINGS]: () => eventBus.emit('settings:open', { opener: this.game.canvas }),
       [MENU_IDS.CREDITS]: () => this.scene.start(SCENE_KEYS.CREDITS),
       [MENU_IDS.QUIT]: () => this.quit(),
@@ -157,6 +160,10 @@ export class MenuScene extends Phaser.Scene {
       return;
     }
     this.scene.start(SCENE_KEYS.CITY, { shiftId: target.shift.id, resume: loaded.state });
+  }
+
+  startChallenge(challenge) {
+    this.scene.start(SCENE_KEYS.CITY, { challenge });
   }
 
   askNewCampaign() {

@@ -67,6 +67,8 @@ describe('menu główne: Kontynuuj', () => {
       'continue',
       'newCampaign',
       'shifts',
+      'endless',
+      'daily',
       'settings',
       'quit',
     ]);

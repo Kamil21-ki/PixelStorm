@@ -22,6 +22,10 @@ export class TopBar {
       box.append(el('span', 'stat__label', label), value);
       return box;
     };
+    this.mode = null; // tryb bez końca / wyzwanie dnia
+    this.lossValue = el('span', 'stat__value', '0');
+    this.lossStat = stat('Straty', this.lossValue, 'stat--losses');
+    this.lossStat.hidden = true;
 
     this.indicator = el('div', 'speed-indicator');
     this.indicator.setAttribute('role', 'status');
@@ -52,6 +56,7 @@ export class TopBar {
       stat('Czas dyżuru', this.clockValue, 'stat--clock'),
       stat('Budżet', this.budgetValue, 'stat--budget'),
       stat('Punkty', this.scoreValue, 'stat--score'),
+      this.lossStat,
       this.indicator,
       controls,
       menuBtn,
@@ -66,6 +71,8 @@ export class TopBar {
         'budget:changed',
         ({ total }) => (this.budgetValue.textContent = `${formatNumber(total)} zł`),
       ],
+      ['shift:started', ({ mode }) => (this.mode = mode ?? null)],
+      ['endless:status', (s) => this.showLosses(s)],
       ['minigame:start', () => this.setBlocked(true)],
       ['minigame:end', () => this.setBlocked(false)],
     ];
@@ -74,13 +81,17 @@ export class TopBar {
   }
 
   leave() {
-    if (
-      window.confirm(
-        'Wyjść do menu? Dyżur zostanie zapisany i będzie można go kontynuować (nie dotyczy samouczka).',
-      )
-    ) {
+    const question = this.mode
+      ? 'Wyjść do menu? Ta próba przepadnie i nie trafi do tabeli wyników.'
+      : 'Wyjść do menu? Dyżur zostanie zapisany i będzie można go kontynuować (nie dotyczy samouczka).';
+    if (window.confirm(question)) {
       this.bus.emit('ui:menu-request', {});
     }
+  }
+
+  showLosses({ losses, limit }) {
+    this.lossStat.hidden = false;
+    this.lossValue.textContent = `${formatNumber(losses)} / ${formatNumber(limit)}`;
   }
 
   setBlocked(blocked) {
