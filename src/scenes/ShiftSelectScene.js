@@ -4,10 +4,13 @@ import { eventBus } from '../core/index.js';
 import { MENU_COLORS, addButton, addConfirm, addText, starString } from './menuWidgets.js';
 import { bindingLabel, onBinding } from './keys.js';
 
-const ROW_HEIGHT = 64;
+const ROW_HEIGHT = 52;
 const ROW_WIDTH = 760;
-const ROW_GAP = 8;
-const LIST_TOP = 190;
+const ROW_GAP = 6;
+const LIST_TOP = 188; // środek pierwszego wiersza
+const VISIBLE_ROWS = 7; // dłuższa lista (dyżury z edytora) się przewija
+const BUTTON_WIDTH = 390;
+const BUTTON_Y = GAME_HEIGHT - 90;
 
 // Wybór dyżuru (zablokowane do ukończenia poprzedniego), samouczek i rozwój centrum.
 // Zapis dyżuru w toku: start innego dyżuru go usuwa (po potwierdzeniu), a rozwój centrum
@@ -37,19 +40,28 @@ export class ShiftSelectScene extends Phaser.Scene {
       (s, i) => this.unlocked[i] && !this.progress.isCompleted(s.id),
     );
     this.selected = firstOpen >= 0 ? firstOpen : 0;
+    this.first = 0;
     this.rows = shifts.map((s, i) => this.addRow(s, i, cx));
+    this.more = addText(this, cx + ROW_WIDTH / 2 + 16, LIST_TOP, '', 18, MENU_COLORS.muted);
     this.refreshSelection();
 
-    const button = (y, label, onClick, enabled = true) =>
-      addButton(this, { x: cx, y, width: 460, height: 48, label, size: 18, enabled, onClick });
-    button(GAME_HEIGHT - 220, 'Ustawienia (O)', () => this.openSettings());
-    button(
-      GAME_HEIGHT - 160,
-      campaign.tutorialDone ? 'Powtórz samouczek (T)' : 'Samouczek (T)',
-      () => this.startTutorial(tutorial.data.shiftId),
+    const button = (column, label, onClick, enabled = true) =>
+      addButton(this, {
+        x: cx + column * (BUTTON_WIDTH + ROW_GAP),
+        y: BUTTON_Y,
+        width: BUTTON_WIDTH,
+        height: 48,
+        label,
+        size: 16,
+        enabled,
+        onClick,
+      });
+    button(-1, 'Ustawienia (O)', () => this.openSettings());
+    button(0, campaign.tutorialDone ? 'Powtórz samouczek (T)' : 'Samouczek (T)', () =>
+      this.startTutorial(tutorial.data.shiftId),
     );
     button(
-      GAME_HEIGHT - 100,
+      1,
       saved
         ? 'Rozwój centrum zablokowany: dyżur w toku'
         : `Rozwój centrum (U) · ${campaign.budget.toLocaleString('pl-PL')} zł`,
@@ -75,14 +87,15 @@ export class ShiftSelectScene extends Phaser.Scene {
     kb.on('keydown-O', () => this.openSettings());
     kb.on('keydown-UP', () => this.move(-1));
     kb.on('keydown-DOWN', () => this.move(1));
+    this.input.on('wheel', (_p, _over, _dx, dy) => this.scroll(Math.sign(dy)));
     kb.on('keydown-ENTER', () => this.start(this.selected));
     onBinding(this, 'close', () => this.back(), { once: true });
   }
 
   addRow(shift, i, cx) {
-    const y = LIST_TOP + i * (ROW_HEIGHT + ROW_GAP);
+    const y = LIST_TOP;
     const open = this.unlocked[i];
-    const { bg } = addButton(this, {
+    const { bg, text } = addButton(this, {
       x: cx,
       y,
       width: ROW_WIDTH,
@@ -92,18 +105,19 @@ export class ShiftSelectScene extends Phaser.Scene {
       onClick: () => this.start(i),
     });
     const color = open ? undefined : MENU_COLORS.muted;
-    addText(this, cx - ROW_WIDTH / 2 + 24, y, String(shift.order), 28, color).setOrigin(0, 0.5);
-    addText(this, cx - ROW_WIDTH / 2 + 80, y, shift.name, 24, color).setOrigin(0, 0.5);
+    const left = cx - ROW_WIDTH / 2;
+    const number = addText(this, left + 24, y, String(shift.order), 26, color).setOrigin(0, 0.5);
+    const name = addText(this, left + 80, y, shift.name, 22, color).setOrigin(0, 0.5);
     const right = open ? starString(this.progress.stars(shift.id)) : 'Zablokowany';
-    addText(
+    const status = addText(
       this,
       cx + ROW_WIDTH / 2 - 24,
       y,
       right,
-      open ? 28 : 18,
+      open ? 26 : 18,
       open ? ACCENT_COLOR : MENU_COLORS.muted,
     ).setOrigin(1, 0.5);
-    return bg;
+    return { bg, parts: [bg, text, number, name, status] };
   }
 
   move(step) {
@@ -116,8 +130,30 @@ export class ShiftSelectScene extends Phaser.Scene {
     this.refreshSelection();
   }
 
+  // Kółko myszy przewija sam widok (także po zablokowanych dyżurach).
+  scroll(step) {
+    if (this.modal) return;
+    this.first += step;
+    this.layoutRows();
+  }
+
+  layoutRows() {
+    const last = Math.max(0, this.rows.length - VISIBLE_ROWS);
+    this.first = Phaser.Math.Clamp(this.first, 0, last);
+    this.rows.forEach(({ parts }, i) => {
+      const slot = i - this.first;
+      const visible = slot >= 0 && slot < VISIBLE_ROWS;
+      const y = LIST_TOP + slot * (ROW_HEIGHT + ROW_GAP);
+      for (const part of parts) part.setY(y).setVisible(visible);
+    });
+    this.more.setText([this.first > 0 ? '▲' : '', this.first < last ? '▼' : ''].join(' ').trim());
+  }
+
   refreshSelection() {
-    this.rows.forEach((bg, i) => {
+    // Zaznaczony wiersz zawsze w widoku.
+    this.first = Phaser.Math.Clamp(this.first, this.selected - VISIBLE_ROWS + 1, this.selected);
+    this.layoutRows();
+    this.rows.forEach(({ bg }, i) => {
       const open = this.unlocked[i];
       bg.setStrokeStyle(i === this.selected ? 4 : 2, open ? 0x3ddc97 : 0x2b3853);
     });
