@@ -1,20 +1,39 @@
 import Phaser from 'phaser';
 import { MAP_COLORS as C } from '../../core/config.js';
 import { assets } from '../../core/Assets.js';
-import { ATLAS_KEY, NEIGHBORS, hasAtlas, tileHash } from './atlas.js';
+import { ATLAS_KEY, NEIGHBORS, hasAtlas, hasFrame, tileHash } from './atlas.js';
 
 const MAP_BAKE_MAX_TEXTURE_PX = 4096;
 const WATER_FRAMES = 4;
 const WATER_FRAME_MS = 450;
 const TREE_CHANCE_PERCENT = 24;
 const GLOW_COLOR = 0xffc878;
+// Portal tunelu: [dx, dy, klatka]. (dx, dy) = kierunek od portalu do pierwszego kafla tunelu.
+const PORTAL_FRAMES = [
+  [0, 1, 'n'],
+  [0, -1, 's'],
+  [1, 0, 'w'],
+  [-1, 0, 'e'],
+];
 
 // Rysuje mapę z atlasu grafik (pixel art); bez atlasu - zastępczo kształtami Graphics.
 export class CityMapRenderer {
-  constructor(scene, map) {
+  // zones (ZoneMap, opcjonalnie): strefy z data/zones.json nadają wygląd kaflom mapy
+  // (hale przemysłowe, tunel z portalami) bez zmiany formatu mapy.
+  constructor(scene, map, { zones = null } = {}) {
     this.scene = scene;
     this.map = map;
     this.ts = map.tileSize;
+    this.zones = zones;
+  }
+
+  zoneKindAt(x, y) {
+    return this.zones?.zoneAt(x, y)?.kind ?? null;
+  }
+
+  // Pierwsza klatka, która istnieje w atlasie (brak grafiki strefy -> zwykły kafel).
+  firstFrame(...frames) {
+    return frames.find((f) => f && hasFrame(this.scene, f)) ?? frames.at(-1);
   }
 
   draw() {
@@ -101,17 +120,49 @@ export class CityMapRenderer {
       const road = map.getRoad(x, y);
       if (!road) return;
       const mask = this.neighborMask(x, y, (nx, ny) => Boolean(map.getRoad(nx, ny)));
-      this.tileImage(x, y, `road.${road.roadType}.m${mask}`);
+      const tunnel = this.zoneKindAt(x, y) === 'tunnel' ? `road.tunnel.m${mask}` : null;
+      this.tileImage(x, y, this.firstFrame(tunnel, `road.${road.roadType}.m${mask}`));
     });
+    this.drawTunnelPortals();
     this.eachTile((x, y) => {
       const b = map.getBuilding(x, y);
       if (!b) return;
-      const mask = this.neighborMask(x, y, (nx, ny) => map.getBuilding(nx, ny)?.kind === b.kind);
-      this.tileImage(x, y, `bld.${b.kind}.m${mask}.v${tileHash(x, y) % 2}`);
+      const industrial = this.zoneKindAt(x, y) === 'industrial';
+      const mask = this.neighborMask(x, y, (nx, ny) => {
+        const nb = map.getBuilding(nx, ny);
+        if (!nb) return false;
+        return industrial
+          ? this.zoneKindAt(nx, ny) === 'industrial'
+          : nb.kind === b.kind && this.zoneKindAt(nx, ny) !== 'industrial';
+      });
+      const variant = tileHash(x, y) % 2;
+      this.tileImage(
+        x,
+        y,
+        this.firstFrame(
+          industrial && `bld.industrial.m${mask}.v${variant}`,
+          `bld.${b.kind}.m${mask}.v${variant}`,
+        ),
+      );
     });
     this.drawTrees();
     this.bakeStaticTiles();
     this.startWaterAnimation();
+  }
+
+  // Portale tunelu: nadproże na pierwszym kaflu tunelu od strony wjazdu.
+  drawTunnelPortals() {
+    for (const zone of this.zones?.zones ?? []) {
+      if (zone.kind !== 'tunnel') continue;
+      for (const portal of zone.portals ?? []) {
+        for (const [dx, dy, dir] of PORTAL_FRAMES) {
+          const x = portal.x + dx;
+          const y = portal.y + dy;
+          const frame = this.firstFrame(`deco.portal.${dir}`);
+          if (frame && this.zones.zoneAt(x, y) === zone) this.tileImage(x, y, frame);
+        }
+      }
+    }
   }
 
   drawTrees() {

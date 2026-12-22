@@ -41,6 +41,7 @@ import { MinigameDebugPanel } from '../ui/MinigameDebugPanel.js';
 import { CameraMarker } from './city/CameraMarker.js';
 import { CameraPreviews } from './city/CameraPreviews.js';
 import { CityMapRenderer } from './city/CityMapRenderer.js';
+import { ZoneMap } from '../world/zones.js';
 import { DispatcherFilter } from './city/DispatcherFilter.js';
 import { FireRenderer } from './city/FireRenderer.js';
 import { HeatOverlay } from './city/HeatOverlay.js';
@@ -86,7 +87,9 @@ export class CityScene extends Phaser.Scene {
     const ts = this.map.tileSize;
     this.cameras.main.setBackgroundColor(MAP_COLORS.background);
 
-    this.mapRenderer = new CityMapRenderer(this, this.map);
+    this.mapRenderer = new CityMapRenderer(this, this.map, {
+      zones: new ZoneMap(this.registry.get('data').zones),
+    });
     this.mapRenderer.onBaseDrawn = () => this.createDispatcherFilter();
     this.mapRenderer.draw();
     this.createFxLayers();
