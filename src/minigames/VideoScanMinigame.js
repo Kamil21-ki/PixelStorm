@@ -6,6 +6,7 @@ import {
   VIDEOSCAN_UI,
 } from '../core/config.js';
 import { createSeededRng } from '../core/seededRng.js';
+import { ATLAS_KEY, hasFrame } from '../scenes/city/atlas.js';
 import { SCAN_VERDICTS as V } from '../systems/VideoScanLogic.js';
 import { VideoScanSession } from '../systems/VideoScanSession.js';
 import { MinigameBase } from './MinigameBase.js';
@@ -39,6 +40,9 @@ export class VideoScanMinigame extends MinigameBase {
     });
     this.depthBase = MINIGAME_UI.depth + 1;
     this.gfx = this.add.graphics().setDepth(this.depthBase);
+    this.sprites = this.add.container(0, 0).setDepth(this.depthBase + 0.5);
+    this.objectIcons = new Map(); // id obiektu -> obraz ikony
+    this.carImages = [];
     this.layer = this.add.container(0, 0).setDepth(this.depthBase + 1);
     this.boxes = new Map(); // id obiektu -> { hit, label }
     this.selectedId = null;
@@ -189,6 +193,7 @@ export class VideoScanMinigame extends MinigameBase {
       .lineBetween(x, y + h * 0.5, x + w, y + h * 0.5)
       .lineBetween(x + w * 0.5, y, x + w * 0.5, y + h);
     for (const [i, v] of this.session.scene.vehicles.entries()) {
+      if (this.drawCarSprite(i, v)) continue;
       const vw = v.horizontal ? UI.vehicle.long : UI.vehicle.short;
       const vh = v.horizontal ? UI.vehicle.short : UI.vehicle.long;
       g.fillStyle(UI.vehicle.colors[i % UI.vehicle.colors.length], 1).fillRect(
@@ -203,6 +208,36 @@ export class VideoScanMinigame extends MinigameBase {
     this.drawScanline();
   }
 
+  // Auto na skrzyżowaniu jako sprite (mg.car.N, obrócony dla pionowych); false = rysuj prostokąt.
+  drawCarSprite(i, v) {
+    const frame = `mg.car.${(i % UI.vehicle.colors.length) + 1}`;
+    if (!hasFrame(this, frame)) return false;
+    let img = this.carImages[i];
+    if (!img) {
+      img = this.add
+        .image(0, 0, ATLAS_KEY, frame)
+        .setDisplaySize(UI.vehicle.long, UI.vehicle.short);
+      this.sprites.add(img);
+      this.carImages[i] = img;
+    }
+    const { x, y, w, h } = UI.view;
+    img.setPosition(x + v.x * w, y + v.y * h).setAngle(v.horizontal ? 0 : 90);
+    return true;
+  }
+
+  // Ikona obiektu (mg.obj.<klasa>); null, gdy brak grafiki -> kolorowe kółko.
+  objectIcon(o) {
+    const frame = `mg.obj.${o.lookalike}`;
+    if (!hasFrame(this, frame)) return null;
+    let img = this.objectIcons.get(o.id);
+    if (!img) {
+      img = this.add.image(0, 0, ATLAS_KEY, frame).setDisplaySize(UI.objectIconPx, UI.objectIconPx);
+      this.sprites.add(img);
+      this.objectIcons.set(o.id, img);
+    }
+    return img;
+  }
+
   // Obiekt widać jako sobowtór (kolorowy znacznik); ramka AI nakłada się z niepewnością.
   drawObjects() {
     const { x, y, w, h } = UI.view;
@@ -214,11 +249,17 @@ export class VideoScanMinigame extends MinigameBase {
       const cx = x + o.x * w;
       const cy = y + o.y * h;
       const color = toInt(this.cfg.classes[o.lookalike].color);
-      g.fillStyle(color, 0.85).fillCircle(
-        cx,
-        cy,
-        UI.objectRadius + (flicker && o.lookalike === 'sparks' ? 3 : 0),
-      );
+      const icon = this.objectIcon(o);
+      if (icon) {
+        const pulse = flicker && o.lookalike === 'sparks' ? 1.12 : 1;
+        icon.setPosition(cx, cy).setScale(pulse * (UI.objectIconPx / icon.frame.realWidth));
+      } else {
+        g.fillStyle(color, 0.85).fillCircle(
+          cx,
+          cy,
+          UI.objectRadius + (flicker && o.lookalike === 'sparks' ? 3 : 0),
+        );
+      }
       const selected = o.id === this.selectedId;
       const edge = box.verdictColor ?? (selected ? UI.selected : UI.box);
       g.lineStyle(selected ? 4 : 2, edge, 1).strokeRect(

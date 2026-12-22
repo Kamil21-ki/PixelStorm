@@ -1,5 +1,6 @@
 import { ACCENT_COLOR, FONT_FAMILY, MINIGAME_UI, RESCUE_UI, TEXT_COLOR } from '../core/config.js';
 import { createSeededRng } from '../core/seededRng.js';
+import { ATLAS_KEY, hasFrame } from '../scenes/city/atlas.js';
 import { RESCUE_PHASES as P, buildScenario } from '../systems/RescueLogic.js';
 import { RescueSession } from '../systems/RescueSession.js';
 import { MinigameBase } from './MinigameBase.js';
@@ -47,13 +48,28 @@ export class RescueMinigame extends MinigameBase {
     this.bodyH = UI.bodyWidthPx;
     this.bodyW = this.bodyH * this.vehicle.length;
     this.depthBase = MINIGAME_UI.depth + 1;
-    this.gfx = this.add.graphics().setDepth(this.depthBase);
+    // Tło i nadwozie (bg) -> sprite wraku -> oznaczenia i koła (gfx).
+    this.bg = this.add.graphics().setDepth(this.depthBase);
+    this.gfx = this.add.graphics().setDepth(this.depthBase + 0.5);
+    this.wreck = this.createWreckSprite();
     this.layer = this.add.container(0, 0).setDepth(this.depthBase + 1);
     this.groups = { [P.RECON]: [], [P.SAFETY]: [], [P.CUT]: [] };
     this.shownPhase = null;
     this.buildSidePanel();
     this.buildInput();
     this.refreshSidePanel();
+  }
+
+  // Sprite wraku z góry (mg.vehicle.<typ>); gdy go brak, nadwozie rysuje Graphics.
+  createWreckSprite() {
+    const frame = `mg.vehicle.${this.session.scenario.typeId}`;
+    if (!hasFrame(this, frame)) return null;
+    const tl = this.toScreen({ x: 0, y: 0 });
+    return this.add
+      .image(tl.x, tl.y, ATLAS_KEY, frame)
+      .setOrigin(0, 0)
+      .setDisplaySize(this.bodyW, this.bodyH)
+      .setDepth(this.depthBase + 0.25);
   }
 
   // ---- układ współrzędnych nadwozia ----
@@ -251,8 +267,9 @@ export class RescueMinigame extends MinigameBase {
 
   draw() {
     const s = this.session;
-    const g = this.gfx;
+    const g = this.bg;
     const { x, y, w, h } = UI.view;
+    this.gfx.clear();
     g.clear();
     g.fillStyle(UI.side.fill, UI.side.alpha).fillRect(
       UI.side.x - UI.side.pad,
@@ -272,8 +289,11 @@ export class RescueMinigame extends MinigameBase {
     const g = this.gfx;
     const tl = this.toScreen({ x: 0, y: 0 });
     const color = Number.parseInt(this.vehicle.color.slice(1), 16);
-    g.fillStyle(color, 1).fillRoundedRect(tl.x, tl.y, this.bodyW, this.bodyH, 22);
-    g.lineStyle(3, 0x0b0f1a, 1).strokeRoundedRect(tl.x, tl.y, this.bodyW, this.bodyH, 22);
+    if (!this.wreck) {
+      const bg = this.bg;
+      bg.fillStyle(color, 1).fillRoundedRect(tl.x, tl.y, this.bodyW, this.bodyH, 22);
+      bg.lineStyle(3, 0x0b0f1a, 1).strokeRoundedRect(tl.x, tl.y, this.bodyW, this.bodyH, 22);
+    }
     // Uszkodzenia: ciemne plamy zgniotu.
     for (const d of this.session.scenario.damage) {
       const c = this.toScreen(d);
@@ -285,13 +305,15 @@ export class RescueMinigame extends MinigameBase {
       );
     }
     // Szyby / kabina.
-    g.fillStyle(0x0b0f1a, 0.35).fillRoundedRect(
-      tl.x + this.bodyW * 0.12,
-      tl.y + this.bodyH * 0.18,
-      this.bodyW * 0.76,
-      this.bodyH * 0.64,
-      12,
-    );
+    if (!this.wreck) {
+      g.fillStyle(0x0b0f1a, 0.35).fillRoundedRect(
+        tl.x + this.bodyW * 0.12,
+        tl.y + this.bodyH * 0.18,
+        this.bodyW * 0.76,
+        this.bodyH * 0.64,
+        12,
+      );
+    }
     for (const wheel of this.vehicle.wheels) {
       const c = this.toScreen(wheel);
       const chocked = this.session.chocks.has(wheel.id);

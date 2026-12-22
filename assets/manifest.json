@@ -550,6 +550,472 @@
         "shape": "vehicle",
         "color": "civ.4"
       }
+    },
+    "mg.vehicle.car": {
+      "frame": {
+        "w": 144,
+        "h": 60
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "placeholder": {
+        "shape": "vehicle",
+        "color": "ink"
+      }
+    },
+    "mg.vehicle.van": {
+      "frame": {
+        "w": 162,
+        "h": 60
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "placeholder": {
+        "shape": "vehicle",
+        "color": "ink"
+      }
+    },
+    "mg.vehicle.truck": {
+      "frame": {
+        "w": 114,
+        "h": 60
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "placeholder": {
+        "shape": "vehicle",
+        "color": "ink"
+      }
+    },
+    "mg.obj.victim": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "placeholder": {
+        "shape": "disc",
+        "color": "ink"
+      }
+    },
+    "mg.obj.fuelLeak": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "placeholder": {
+        "shape": "disc",
+        "color": "ink"
+      }
+    },
+    "mg.obj.fire": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "placeholder": {
+        "shape": "disc",
+        "color": "ink"
+      }
+    },
+    "mg.obj.sparks": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "placeholder": {
+        "shape": "disc",
+        "color": "ink"
+      }
+    },
+    "mg.obj.none": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "placeholder": {
+        "shape": "disc",
+        "color": "ink"
+      }
+    },
+    "mg.car.1": {
+      "frame": {
+        "w": 46,
+        "h": 24
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "placeholder": {
+        "shape": "vehicle",
+        "color": "ink"
+      }
+    },
+    "mg.car.2": {
+      "frame": {
+        "w": 46,
+        "h": 24
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "placeholder": {
+        "shape": "vehicle",
+        "color": "ink"
+      }
+    },
+    "mg.car.3": {
+      "frame": {
+        "w": 46,
+        "h": 24
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "placeholder": {
+        "shape": "vehicle",
+        "color": "ink"
+      }
+    },
+    "mg.flame.0": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "placeholder": {
+        "shape": "glow",
+        "color": "ink"
+      }
+    },
+    "mg.flame.1": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "placeholder": {
+        "shape": "glow",
+        "color": "ink"
+      }
+    },
+    "mg.flame.2": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "placeholder": {
+        "shape": "glow",
+        "color": "ink"
+      }
+    },
+    "unit.drone.a": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.9,
+      "placeholder": {
+        "shape": "particle",
+        "color": "ink"
+      }
+    },
+    "unit.drone.b": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 0.9,
+      "placeholder": {
+        "shape": "particle",
+        "color": "ink"
+      }
+    },
+    "road.highway.m0": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 1,
+      "placeholder": {
+        "shape": "box",
+        "color": "ink"
+      }
+    },
+    "road.highway.m1": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 1,
+      "placeholder": {
+        "shape": "box",
+        "color": "ink"
+      }
+    },
+    "road.highway.m2": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 1,
+      "placeholder": {
+        "shape": "box",
+        "color": "ink"
+      }
+    },
+    "road.highway.m3": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 1,
+      "placeholder": {
+        "shape": "box",
+        "color": "ink"
+      }
+    },
+    "road.highway.m4": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 1,
+      "placeholder": {
+        "shape": "box",
+        "color": "ink"
+      }
+    },
+    "road.highway.m5": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 1,
+      "placeholder": {
+        "shape": "box",
+        "color": "ink"
+      }
+    },
+    "road.highway.m6": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 1,
+      "placeholder": {
+        "shape": "box",
+        "color": "ink"
+      }
+    },
+    "road.highway.m7": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 1,
+      "placeholder": {
+        "shape": "box",
+        "color": "ink"
+      }
+    },
+    "road.highway.m8": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 1,
+      "placeholder": {
+        "shape": "box",
+        "color": "ink"
+      }
+    },
+    "road.highway.m9": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 1,
+      "placeholder": {
+        "shape": "box",
+        "color": "ink"
+      }
+    },
+    "road.highway.m10": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 1,
+      "placeholder": {
+        "shape": "box",
+        "color": "ink"
+      }
+    },
+    "road.highway.m11": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 1,
+      "placeholder": {
+        "shape": "box",
+        "color": "ink"
+      }
+    },
+    "road.highway.m12": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 1,
+      "placeholder": {
+        "shape": "box",
+        "color": "ink"
+      }
+    },
+    "road.highway.m13": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 1,
+      "placeholder": {
+        "shape": "box",
+        "color": "ink"
+      }
+    },
+    "road.highway.m14": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 1,
+      "placeholder": {
+        "shape": "box",
+        "color": "ink"
+      }
+    },
+    "road.highway.m15": {
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tiles": 1,
+      "placeholder": {
+        "shape": "box",
+        "color": "ink"
+      }
     }
   },
   "audio": {

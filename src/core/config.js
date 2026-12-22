@@ -159,6 +159,7 @@ export const VIDEOSCAN_UI = {
   edge: 0x4a5878,
   vehicle: { long: 46, short: 24, colors: [0x8a96b0, 0xc9d1e6, 0x6b7a99] },
   objectRadius: 11,
+  objectIconPx: 32, // ikona obiektu (sprite) zamiast kółka
   boxHalf: 24,
   box: 0x4aa8ff,
   selected: 0xffffff,
