@@ -16,6 +16,8 @@ z licencją; `do potwierdzenia` - autor musi uzupełnić przed złożeniem pracy
 | `sprites/nexus.json`   | Opis klatek atlasu `nexus.png` (format Phaser „JSON hash")                              | jak `nexus.png`                                  | jak `nexus.png`                                                   | tak | 748d63b |
 | `sprites/fx.fire.png`  | Cząsteczka ognia 16x16                                                                  | jak `nexus.png`                                  | jak `nexus.png`                                                   | tak | 748d63b |
 | `sprites/fx.smoke.png` | Cząsteczka dymu 16x16                                                                   | jak `nexus.png`                                  | jak `nexus.png`                                                   | tak | 748d63b |
+| `sprites/fx.rain.png`  | Kafelkowalna warstwa deszczu 64x64 (bez szwu)                                           | jak `nexus.png`                                  | jak `nexus.png`                                                   | tak | 748d63b |
+| `sprites/fx.fog.png`   | Kafelkowalna warstwa mgły 128x128 (bez szwu)                                            | jak `nexus.png`                                  | jak `nexus.png`                                                   | tak | 748d63b |
 
 > Wiersze oparte o historię git (autor commitów, treść opisu commitu). Czy wygenerowano je modelem
 > graficznym, czy skryptem pisanym przez AI, historia nie rozstrzyga - dlatego w obu przypadkach

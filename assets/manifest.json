@@ -456,6 +456,7 @@
       }
     },
     "fx.rain": {
+      "file": "sprites/fx.rain.png",
       "standalone": true,
       "frame": {
         "w": 64,
@@ -473,6 +474,7 @@
       }
     },
     "fx.fog": {
+      "file": "sprites/fx.fog.png",
       "standalone": true,
       "frame": {
         "w": 128,
