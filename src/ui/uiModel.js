@@ -58,6 +58,18 @@ export const TRANSPORT_ERROR_LABELS = {
   unknownUnit: 'Nieznana jednostka.',
   unknownHospital: 'Nieznany szpital.',
 };
+export const PATROL_ERROR_LABELS = {
+  unknownArea: 'Nieznany kwartał.',
+  alreadyPatrolled: 'Ten kwartał ma już patrol.',
+  tooMany: 'Osiągnięto limit patroli prewencyjnych.',
+  noUnit: 'Brak wolnego radiowozu.',
+  noRoute: 'Brak przejazdu na miejsce.',
+};
+export const RISK_LEVEL_LABELS = {
+  high: { icon: '▲▲', label: 'wysokie' },
+  medium: { icon: '▲', label: 'podwyższone' },
+  low: { icon: '●', label: 'niskie' },
+};
 export const GREEN_WAVE_ERROR_LABELS = {
   unknownIntersection: 'Nieznane skrzyżowanie.',
   notOnRoute: 'Skrzyżowanie nie leży na trasie wozu.',

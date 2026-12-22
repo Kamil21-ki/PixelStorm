@@ -84,3 +84,17 @@ Wydarzenie: `type`, `name`, `zone: { name, rect: { x, y, w, h } }` (kafle mapy),
 Plan fal jest liczony raz przy budowie świata i trafia do zwykłego harmonogramu zgłoszeń, więc zapis dyżuru nie ma osobnego stanu
 (po wczytaniu `MassEventSystem.syncTo` uznaje za ogłoszone to, co minęło). Dyżur `06-wydarzenie-masowe` (koncert, 25 zgłoszeń w czterech
 falach przy 7 wozach) wymaga priorytetyzacji: poważne najpierw, drobne rozłożone między wolne jednostki.
+
+## Analityk AI (symulacja predykcyjna)
+
+`RiskModel` dzieli miasto na kwartały (`balance.riskModel.blockTiles` kafli) i liczy ryzyko z pięciu cech: historia zgłoszeń (telemetria
+dyżuru), pogoda, godzina dyżuru, czujniki IoT oraz wiek i palność zabudowy. Wagi, progi i parametry patrolu: `balance.riskModel`.
+To uproszczony model bez uczenia maszynowego i bez zewnętrznego API; panel w grze mówi to wprost. Jest deterministyczny: losowy składnik
+(szum "model czasem się myli") zależy tylko od ziarna dyżuru, kwartału i okresu odświeżenia (`refreshSec`).
+
+- Dyżur może mieć opcjonalne `startHour` (0-24, domyślnie `riskModel.defaultStartHour`); godzina płynie `secondsPerGameHour` s dyżuru na godzinę.
+- Wiek budynku wynika z rodzaju zabudowy (`riskModel.buildingAgeYears`), bo mapa Tiled nie ma pola wieku.
+- Patrol prewencyjny: najbliższy wolny radiowóz jedzie do kwartału i stoi `patrol.stationSec` s. Ryzyko kwartału spada o `patrol.riskReduction`;
+  zgłoszenie, które w tym czasie powstanie w kwartale, jest od razu wykryte i ma limit czasu x `patrol.timeLimitMultiplier` (trafne ostrzeżenie).
+  Patrol bez zgłoszenia to fałszywe ostrzeżenie: jednostka traci czas (statystyka `wastedUnitSec`).
+- Ulepszenia `ext-analyst-1`/`ext-analyst-2` (efekt `analystAccuracy`) zmniejszają szum modelu.

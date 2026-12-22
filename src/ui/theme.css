@@ -595,6 +595,69 @@ h3 {
   display: none;
 }
 
+/* Analityk AI (symulowany model ryzyka) */
+.analyst-panel {
+  flex: none;
+  max-height: 45%;
+  overflow-y: auto;
+  border-top: 1px solid var(--color-border);
+}
+
+.analyst-panel[hidden] {
+  display: none;
+}
+
+.analyst-panel__items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.analyst-panel__note,
+.analyst-panel__meta,
+.analyst-panel__stats,
+.analyst-panel__message,
+.analyst-risk__why,
+.analyst-risk__patrol {
+  margin: 0;
+  padding: 2px 10px;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
+.analyst-risk {
+  display: grid;
+  gap: 3px;
+  padding: 5px 10px;
+  border-top: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-info);
+}
+
+.analyst-risk[data-level='high'] {
+  border-left-color: var(--color-danger);
+}
+
+.analyst-risk[data-level='medium'] {
+  border-left-color: var(--color-warning);
+}
+
+.analyst-risk__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.analyst-risk__why,
+.analyst-risk__patrol {
+  padding: 0;
+}
+
+.analyst-risk__send:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 /* Szpitale i transport poszkodowanych */
 .hospital-panel {
   flex: none;

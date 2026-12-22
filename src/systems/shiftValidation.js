@@ -30,6 +30,11 @@ export function validateShift(shift, ctx) {
   if (!isNum(shift.durationSec) || shift.durationSec <= 0)
     add('durationSec', 'oczekiwano liczby sekund > 0');
   if (!isInt(shift.seed)) add('seed', 'oczekiwano liczby całkowitej (ziarno losowania)');
+  if (
+    shift.startHour !== undefined &&
+    !(isNum(shift.startHour) && shift.startHour >= 0 && shift.startHour < 24)
+  )
+    add('startHour', 'oczekiwano godziny startu dyżuru 0-24 (Analityk AI)');
 
   const districts = Array.isArray(shift.districts) ? shift.districts : null;
   if (!districts || districts.length === 0) add('districts', 'oczekiwano niepustej listy dzielnic');

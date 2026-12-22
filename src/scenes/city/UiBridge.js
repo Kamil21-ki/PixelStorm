@@ -25,6 +25,9 @@ const REPUBLISH_EVENTS = [
   'hospital:admitted',
   'hospital:rejected',
   'hospital:discharged',
+  'analyst:patrol-sent',
+  'analyst:patrol-on-station',
+  'analyst:patrol-done',
 ];
 
 export class UiBridge {
@@ -39,11 +42,13 @@ export class UiBridge {
     minigames,
     hospitals = null,
     massEvents = null,
+    analyst = null,
     onMenu,
   }) {
     Object.assign(this, { bus, clock, incidents, fleet, dispatch, greenWave, map, minigames });
     this.hospitals = hospitals;
     this.massEvents = massEvents;
+    this.analyst = analyst;
     this.onMenu = onMenu;
     this.handlers = [
       ['clock:request', ({ scale }) => this.setScale(scale)],
@@ -52,6 +57,7 @@ export class UiBridge {
       ['ui:transport-options-request', ({ unitId }) => this.sendTransportOptions(unitId)],
       ['ui:transport-request', (req) => this.sendTransport(req)],
       ['ui:greenwave-request', ({ unitId }) => this.greenWaveFor(unitId)],
+      ['ui:patrol-request', ({ areaId }) => this.sendPatrol(areaId)],
       ['ui:menu-request', () => this.onMenu?.()],
       ['ui:warn-request', ({ incidentId }) => this.warn(incidentId)],
       ...REPUBLISH_EVENTS.map((e) => [e, () => this.publish()]),
@@ -101,6 +107,12 @@ export class UiBridge {
       reason: 'unknownHospital',
     };
     this.bus.emit('ui:transport-result', { unitId, hospitalId, ...result });
+    this.publish();
+  }
+
+  async sendPatrol(areaId) {
+    const result = (await this.analyst?.sendPatrol(areaId)) ?? { ok: false, reason: 'unknownArea' };
+    this.bus.emit('ui:patrol-result', { areaId, ...result });
     this.publish();
   }
 
@@ -179,6 +191,7 @@ export class UiBridge {
       units: this.fleet.vehicles.map((v) => this.unitSnapshot(v)),
       hospitals: this.hospitals?.status() ?? [],
       massEvents: this.massEvents?.status() ?? [],
+      analyst: this.analyst?.status() ?? null,
     };
   }
 

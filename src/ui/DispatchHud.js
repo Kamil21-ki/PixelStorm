@@ -1,3 +1,4 @@
+import { AnalystPanel } from './AnalystPanel.js';
 import { CameraPreviewPanel } from './CameraPreviewPanel.js';
 import { DispatchPanel } from './DispatchPanel.js';
 import { Hotkeys } from './Hotkeys.js';
@@ -40,6 +41,7 @@ export class DispatchHud {
       parent: this.column,
       slots: maxPreviews,
     });
+    this.analystPanel = new AnalystPanel({ bus, parent: this.column });
     this.hospitalPanel = new HospitalPanel({ bus, parent: this.column });
     this.unitList = new UnitList({ bus, parent: this.column });
     $('stage').append(this.column);

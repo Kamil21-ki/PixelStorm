@@ -207,6 +207,25 @@
         { "type": "vehicle", "vehicle": "policeCar", "capacityPct": 25 }
       ]
     },
+    "ext-analyst-1": {
+      "branch": "extensions",
+      "tier": 1,
+      "name": "Analityk AI: więcej danych",
+      "description": "Model predykcyjny dostaje dłuższą historię i lepsze dane z czujników: dokładność rankingu ryzyka +40% (mniej fałszywych ostrzeżeń).",
+      "cost": 1800,
+      "requires": [],
+      "effects": [{ "type": "analystAccuracy", "pct": 40 }]
+    },
+    "ext-analyst-2": {
+      "branch": "extensions",
+      "tier": 2,
+      "name": "Analityk AI: kalibracja modelu",
+      "description": "Kalibracja wag modelu na danych miasta: dokładność rankingu ryzyka +40% (łącznie +80%).",
+      "cost": 3000,
+      "requires": ["ext-analyst-1"],
+      "minStars": 3,
+      "effects": [{ "type": "analystAccuracy", "pct": 40 }]
+    },
     "ext-lpr": {
       "branch": "extensions",
       "tier": 3,
