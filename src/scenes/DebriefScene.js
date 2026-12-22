@@ -13,7 +13,8 @@ import {
   percent,
 } from './debriefModel.js';
 import { eventBus } from '../core/index.js';
-import { MENU_COLORS, addButton, addText, starString } from './menuWidgets.js';
+import { MENU_COLORS, addButton, addReplayButtons, addText, starString } from './menuWidgets.js';
+import { exportReplay } from '../ui/replayFiles.js';
 import { bindingLabel, onBinding } from './keys.js';
 import { gradeQuiz, pickQuestions } from '../systems/Quiz.js';
 import { QuizPanel } from '../ui/QuizPanel.js';
@@ -89,6 +90,13 @@ export class DebriefScene extends Phaser.Scene {
     );
 
     this.drawSummary(result);
+    const { replay } = result;
+    if (replay) {
+      addReplayButtons(this, {
+        onWatch: () => this.go(SCENE_KEYS.CITY, { replay }),
+        onSave: () => exportReplay(replay),
+      });
+    }
     this.tableObjs = this.collect(() => this.drawTable(result.report));
     this.heatOn = false;
     this.heatScope = HEATMAP_UI.scopes[0];

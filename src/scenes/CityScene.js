@@ -40,6 +40,10 @@ import { MINIGAME_TYPES } from '../minigames/index.js';
 import { DispatchHud } from '../ui/DispatchHud.js';
 import { bindingLabel, onBinding } from './keys.js';
 import { MapHud } from '../ui/MapHud.js';
+import { ReplayBar } from '../ui/ReplayBar.js';
+import { ReplayDriver } from '../systems/ReplayDriver.js';
+import { ReplayPlayer } from '../systems/ReplayPlayer.js';
+import { buildReplay, matchesRecording } from '../systems/replayFile.js';
 import { MinigameDebugPanel } from '../ui/MinigameDebugPanel.js';
 import { CameraMarker } from './city/CameraMarker.js';
 import { CameraPreviews } from './city/CameraPreviews.js';
@@ -63,26 +67,44 @@ export class CityScene extends Phaser.Scene {
 
   // resume: migawka dyżuru z zapisu (menu "Kontynuuj"); wtedy samouczek się nie włącza.
   // challenge: 'endless' | 'daily' - bez kampanii, samouczka i zapisu dyżuru.
-  init({ shiftId, tutorial = false, resume = null, challenge = null } = {}) {
+  // replay: nagranie do odtworzenia (bez kampanii, zapisów i samouczka); seekTo: krok startowy.
+  init({
+    shiftId,
+    tutorial = false,
+    resume = null,
+    challenge = null,
+    replay = null,
+    seekTo = 0,
+  } = {}) {
+    this.replay = replay;
+    this.seekTo = seekTo;
+    if (replay) {
+      resume = replay.initialState;
+      challenge = replay.challenge;
+    }
     this.resumeState = resume;
     this.resumeFailed = false;
     this.exiting = false;
     const shifts = this.registry.get('shifts');
     this.challenge = challenge;
     const { balance, upgrades } = this.registry.get('data');
-    this.shift = challenge
-      ? challengeShift({
-          type: challenge,
-          cfg: balance.endless,
-          districtIds: this.registry.get('cityMap').districts.map((d) => d.id),
-        })
-      : (shifts.find((s) => s.id === shiftId) ?? shifts[0]);
+    this.shift = replay
+      ? replay.shift
+      : challenge
+        ? challengeShift({
+            type: challenge,
+            cfg: balance.endless,
+            districtIds: this.registry.get('cityMap').districts.map((d) => d.id),
+          })
+        : (shifts.find((s) => s.id === shiftId) ?? shifts[0]);
     // Ulepszenia z centrum działają na dyżur; w wyzwaniach wszyscy mają wyposażenie bazowe.
     this.campaign = this.registry.get('campaign');
-    this.upgrades = challenge ? aggregateEffects(upgrades, []) : this.campaign.effects();
+    this.upgrades =
+      replay?.upgrades ?? (challenge ? aggregateEffects(upgrades, []) : this.campaign.effects());
     // Samouczek: wymuszony z menu albo automatycznie przy pierwszym uruchomieniu dyżuru 1.
     const { data } = this.registry.get('tutorial');
     this.tutorialMode =
+      !replay &&
       !challenge &&
       !resume &&
       (tutorial ||
@@ -133,6 +155,7 @@ export class CityScene extends Phaser.Scene {
     const { radio, balance } = this.registry.get('data');
     this.radio = new RadioSystem({ bus: eventBus, data: radio, cfg: balance.audio.radio });
     this.createShift();
+    this.createReplayBar();
 
     this.hoverDistrictId = undefined;
     this.hoverTile = null;
@@ -173,6 +196,8 @@ export class CityScene extends Phaser.Scene {
       this.trafficOverlay.destroy();
       this.civilianRenderer.destroy();
       eventBus.off('settings:changed', this.onCivilianSetting);
+      this.driver.destroy();
+      this.replayBar?.destroy();
       this.world.destroy();
       for (const [name, fn] of this.busHandlers) eventBus.off(name, fn);
     });
@@ -265,7 +290,7 @@ export class CityScene extends Phaser.Scene {
     }
     this.onTelemetry = async ({ shiftId, csv }) => {
       const writer = globalThis.nexus?.telemetry;
-      if (!writer) return;
+      if (!writer || this.replay) return;
       const stamp = new Date().toISOString().replace(/[:.]/g, '-');
       try {
         for (const kind of ['incidents', 'minigames']) {
@@ -287,14 +312,18 @@ export class CityScene extends Phaser.Scene {
       map: this.map,
       shift: this.shift,
       upgrades: this.upgrades,
-      cameraSlots: this.challenge ? [] : this.campaign.cameraSlots,
+      cameraSlots: this.cameraSlots(),
       bus: eventBus,
       clock: gameClock,
       launcher: {
-        open: (type, params) => this.scene.launch(minigameSceneKey(type), params),
+        // W powtórce ekranu minigry nie ma: wynik przychodzi z nagrania.
+        open: (type, params) => {
+          if (!this.replay) this.scene.launch(minigameSceneKey(type), params);
+        },
         close: (type) => this.scene.stop(minigameSceneKey(type)),
       },
     });
+    this.createDriver();
     Object.assign(this, {
       pathfinder: this.world.pathfinder,
       traffic: this.world.traffic,
@@ -320,18 +349,75 @@ export class CityScene extends Phaser.Scene {
     });
   }
 
+  cameraSlots() {
+    if (this.replay) return this.replay.cameraSlots;
+    return this.challenge ? [] : this.campaign.cameraSlots;
+  }
+
+  // Krok symulacji i kolejka rozkazów: nagrywanie albo odtwarzanie.
+  createDriver() {
+    const { balance } = this.registry.get('data');
+    this.driver = new ReplayDriver({ world: this.world, cfg: balance.replay, replay: this.replay });
+    this.player = this.replay
+      ? new ReplayPlayer({ driver: this.driver, cfg: balance.replay })
+      : null;
+    if (this.player && this.seekTo > 0) this.player.seek(this.seekTo);
+    // Samouczek zatrzymuje zegar w środku kroku - takiego przebiegu nie da się wiernie nagrać.
+    if (this.replay || this.tutorialMode) return;
+    this.replaySetup = structuredClone({
+      shift: this.shift,
+      upgrades: this.upgrades,
+      cameraSlots: this.cameraSlots(),
+      challenge: this.challenge,
+      initialState: this.resumeState,
+      budget: this.challenge ? this.shift.start.budget : this.campaign.budget,
+    });
+  }
+
+  createReplayBar() {
+    if (!this.player) return;
+    const restart = (seekTo) => this.scene.restart({ replay: this.replay, seekTo });
+    this.replayBar = new ReplayBar({
+      player: this.player,
+      onSeek: (tick) => {
+        if (!this.player.seek(tick)) restart(tick);
+      },
+      onRestart: () => restart(0),
+      onExit: () => this.scene.start(SCENE_KEYS.MENU),
+    });
+  }
+
+  // Koniec dyżuru: w grze doklejamy nagranie do wyniku, w powtórce porównujemy wynik.
+  finishShift(result) {
+    if (this.player) {
+      this.replayBar.showResult(result, matchesRecording(result, this.replay));
+      return;
+    }
+    if (this.replaySetup) {
+      result.replay = buildReplay({
+        driver: this.driver,
+        setup: this.replaySetup,
+        result,
+        data: this.registry.get('data'),
+      });
+    }
+    const next = this.challenge ? SCENE_KEYS.CHALLENGE_RESULT : SCENE_KEYS.DEBRIEF;
+    this.scene.start(next, { result });
+  }
+
   // Koniec dyżuru -> ekran podsumowania; nakładka stref; start przebiegu dyżuru.
   createShift() {
     this.createZones();
-    const next = this.challenge ? SCENE_KEYS.CHALLENGE_RESULT : SCENE_KEYS.DEBRIEF;
-    this.onShiftEnded = (result) => this.scene.start(next, { result });
+    this.onShiftEnded = (result) => this.finishShift(result);
     eventBus.on('shift:ended', this.onShiftEnded);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
       eventBus.off('shift:ended', this.onShiftEnded),
     );
     this.world.start();
+    this.driver.begin();
+    const own = this.challenge ? this.shift.start.budget : this.campaign.budget;
     eventBus.emit('budget:changed', {
-      total: this.challenge ? this.shift.start.budget : this.campaign.budget,
+      total: this.replay ? this.replay.budget : own,
       delta: 0,
       reason: this.resumeState ? 'shiftResume' : 'shiftStart',
     });
@@ -341,7 +427,7 @@ export class CityScene extends Phaser.Scene {
         elapsedSec: this.incidents.timeSec,
       });
       // Minigra przerwana zapisem wraca po zbudowaniu widoku.
-      this.time.delayedCall(0, () => this.minigames.startNext());
+      this.time.delayedCall(0, () => void this.driver.submit({ type: 'startNext' }));
     }
   }
 
@@ -351,7 +437,7 @@ export class CityScene extends Phaser.Scene {
     if (!this.resumeState) return;
     try {
       const { budget } = applyShiftState(this.world, this.resumeState);
-      this.campaign.state.budget = budget;
+      if (!this.replay) this.campaign.state.budget = budget;
     } catch (err) {
       console.error(err);
       eventBus.emit('shift:save-rejected', { reason: err.message });
@@ -364,7 +450,7 @@ export class CityScene extends Phaser.Scene {
   createAutosave() {
     // Wyzwania nie zapisują i nie kasują zapisu dyżuru kampanii.
     this.autosave = null;
-    if (this.challenge) return;
+    if (this.challenge || this.replay) return;
     const store = this.registry.get('shiftSaves');
     const { balance } = this.registry.get('data');
     this.autosave = new ShiftAutosave({
@@ -472,6 +558,7 @@ export class CityScene extends Phaser.Scene {
       analyst: this.world.analyst,
       drones: this.drones,
       onMenu: () => this.exitToMenu(),
+      driver: this.driver,
     });
     this.bridge.publish();
   }
@@ -542,13 +629,18 @@ export class CityScene extends Phaser.Scene {
     this.minigamePanel = new MinigameDebugPanel({
       types: MINIGAME_TYPES,
       getIncidentId: () => this.selectedIncidentId,
-      onStart: (type) => this.minigames.start({ type, incidentId: this.selectedIncidentId }),
+      onStart: (minigame) =>
+        void this.driver.submit({
+          type: 'minigameStart',
+          minigame,
+          incidentId: this.selectedIncidentId,
+        }),
     });
     const handlers = [
       [
         'minigame:start',
         () => {
-          this.cameraCtl.locked = true;
+          this.cameraCtl.locked = !this.replay; // w powtórce kamera zostaje swobodna
           this.cameraCtl.isDragging = false;
         },
       ],
@@ -587,6 +679,7 @@ export class CityScene extends Phaser.Scene {
       ignored: [coneLayer, droneCones, this.dispatcherFilter.overlay, ...this.weather.objects],
       onChange: (id, open) => {
         this.cameraMarkers.get(id)?.setSelected(open);
+        void this.driver.submit({ type: 'previews', ids: [...this.cameraPreviews.open.keys()] });
         eventBus.emit('camera:preview', { id, open });
       },
     });
@@ -615,7 +708,7 @@ export class CityScene extends Phaser.Scene {
   }
 
   cycleHeat() {
-    if (this.minigames.isActive) return;
+    if (this.minigames.isActive && !this.replay) return;
     this.heatScope += 1;
     if (this.heatScope >= HEATMAP_UI.scopes.length) this.heatScope = -1;
     const scope = HEATMAP_UI.scopes[this.heatScope] ?? null;
@@ -675,16 +768,19 @@ export class CityScene extends Phaser.Scene {
     return null;
   }
 
-  spawnDebugIncident() {
+  async spawnDebugIncident() {
     if (!this.debugOn || this.minigames.isActive) return;
-    const inc = this.incidents.spawn();
+    const inc = await this.driver.submit({ type: 'debugSpawn' });
     if (inc) eventBus.emit('incident:focus', { id: inc.id, source: 'list' });
   }
 
   update(time, delta) {
     if (this.resumeFailed) return;
     this.cameraCtl.update(delta);
-    this.world.update(delta);
+    if (this.player) {
+      void this.player.update(delta);
+      this.replayBar.sync();
+    } else void this.driver.advance(delta);
     this.civilian.update(delta, gameClock.delta(delta));
     this.autosave?.update(delta);
     this.balancePanel?.update(delta);
@@ -703,7 +799,6 @@ export class CityScene extends Phaser.Scene {
     this.panelRefreshMs += delta;
     if (this.panelRefreshMs >= INCIDENT_UI.refreshMs) {
       this.panelRefreshMs = 0;
-      this.cameraSystem.revealThroughPreviews(this.cameraPreviews.open.keys());
       this.bridge.publish();
     }
     if (this.debugOn) {
@@ -728,7 +823,7 @@ export class CityScene extends Phaser.Scene {
   // klik w mapę wysyła zaznaczony pojazd.
   onPointerUp(pointer) {
     // Puszczenie przycisku nad panelem HTML też trafia do Phasera - pomijamy.
-    if (this.minigames.isActive) return;
+    if (this.minigames.isActive && !this.replay) return;
     if (pointer.event?.target !== this.game.canvas || this.cameraCtl.isDragging) return;
     const world = this.cameraCtl.screenToWorld(pointer.x, pointer.y);
     if (!this.debugOn || !this.selectedUnitId) {
@@ -745,7 +840,7 @@ export class CityScene extends Phaser.Scene {
       }
       const intersectionId = this.trafficOverlay.intersectionAt(world.x, world.y);
       if (intersectionId !== null) {
-        this.greenWave.activate(intersectionId);
+        void this.driver.submit({ type: 'greenWaveAt', intersectionId });
         return;
       }
     }
@@ -763,21 +858,21 @@ export class CityScene extends Phaser.Scene {
     if (!this.selectedUnitId) return;
     const tile = this.map.worldToTile(world.x, world.y);
     const target = this.pathfinder.nearestRoadTile(tile.x, tile.y);
-    if (target) this.fleet.dispatch(this.selectedUnitId, target);
+    if (target) {
+      void this.driver.submit({ type: 'debugDispatch', unitId: this.selectedUnitId, target });
+    }
   }
 
   // Klik w przekaźnik tunelu uruchamia go; klik w wykryty pojazd LPR ostrzega służby.
   handleZoneClick(world) {
     const relay = this.zoneOverlay?.relayAt(world.x, world.y);
     if (relay) {
-      const result = this.comms.activate(relay.id);
-      if (!result.ok) eventBus.emit('relay:rejected', { relayId: relay.id, reason: result.reason });
+      void this.driver.submit({ type: 'relay', relayId: relay.id });
       return true;
     }
     const vehicle = this.zoneOverlay?.lprVehicleAt(world.x, world.y);
     if (!vehicle) return false;
-    const result = this.lpr.warn(vehicle.id);
-    if (!result.ok) eventBus.emit('lpr:rejected', { vehicleId: vehicle.id, reason: result.reason });
+    void this.driver.submit({ type: 'lprWarn', vehicleId: vehicle.id });
     return true;
   }
 
@@ -789,7 +884,7 @@ export class CityScene extends Phaser.Scene {
   toggleBlockAtCursor() {
     const t = this.hoverTile;
     if (!this.debugOn || !t || this.minigames.isActive) return;
-    if (!this.pathfinder.unblockTile(t.x, t.y)) this.pathfinder.blockTile(t.x, t.y);
+    void this.driver.submit({ type: 'debugBlock', x: t.x, y: t.y });
   }
 
   drawDebugRoutes() {

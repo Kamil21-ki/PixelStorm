@@ -114,6 +114,7 @@ export class VideoScanMinigame extends MinigameBase {
   choose(classId) {
     const res = this.session.classify(this.selectedId, classId);
     if (!res.ok) return;
+    this.logInput('classify', { objectId: this.selectedId, classId });
     this.drainPenalties();
     const box = this.boxes.get(this.selectedId);
     const verdictColor = res.verdict === V.CORRECT || res.verdict === V.DISMISSED ? UI.ok : UI.bad;
@@ -128,6 +129,7 @@ export class VideoScanMinigame extends MinigameBase {
   }
 
   finishScan() {
+    this.logInput('finish');
     this.session.finish();
     this.finishRun();
   }

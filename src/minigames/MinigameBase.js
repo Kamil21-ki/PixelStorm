@@ -9,6 +9,7 @@ import {
   minigameSceneKey,
 } from '../core/config.js';
 import { bindingLabel, onBinding } from '../scenes/keys.js';
+import { eventBus } from '../core/EventBus.js';
 
 // Baza minigry: scena-nakładka nad CityScene (mapa renderuje się w tle, wyciemniona).
 // Cykl: init(params) -> create() -> onStart(params) -> klatki (timer biegnie w czasie
@@ -92,6 +93,11 @@ export class MinigameBase extends Phaser.Scene {
     this.timerFill.setScale(ratio, 1);
     this.timerFill.setFillStyle(ratio <= warnRatio ? timerBar.warn : timerBar.fill);
     this.timerText.setText(`${Math.ceil(run.remainingSec)} s`);
+  }
+
+  // Decyzja gracza do dziennika powtórki (ReplayDriver).
+  logInput(action, value = null) {
+    eventBus.emit('minigame:input', { type: this.type, action, value });
   }
 
   // Hooki dla minigry.

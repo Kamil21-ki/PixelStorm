@@ -67,6 +67,18 @@ export class FirefightMinigame extends MinigameBase {
     if (s.isDone) this.finishRun();
   }
 
+  // Decyzja gracza: wykonanie w sesji i wpis do dziennika, gdy została przyjęta.
+  pick(action, value) {
+    const s = this.session;
+    const ok = {
+      agent: () => s.chooseAgent(value),
+      units: () => s.chooseUnits(value),
+      exit: () => s.sendGroup(value),
+      distress: () => s.pressDistress(),
+    }[action]();
+    if (ok !== false) this.logInput(action, value ?? null);
+  }
+
   // Zmiana stanu zagrożenia strażaka -> zdarzenie (komunikat radiowy, alarm).
   announceDistress() {
     const state = this.session.distress?.state;
@@ -140,9 +152,10 @@ export class FirefightMinigame extends MinigameBase {
     this.text(x, y + 90, `Intensywność: ${bars}`, { size: '20px' });
     this.text(x, y + 130, `Zagrożone osoby: ${scenario.people}`, { size: '20px' });
     this.text(x, y + 170, `Ogniska: ${scenario.hotspots.length}`, { size: '20px' });
-    this.button(x + 150, y + 290, 'Wybierz środek gaśniczy', ACCENT_COLOR, () =>
-      this.session.advance(),
-    );
+    this.button(x + 150, y + 290, 'Wybierz środek gaśniczy', ACCENT_COLOR, () => {
+      this.logInput('advance');
+      this.session.advance();
+    });
     this.phaseTimer = this.text(x, y + 350, '', { color: MUTED });
   }
 
@@ -154,7 +167,7 @@ export class FirefightMinigame extends MinigameBase {
     const { x, y } = this.sidePanel('2. Środek gaśniczy');
     Object.entries(this.cfg.agents).forEach(([id, a], i) => {
       const top = y + i * 110;
-      this.button(x + 90, top + 20, a.name, a.color, () => this.session.chooseAgent(id), '22px');
+      this.button(x + 90, top + 20, a.name, a.color, () => this.pick('agent', id), '22px');
       this.text(x + 190, top, a.hint, { color: MUTED, wrap: UI.side.w - 200 });
     });
     this.text(
@@ -183,7 +196,7 @@ export class FirefightMinigame extends MinigameBase {
     this.button(x + 100, y + 110, '−', UI.stepperButton, () => set(this.units - 1), '28px');
     this.button(x + 320, y + 110, '+', UI.stepperButton, () => set(this.units + 1), '28px');
     this.button(x + 210, y + 220, 'Zatwierdź i rozpocznij akcję', ACCENT_COLOR, () =>
-      this.session.chooseUnits(this.units),
+      this.pick('units', this.units),
     );
     this.phaseTimer = this.text(x, y + 290, '', { color: MUTED });
   }
@@ -202,7 +215,7 @@ export class FirefightMinigame extends MinigameBase {
       const zone = this.add
         .rectangle(cx, plan.y + plan.h, UI.exit.w, UI.exit.h, UI.exit.idle)
         .setInteractive({ useHandCursor: true })
-        .on('pointerup', () => this.session.sendGroup(exit.id));
+        .on('pointerup', () => this.pick('exit', exit.id));
       const label = this.text(cx, plan.y + plan.h, exit.id, {
         color: '#0b0f1a',
         origin: [0.5, 0.5],
@@ -215,7 +228,7 @@ export class FirefightMinigame extends MinigameBase {
       UI.distressButton.y,
       'ZAGROŻENIE STRAŻAKA',
       UI.distressButton.color,
-      () => this.session.pressDistress(),
+      () => this.pick('distress'),
       '22px',
     );
     this.distressBtn.setVisible(false);

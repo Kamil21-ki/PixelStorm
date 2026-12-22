@@ -50,6 +50,7 @@ export class UiBridge {
     analyst = null,
     drones = null,
     onMenu,
+    driver,
   }) {
     Object.assign(this, { bus, clock, incidents, fleet, dispatch, greenWave, map, minigames });
     this.hospitals = hospitals;
@@ -57,7 +58,9 @@ export class UiBridge {
     this.analyst = analyst;
     this.drones = drones;
     this.onMenu = onMenu;
-    this.handlers = [
+    this.driver = driver;
+    // Powtórka: interfejs tylko pokazuje stan, żadne żądanie nie jest wykonywane.
+    const requests = [
       ['clock:request', ({ scale }) => this.setScale(scale)],
       ['ui:options-request', ({ incidentId }) => this.sendOptions(incidentId)],
       ['ui:dispatch-request', (req) => this.sendDispatch(req)],
@@ -68,6 +71,9 @@ export class UiBridge {
       ['ui:drone-request', ({ incidentId }) => this.sendDrone(incidentId)],
       ['ui:menu-request', () => this.onMenu?.()],
       ['ui:warn-request', ({ incidentId }) => this.warn(incidentId)],
+    ];
+    this.handlers = [
+      ...(driver.isPlayback ? [] : requests),
       ...REPUBLISH_EVENTS.map((e) => [e, () => this.publish()]),
     ];
     for (const [name, fn] of this.handlers) bus.on(name, fn);
@@ -82,13 +88,14 @@ export class UiBridge {
     this.sensors = sensors;
   }
 
-  warn(incidentId) {
-    const result = this.sensors?.warn(incidentId) ?? { ok: false, reason: 'notSensor' };
+  async warn(incidentId) {
+    const result = await this.driver.submit({ type: 'warn', incidentId });
     this.bus.emit('ui:warn-result', { incidentId, ...result });
     this.publish();
   }
 
   // Skala czasu zmienia się tylko poza minigrą (ta ma własne slow-motion).
+  // Zmianę zapisuje w powtórce ReplayDriver (porównuje skalę między krokami).
   setScale(scale) {
     if (this.minigames.isActive || !Number.isFinite(scale) || scale < 0) return;
     this.clock.setTimeScale(scale);
@@ -100,7 +107,7 @@ export class UiBridge {
   }
 
   async sendDispatch({ unitId, incidentId }) {
-    const result = await this.dispatch.dispatch(unitId, incidentId);
+    const result = await this.driver.submit({ type: 'dispatch', unitId, incidentId });
     this.bus.emit('ui:dispatch-result', { unitId, incidentId, ...result });
   }
 
@@ -110,38 +117,24 @@ export class UiBridge {
   }
 
   async sendTransport({ unitId, hospitalId }) {
-    const result = (await this.hospitals?.choose(unitId, hospitalId)) ?? {
-      ok: false,
-      reason: 'unknownHospital',
-    };
+    const result = await this.driver.submit({ type: 'transport', unitId, hospitalId });
     this.bus.emit('ui:transport-result', { unitId, hospitalId, ...result });
     this.publish();
   }
 
   async sendPatrol(areaId) {
-    const result = (await this.analyst?.sendPatrol(areaId)) ?? { ok: false, reason: 'unknownArea' };
+    const result = await this.driver.submit({ type: 'patrol', areaId });
     this.bus.emit('ui:patrol-result', { areaId, ...result });
     this.publish();
   }
 
-  // Pierwsze wolne skrzyżowanie na trasie wozu; odmowy zgłasza sam system (greenwave:rejected).
-  greenWaveFor(unitId) {
-    const v = this.fleet.get(unitId);
-    if (!v) return;
-    const free = this.greenWave
-      .routeIntersections(v)
-      .find((c) => !this.greenWave.isActive(c.intersectionId));
-    const target = free ?? this.greenWave.routeIntersections(v)[0];
-    if (!target) {
-      this.bus.emit('greenwave:rejected', { intersectionId: null, reason: 'notOnRoute' });
-      return;
-    }
-    this.greenWave.activate(target.intersectionId);
+  async greenWaveFor(unitId) {
+    await this.driver.submit({ type: 'greenWave', unitId });
     this.publish();
   }
 
-  sendDrone(incidentId) {
-    const result = this.drones?.send(incidentId) ?? { ok: false, reason: 'noDrone' };
+  async sendDrone(incidentId) {
+    const result = await this.driver.submit({ type: 'drone', incidentId });
     this.bus.emit('ui:drone-result', { incidentId, ...result });
     this.publish();
   }

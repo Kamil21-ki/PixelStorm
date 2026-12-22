@@ -7,6 +7,7 @@ export const MENU_IDS = Object.freeze({
   ENDLESS: 'endless',
   DAILY: 'daily',
   LESSON: 'lesson',
+  REPLAY: 'replay',
   SETTINGS: 'settings',
   CREDITS: 'credits',
   QUIT: 'quit',
@@ -60,6 +61,7 @@ export function mainMenuItems({ target, canQuit = true, today = '', lesson = fal
       hint: lesson ? 'włączony: quiz po dyżurze' : 'wyłączony',
       enabled: true,
     },
+    { id: MENU_IDS.REPLAY, label: 'Wczytaj powtórkę', hint: null, enabled: true },
     { id: MENU_IDS.SETTINGS, label: 'Ustawienia', hint: null, enabled: true },
     // Pozycja "Napisy końcowe" ukryta do czasu uzupełnienia zespołu (scena Credits zostaje w grze).
     { id: MENU_IDS.QUIT, label: 'Wyjście', hint: null, enabled: canQuit },

@@ -12,7 +12,7 @@ const os = require('node:os');
 const fs = require('node:fs');
 const { app, BrowserWindow } = require('electron');
 
-const MODES = ['smoke', 'perf', 'tutorial', 'settings', 'resume', 'lesson'];
+const MODES = ['smoke', 'perf', 'tutorial', 'settings', 'resume', 'lesson', 'replay'];
 const mode = process.argv.find((a) => MODES.includes(a)) ?? 'smoke';
 const perfSec = Number(process.argv[process.argv.indexOf('perf') + 1]) || 20;
 process.env.NEXUS_E2E = '1';
@@ -127,6 +127,59 @@ async function shot(name) {
   if (!dir) return;
   const img = await win.webContents.capturePage();
   fs.writeFileSync(path.join(dir, `${name}.png`), img.toPNG());
+}
+
+// Powtórka: dyżur z rozkazami z interfejsu -> ekran oceny -> odtworzenie do końca, ten sam wynik.
+async function replay() {
+  await waitFor(`!!window.__game && window.__game.scene.isActive('Menu')`, 'menu');
+  await run(
+    `void window.__game.scene.getScene('Menu').registry.get('campaign').completeTutorial()`,
+  );
+  await startShift();
+  await run(`void ${CITY}.world.clock.setTimeScale(10)`);
+  // Zastępczy gracz: wysyła jednostki przyciskami, minigry przerywa.
+  const play = `(() => {
+    const mini = window.__game.scene.getScenes(true).find((s) => s.scene.key.startsWith('Minigame:'));
+    // Kilka sekund akcji, żeby było co pokazać w powtórce.
+    if (mini && mini.control?.run.elapsedSec > 4) mini.abort();
+    const city = window.__game.scene.getScene('City');
+    // Po minigrze czas wraca do x1 - przyspieszamy ponownie.
+    if (city.scene.isActive() && city.world.clock.timeScale === 1) city.world.clock.setTimeScale(10);
+    const send = document.querySelector('.unit-option__send:not([disabled])');
+    if (send) send.click();
+    else document.querySelector('.incident-item:not(.is-closed)')?.click();
+    return window.__game.scene.isActive('Debrief');
+  })()`;
+  await waitFor(play, 'koniec dyżuru', 300000);
+  const info = await run(
+    `(() => { const r = window.__game.scene.getScene('Debrief').result;
+      return r.replay && { ticks: r.replay.ticks, types: r.replay.events.map((e) => e.cmd?.type) }; })()`,
+  );
+  if (!info?.types.includes('dispatch')) throw new Error('brak nagrania z rozkazami');
+  step(`nagranie: ${info.ticks} kroków, ${info.types.length} zdarzeń`);
+  await shot('replay-debrief');
+  await run(
+    `(() => { const d = window.__game.scene.getScene('Debrief');
+      d.go('City', { replay: d.result.replay }); })()`,
+  );
+  await waitFor(`!!document.querySelector('.replay-bar')`, 'pasek powtórki');
+  await run(`void ${CITY}.player.setSpeed(4)`);
+  await waitFor(`${CITY}.minigames.isActive`, 'akcja ratownicza w powtórce', 60000);
+  const overlay = await run(
+    `window.__game.scene.getScenes(true).some((s) => s.scene.key.startsWith('Minigame:'))`,
+  );
+  if (overlay) throw new Error('powtórka otworzyła grywalny ekran minigry');
+  await shot('replay-playing');
+  await run(`void ${CITY}.player.seek(${CITY}.replay.ticks)`);
+  await waitFor(
+    `document.querySelector('.replay-bar__status').textContent.includes('Koniec powtórki')`,
+    'koniec powtórki',
+    180000,
+  );
+  const status = await run(`document.querySelector('.replay-bar__status').textContent`);
+  await shot('replay-end');
+  step(status);
+  if (!status.includes('zgodny z oryginałem')) throw new Error('wynik powtórki inny niż oryginału');
 }
 
 // Zapis dyżuru: wyjście w środku dyżuru, powrót przez "Kontynuuj", odrzucenie uszkodzonego pliku.
@@ -426,7 +479,7 @@ app.whenReady().then(async () => {
   let code = 0;
   let finished = false;
   try {
-    await { perf, tutorial, settings, smoke, resume, lesson }[mode]();
+    await { perf, tutorial, settings, smoke, resume, lesson, replay }[mode]();
     if (errors.length) throw new Error(`błędy w konsoli:\n${errors.join('\n')}`);
     step(`${mode}: OK`);
   } catch (err) {
