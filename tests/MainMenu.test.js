@@ -68,7 +68,6 @@ describe('menu główne: Kontynuuj', () => {
       'newCampaign',
       'shifts',
       'settings',
-      'credits',
       'quit',
     ]);
     expect(formatClock(3725)).toBe('62:05');

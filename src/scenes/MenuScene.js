@@ -11,7 +11,7 @@ const BUTTON_HEIGHT = 62;
 const BUTTON_GAP = 12;
 const LIST_TOP = 210;
 
-// Menu główne: Kontynuuj, Nowa kampania, Wybór dyżuru, Ustawienia, In progress (napisy), Wyjście.
+// Menu główne: Kontynuuj, Nowa kampania, Wybór dyżuru, Ustawienia, Wyjście.
 export class MenuScene extends Phaser.Scene {
   constructor() {
     super(SCENE_KEYS.MENU);
