@@ -5,6 +5,7 @@ import { TrafficModel } from '../world/TrafficModel.js';
 import { CameraSystem } from './CameraSystem.js';
 import { CommsSystem } from './CommsSystem.js';
 import { DispatchSystem } from './DispatchSystem.js';
+import { DroneSystem } from './DroneSystem.js';
 import { EscalationSystem } from './EscalationSystem.js';
 import { FireSystem } from './FireSystem.js';
 import { FleetSystem } from './FleetSystem.js';
@@ -122,7 +123,20 @@ export function createShiftWorld({
     enabledSlots: [...new Set([...shift.start.cameras, ...cameraSlots])],
     bonus: { fovDeg: upgrades.cameraFovDeg, rangeTiles: upgrades.cameraRangeTiles },
   });
-  w.applyWeather = () => w.cameraSystem.setRangeMultiplier(w.weatherSystem.cameraRangeMultiplier());
+  // Drony zwiadowcze (ulepszenie); pogoda skraca im zasięg tak jak kamerom.
+  w.drones = new DroneSystem({
+    cfg: data.drones,
+    map,
+    incidents: w.incidents,
+    bus,
+    clock,
+    enabled: upgrades.features.includes('drone'),
+  });
+  w.applyWeather = () => {
+    const multiplier = w.weatherSystem.cameraRangeMultiplier();
+    w.cameraSystem.setRangeMultiplier(multiplier);
+    w.drones.setRangeMultiplier(multiplier);
+  };
   bus.on('weather:changed', w.applyWeather);
 
   // Pożary, eskalacja, blokady dróg.
@@ -263,6 +277,7 @@ export function createShiftWorld({
     w.hospitals.update(stepMs);
     w.greenWave.update(stepMs);
     w.incidents.update(stepMs);
+    w.drones.update(stepMs);
     w.massEvents.update();
     w.power.update();
     w.comms.update();

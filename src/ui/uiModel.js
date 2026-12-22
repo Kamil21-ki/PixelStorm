@@ -35,6 +35,21 @@ export const UNIT_STATUS = {
   transporting: { label: 'Transport do szpitala', icon: '✚' },
 };
 
+export const DRONE_STATUS = {
+  ready: { label: 'Gotowy w bazie', icon: '✔' },
+  outbound: { label: 'Leci do celu', icon: '➜' },
+  watching: { label: 'Obserwuje', icon: '◉' },
+  returning: { label: 'Powrót do bazy', icon: '↩' },
+  charging: { label: 'Ładowanie baterii', icon: '⚡' },
+};
+
+export const DRONE_ERROR_LABELS = {
+  noDrone: 'Brak drona.',
+  incidentClosed: 'Zgłoszenie jest już zamknięte.',
+  charging: 'Dron się ładuje.',
+  outOfRange: 'Za daleko: bateria nie starczy na lot i powrót.',
+};
+
 export const DISPATCH_ERROR_LABELS = {
   unitBusy: 'Jednostka jest zajęta.',
   incidentClosed: 'Zgłoszenie jest już zamknięte.',
@@ -230,7 +245,7 @@ export function narrate(event, p, ctx) {
       };
     case 'incident:detected':
       return {
-        from: 'Kamery AI',
+        from: String(p.source).startsWith('drone-') ? 'Dron zwiadowczy' : 'Kamery AI',
         priority: 'normal',
         text: `Potwierdzono zdarzenie: ${inc(p.id)} (źródło: ${p.source}).`,
       };

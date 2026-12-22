@@ -1,0 +1,11 @@
+{
+  "base": "police",
+  "count": 1,
+  "speedTilesPerSec": 4,
+  "visionRangeTiles": 5,
+  "fovDeg": 90,
+  "scanDegPerSec": 90,
+  "batterySec": 40,
+  "rechargeSec": 30,
+  "generalAttributes": ["toxicCloud", "fuelLeak", "trappedResident", "blockedExit"]
+}

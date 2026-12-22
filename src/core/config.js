@@ -159,6 +159,7 @@ export const VIDEOSCAN_UI = {
   edge: 0x4a5878,
   vehicle: { long: 46, short: 24, colors: [0x8a96b0, 0xc9d1e6, 0x6b7a99] },
   objectRadius: 11,
+  objectIconPx: 32, // ikona obiektu (sprite) zamiast kółka
   boxHalf: 24,
   box: 0x4aa8ff,
   selected: 0xffffff,
@@ -250,6 +251,11 @@ export const CAMERA_RENDER = {
   iconTiles: 0.5,
   hitRadiusTiles: 0.7,
   coneRays: 40, // promienie na cały kąt widzenia (gładkość stożka)
+};
+
+export const DRONE_RENDER = {
+  rotorBlinkMs: 90,
+  routeAlpha: 0.45,
 };
 
 // Strefy specjalne na mapie: kolory (0xRRGGBB), rozmiary w kaflach.
@@ -457,6 +463,17 @@ export const DATA_SCHEMAS = {
   'mass-events': ['types', 'events', 'announceLeadSec'],
   tutorial: ['shiftId', 'steps'],
   credits: ['team', 'ai.used', 'ai.statement'],
+  drones: [
+    'base',
+    'count',
+    'speedTilesPerSec',
+    'visionRangeTiles',
+    'fovDeg',
+    'scanDegPerSec',
+    'batterySec',
+    'rechargeSec',
+    'generalAttributes',
+  ],
   cameras: ['defaults.directionDeg', 'defaults.fovDeg', 'defaults.rangeTiles'],
   vehicles: VEHICLE_TYPES.flatMap((t) => VEHICLE_FIELDS.map((f) => `${t}.${f}`)),
   incidents: [

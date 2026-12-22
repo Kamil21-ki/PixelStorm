@@ -1,3 +1,4 @@
+import { DroneSprite } from './city/DroneSprite.js';
 import Phaser from 'phaser';
 import {
   DEBUG_BALANCE_KEY,
@@ -41,6 +42,7 @@ import { MinigameDebugPanel } from '../ui/MinigameDebugPanel.js';
 import { CameraMarker } from './city/CameraMarker.js';
 import { CameraPreviews } from './city/CameraPreviews.js';
 import { CityMapRenderer } from './city/CityMapRenderer.js';
+import { ZoneMap } from '../world/zones.js';
 import { DispatcherFilter } from './city/DispatcherFilter.js';
 import { FireRenderer } from './city/FireRenderer.js';
 import { HeatOverlay } from './city/HeatOverlay.js';
@@ -86,7 +88,9 @@ export class CityScene extends Phaser.Scene {
     const ts = this.map.tileSize;
     this.cameras.main.setBackgroundColor(MAP_COLORS.background);
 
-    this.mapRenderer = new CityMapRenderer(this, this.map);
+    this.mapRenderer = new CityMapRenderer(this, this.map, {
+      zones: new ZoneMap(this.registry.get('data').zones),
+    });
     this.mapRenderer.onBaseDrawn = () => this.createDispatcherFilter();
     this.mapRenderer.draw();
     this.createFxLayers();
@@ -298,6 +302,7 @@ export class CityScene extends Phaser.Scene {
       comms: this.world.comms,
       sensors: this.world.sensors,
       lpr: this.world.lpr,
+      drones: this.world.drones,
       scoring: this.world.scoring,
       shiftRunner: this.world.shiftRunner,
     });
@@ -449,6 +454,7 @@ export class CityScene extends Phaser.Scene {
       hospitals: this.world.hospitals,
       massEvents: this.world.massEvents,
       analyst: this.world.analyst,
+      drones: this.drones,
       onMenu: () => this.exitToMenu(),
     });
     this.bridge.publish();
@@ -552,11 +558,17 @@ export class CityScene extends Phaser.Scene {
         new CameraMarker(this, coneLayer, iconLayer, c, this.map),
       ]),
     );
+    const droneCones = this.add.container(0, 0);
+    const droneIcons = this.add.container(0, 0); // nad ikonami kamer i zgłoszeń
+    this.children.moveBelow(droneCones, this.incidentLayer);
+    this.droneSprites = this.drones.drones.map(
+      (d) => new DroneSprite(this, droneCones, droneIcons, d, this.map.tileSize),
+    );
     this.cameraPreviews = new CameraPreviews({
       scene: this,
       panel: this.dispatchHud.cameraPanel,
       tileSize: this.map.tileSize,
-      ignored: [coneLayer, this.dispatcherFilter.overlay, ...this.weather.objects],
+      ignored: [coneLayer, droneCones, this.dispatcherFilter.overlay, ...this.weather.objects],
       onChange: (id, open) => {
         this.cameraMarkers.get(id)?.setSelected(open);
         eventBus.emit('camera:preview', { id, open });
@@ -671,6 +683,7 @@ export class CityScene extends Phaser.Scene {
     for (const m of this.incidentMarkers.values()) m.sync(time);
     for (const m of this.cameraMarkers.values()) m.sync(time);
     this.cameraPreviews.update();
+    for (const s of this.droneSprites) s.sync(time);
     this.panelRefreshMs += delta;
     if (this.panelRefreshMs >= INCIDENT_UI.refreshMs) {
       this.panelRefreshMs = 0;
@@ -690,6 +703,7 @@ export class CityScene extends Phaser.Scene {
     this.iconBoost = boost;
     this.mapRenderer.setIconBoost(boost);
     for (const s of this.vehicleSprites) s.setBoost(boost);
+    for (const s of this.droneSprites) s.setBoost(boost);
     for (const m of this.cameraMarkers.values()) m.setBoost(boost);
     for (const m of this.incidentMarkers.values()) m.setBoost(boost);
   }

@@ -40,7 +40,7 @@ export function mainMenuItems({ target, canQuit = true }) {
     { id: MENU_IDS.NEW_CAMPAIGN, label: 'Nowa kampania', hint: 'zaczyna od zera', enabled: true },
     { id: MENU_IDS.SHIFTS, label: 'Wybór dyżuru', hint: null, enabled: true },
     { id: MENU_IDS.SETTINGS, label: 'Ustawienia', hint: null, enabled: true },
-    { id: MENU_IDS.CREDITS, label: 'Napisy końcowe', hint: null, enabled: true },
+    // Pozycja "Napisy końcowe" ukryta do czasu uzupełnienia zespołu (scena Credits zostaje w grze).
     { id: MENU_IDS.QUIT, label: 'Wyjście', hint: null, enabled: canQuit },
   ];
 }
