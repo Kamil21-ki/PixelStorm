@@ -3,12 +3,8 @@ import { ASSET_KEYS, SCENE_KEYS, SHIFT_PROGRESS_KEY } from '../core/config.js';
 import { dataLoader, eventBus, gameClock } from '../core/index.js';
 import { loadShifts } from '../core/shiftSources.js';
 import { Campaign, newCampaignState } from '../systems/Campaign.js';
-import {
-  SaveStore,
-  detectAdapter,
-  detectScoreAdapter,
-  detectShiftAdapter,
-} from '../core/SaveStore.js';
+import { SaveStore } from '../core/SaveStore.js';
+import { platform } from '../platform/index.js';
 import { Leaderboard } from '../core/Leaderboard.js';
 import { ShiftSaveStore } from '../core/ShiftSaveStore.js';
 import { getMapSource } from '../core/assetSources.js';
@@ -47,13 +43,13 @@ export class BootScene extends Phaser.Scene {
     assets.preload(this);
   }
 
-  // Zapis kampanii (plik w Electronie, localStorage w przeglądarce); uszkodzony zapis jest odrzucany.
+  // Zapis kampanii (miejsce wybiera warstwa platformy); uszkodzony zapis jest odrzucany.
   async loadCampaign(data) {
     const budgetCfg = data.balance.scoring.budget;
     const store = new SaveStore({
-      adapter: detectAdapter(globalThis),
+      adapter: platform.saveAdapter('campaign'),
       freshState: () => newCampaignState(budgetCfg),
-      legacyStorage: globalThis.localStorage,
+      legacyStorage: platform.storage,
       legacyKey: SHIFT_PROGRESS_KEY,
     });
     const { state, status } = await store.load();
@@ -74,7 +70,7 @@ export class BootScene extends Phaser.Scene {
 
   // Zapis dyżuru w toku (osobny od kampanii): tu tylko sprawdzamy, czy istnieje i czy jest cały.
   async loadShiftSave() {
-    const store = new ShiftSaveStore({ adapter: detectShiftAdapter(globalThis) });
+    const store = new ShiftSaveStore({ adapter: platform.saveAdapter('shift') });
     const { status } = await store.load();
     if (status === 'recovered') {
       console.warn('Zapis dyżuru odrzucony:', store.lastError?.message);
@@ -88,10 +84,14 @@ export class BootScene extends Phaser.Scene {
     const settings = new GameSettings({
       bus: eventBus,
       cfg: data.balance.settings,
-      storage: globalThis.localStorage ?? null,
+      storage: platform.storage,
       prefersReducedMotion: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
     });
-    const applier = new SettingsApplier({ bus: eventBus, settings });
+    const applier = new SettingsApplier({
+      bus: eventBus,
+      settings,
+      fullscreen: platform.fullscreen,
+    });
     const panel = new SettingsPanel({
       bus: eventBus,
       settings,
@@ -104,7 +104,7 @@ export class BootScene extends Phaser.Scene {
   // Tryb lekcji: sesja (osobny zapis) i okno nauczyciela.
   createLesson(data) {
     const session = new LessonSession({
-      storage: globalThis.localStorage ?? null,
+      storage: platform.storage,
       cfg: data.balance.quiz,
       bus: eventBus,
     });
@@ -136,7 +136,7 @@ export class BootScene extends Phaser.Scene {
       await this.loadCampaign(data);
       await this.loadShiftSave();
       const scores = new Leaderboard({
-        adapter: detectScoreAdapter(globalThis),
+        adapter: platform.saveAdapter('scores'),
         cfg: data.balance.endless.table,
       });
       this.registry.set('leaderboard', await scores.load());

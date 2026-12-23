@@ -3,6 +3,7 @@ import { rawManifest, getAudioUrl } from './core/assetSources.js';
 import { AudioSettings } from './systems/AudioSettings.js';
 import { AudioManager } from './systems/AudioManager.js';
 import { RadioVoice } from './systems/RadioVoice.js';
+import { platform } from './platform/index.js';
 
 let audio = null;
 
@@ -14,7 +15,7 @@ export function startAudio(balance) {
   const settings = new AudioSettings({
     bus: eventBus,
     defaults: cfg.defaults,
-    storage: globalThis.localStorage ?? null,
+    storage: platform.storage,
     storageKey: cfg.storageKey,
   });
   const manager = new AudioManager({

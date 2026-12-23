@@ -1,6 +1,6 @@
 // Zapis kampanii: wersjonowanie, migracje i bezpieczne odrzucanie uszkodzonych plików.
 // Adapter pamięci: { read(): Promise<string|null>, write(text): Promise<void>,
-// quarantine?(text): Promise<void> } - localStorage w przeglądarce, plik w Electronie.
+// quarantine?(text): Promise<void> } - Implementacje: src/platform/storage.js.
 import { validateCampaignState } from '../systems/Campaign.js';
 
 export const SAVE_VERSION = 1;
@@ -61,68 +61,6 @@ export function parseSave(text, { version = SAVE_VERSION, migrations = MIGRATION
   const problem = validateCampaignState(campaign);
   if (problem) return { ok: false, reason: 'invalid', detail: problem };
   return { ok: true, state: campaign, migrated: data.version < version };
-}
-
-export function createLocalStorageAdapter(storage, key) {
-  return {
-    kind: 'localStorage',
-    read: async () => storage.getItem(key),
-    write: async (text) => storage.setItem(key, text),
-    quarantine: async (text) => storage.setItem(`${key}.rejected`, text),
-    clear: async () => storage.removeItem(key),
-  };
-}
-
-// bridge: window.nexus.save z preload.cjs (IPC do pliku w katalogu danych użytkownika);
-// slot: nazwa pliku zapisu ('campaign' domyślnie, 'shift' dla dyżuru w toku).
-export function createBridgeAdapter(bridge, slot) {
-  return {
-    kind: 'file',
-    read: () => bridge.read(slot),
-    write: (text) => bridge.write(text, slot),
-    quarantine: (text) => bridge.quarantine(text, slot),
-    clear: () => bridge.clear?.(slot),
-  };
-}
-
-export function createMemoryAdapter(initial = null) {
-  const adapter = {
-    kind: 'memory',
-    text: initial,
-    rejected: [],
-    read: async () => adapter.text,
-    write: async (text) => {
-      adapter.text = text;
-    },
-    quarantine: async (text) => {
-      adapter.rejected.push(text);
-    },
-    clear: async () => {
-      adapter.text = null;
-    },
-  };
-  return adapter;
-}
-
-// Electron (plik) albo localStorage albo pamięć (gdy nic nie jest dostępne).
-export function detectAdapter(env, key = 'nexus.campaign') {
-  if (env.nexus?.save) return createBridgeAdapter(env.nexus.save);
-  if (env.localStorage) return createLocalStorageAdapter(env.localStorage, key);
-  return createMemoryAdapter();
-}
-
-// Adapter zapisu dyżuru w toku (osobny plik / klucz niż kampania).
-export function detectShiftAdapter(env, key = 'nexus.shiftSave') {
-  if (env.nexus?.save) return createBridgeAdapter(env.nexus.save, 'shift');
-  if (env.localStorage) return createLocalStorageAdapter(env.localStorage, key);
-  return createMemoryAdapter();
-}
-
-// Adapter tabel wyników (tryb bez końca, wyzwanie dnia).
-export function detectScoreAdapter(env, key = 'nexus.scores') {
-  if (env.nexus?.save) return createBridgeAdapter(env.nexus.save, 'scores');
-  if (env.localStorage) return createLocalStorageAdapter(env.localStorage, key);
-  return createMemoryAdapter();
 }
 
 export class SaveStore {

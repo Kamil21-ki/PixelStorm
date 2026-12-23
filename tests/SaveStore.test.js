@@ -3,13 +3,15 @@ import {
   MIGRATIONS,
   SAVE_VERSION,
   SaveStore,
-  createLocalStorageAdapter,
-  createMemoryAdapter,
-  detectAdapter,
   migrateLegacyProgress,
   parseSave,
   serializeSave,
 } from '../src/core/SaveStore.js';
+import {
+  createLocalStorageAdapter,
+  createMemoryAdapter,
+  createSaveAdapter,
+} from '../src/platform/storage.js';
 import { newCampaignState, validateCampaignState } from '../src/systems/Campaign.js';
 import { balance } from './support/incidentSetup.js';
 
@@ -80,11 +82,13 @@ describe('zapis i odczyt', () => {
     expect(JSON.parse(adapter.text).campaign.budget).toBe(2);
   });
 
-  it('detectAdapter: most Electrona ma pierwszeństwo, potem localStorage, potem pamięć', () => {
+  it('createSaveAdapter: most Electrona ma pierwszeństwo, potem localStorage, potem pamięć', () => {
     const bridge = { read: () => {}, write: () => {}, quarantine: () => {} };
-    expect(detectAdapter({ nexus: { save: bridge }, localStorage: storageOf() }).kind).toBe('file');
-    expect(detectAdapter({ localStorage: storageOf() }).kind).toBe('localStorage');
-    expect(detectAdapter({}).kind).toBe('memory');
+    expect(
+      createSaveAdapter({ nexus: { save: bridge }, localStorage: storageOf() }, 'campaign').kind,
+    ).toBe('file');
+    expect(createSaveAdapter({ localStorage: storageOf() }, 'campaign').kind).toBe('localStorage');
+    expect(createSaveAdapter({}, 'campaign').kind).toBe('memory');
   });
 });
 
