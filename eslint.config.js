@@ -3,7 +3,7 @@ import globals from 'globals';
 import prettier from 'eslint-config-prettier';
 
 export default [
-  { ignores: ['node_modules/', 'dist/', 'release/', 'legacy/'] },
+  { ignores: ['node_modules/', 'dist/', 'dist-web/', 'release/', 'legacy/'] },
   js.configs.recommended,
   {
     languageOptions: {

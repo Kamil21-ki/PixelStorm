@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { creditsLines, parseCreditsAssets, summarizeAi } from '../src/core/credits.js';
-import { createBridgeAdapter, detectShiftAdapter } from '../src/core/SaveStore.js';
+import { createBridgeAdapter, createSaveAdapter } from '../src/platform/storage.js';
 import { Campaign, newCampaignState } from '../src/systems/Campaign.js';
 import {
   MENU_IDS,
@@ -145,7 +145,7 @@ describe('adaptery zapisu', () => {
       quarantine: async (text, slot) => calls.push(['quarantine', slot]),
       clear: async (slot) => calls.push(['clear', slot]),
     };
-    const shift = detectShiftAdapter({ nexus: { save: bridge } });
+    const shift = createSaveAdapter({ nexus: { save: bridge } }, 'shift');
     await shift.read();
     await shift.write('x');
     await shift.quarantine('x');

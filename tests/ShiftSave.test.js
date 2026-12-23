@@ -8,7 +8,7 @@ import {
   parseShiftSave,
   serializeShiftSave,
 } from '../src/core/ShiftSaveStore.js';
-import { createLocalStorageAdapter, createMemoryAdapter } from '../src/core/SaveStore.js';
+import { createLocalStorageAdapter, createMemoryAdapter } from '../src/platform/storage.js';
 import { createSeededRng } from '../src/core/seededRng.js';
 import { ShiftAutosave } from '../src/systems/ShiftAutosave.js';
 import { checkResume } from '../src/systems/ShiftResume.js';

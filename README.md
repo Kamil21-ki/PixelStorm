@@ -1,4 +1,5 @@
 # NEXUS: Smart City Command
+
 #https://kamil21-ki.github.io/PixelStorm/
 
 Taktyczna gra czasu rzeczywistego (widok 2D z góry): dyspozytor Zintegrowanego Centrum Zarządzania
@@ -17,6 +18,9 @@ Stos: Phaser 4, Vite, Electron, Vitest. Wymagany Node.js >= 20.19.
 | `npm run editor`         | edytor dyżurów (http://localhost:5174/editor/index.html) |
 | `npm run validate:data`  | walidacja `data/*.json`                                  |
 | `npm run build`          | build webowy do `dist/`                                  |
+| `npm run build:web`      | build na GitHub Pages do `dist-web/`                     |
+| `npm run preview:web`    | podgląd buildu z `dist-web/`                             |
+| `npm run smoke:web`      | test dymny w Chrome (Boot → Menu → City, zapis)          |
 | `npm run electron:dev`   | okno Electron z serwerem Vite                            |
 | `npm run electron:build` | paczka Windows (portable .exe) w `release/`              |
 
@@ -42,6 +46,15 @@ B – blokada/odblokowanie kafla drogi pod kursorem. F3 pokazuje ścieżki pojaz
 
 Prędkości mnoży dodatkowo `balance.dispatch.baseVehicleSpeed`; czas postoju na miejscu przed
 powrotem (tymczasowo, do czasu systemu zdarzeń) to `balance.dispatch.unitReturnDelaySec`.
+
+## Wersja przeglądarkowa
+
+Adres po publikacji: <https://kamil21-ki.github.io/PixelStorm/>. Publikuje ją
+`.github/workflows/pages.yml` po merge do `main`; w repozytorium trzeba raz ustawić
+Settings → Pages → Source: **GitHub Actions**. Inny adres: zmienna `BASE_PATH` (np. `/gra/`).
+
+Zapisy trafiają do `localStorage` przeglądarki (`src/platform/`). Sprawdzenie opublikowanej strony:
+`node scripts/web-smoke.js https://kamil21-ki.github.io/PixelStorm/`.
 
 ## Budowa .exe
 

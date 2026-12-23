@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dateKey, seedFromText } from '../src/core/dailySeed.js';
 import { Leaderboard, parseLeaderboard } from '../src/core/Leaderboard.js';
-import { createMemoryAdapter } from '../src/core/SaveStore.js';
+import { createMemoryAdapter } from '../src/platform/storage.js';
 import { compareWithBest } from '../src/scenes/challengeResultModel.js';
 import { challengeShift } from '../src/systems/challengeShift.js';
 import { difficultyAt, hardenTemplate, validateEndless } from '../src/systems/EndlessGenerator.js';
