@@ -4,12 +4,13 @@ import { EventBus } from '../core/EventBus.js';
 import { eventBus } from '../core/index.js';
 import { dateKey } from '../core/dailySeed.js';
 import { checkResume } from '../systems/ShiftResume.js';
+import { importReplay } from '../ui/replayFiles.js';
 import { MENU_IDS, continueTarget, mainMenuItems } from './mainMenuModel.js';
 import { MENU_COLORS, addButton, addConfirm, addText } from './menuWidgets.js';
 
 const BUTTON_WIDTH = 520;
 const BUTTON_HEIGHT = 48;
-const BUTTON_GAP = 6;
+const BUTTON_GAP = 2;
 const LIST_TOP = 200;
 
 // Menu główne: kampania, tryb bez końca, wyzwanie dnia, ustawienia, wyjście.
@@ -131,6 +132,7 @@ export class MenuScene extends Phaser.Scene {
       [MENU_IDS.ENDLESS]: () => this.startChallenge(MENU_IDS.ENDLESS),
       [MENU_IDS.DAILY]: () => this.startChallenge(MENU_IDS.DAILY),
       [MENU_IDS.LESSON]: () => eventBus.emit('lesson:open', { opener: this.game.canvas }),
+      [MENU_IDS.REPLAY]: () => this.loadReplay(),
       [MENU_IDS.SETTINGS]: () => eventBus.emit('settings:open', { opener: this.game.canvas }),
       [MENU_IDS.CREDITS]: () => this.scene.start(SCENE_KEYS.CREDITS),
       [MENU_IDS.QUIT]: () => this.quit(),
@@ -170,6 +172,24 @@ export class MenuScene extends Phaser.Scene {
       return;
     }
     this.scene.start(SCENE_KEYS.CITY, { shiftId: target.shift.id, resume: loaded.state });
+  }
+
+  async loadReplay() {
+    const loaded = await importReplay({
+      data: this.registry.get('data'),
+      map: this.registry.get('cityMap'),
+      createBus: () => new EventBus(),
+    });
+    // Okno wyboru mogło zostać otwarte, gdy gracz zdążył już przejść dalej.
+    if (!loaded || !this.scene.isActive()) return;
+    if (!loaded.ok) {
+      this.say(`Nie można otworzyć powtórki: ${loaded.reason}`);
+      return;
+    }
+    if (loaded.dataChanged) {
+      console.warn('Powtórka nagrana na innych danych gry - wynik może się różnić.');
+    }
+    this.scene.start(SCENE_KEYS.CITY, { replay: loaded.replay });
   }
 
   startChallenge(challenge) {

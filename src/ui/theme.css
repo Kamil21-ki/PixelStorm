@@ -1670,3 +1670,65 @@ body.reduce-flicker .tutorial__spot {
 .quiz .panel-title {
   padding: 0;
 }
+
+/* Powtórka dyżuru: interfejs tylko do odczytu, pasek sterowania nad mapą. */
+body.is-replay .topbar__controls,
+body.is-replay .btn--menu,
+body.is-replay .dispatch-panel {
+  display: none !important;
+}
+
+.replay-bar {
+  position: absolute;
+  z-index: 20;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-panel-2);
+}
+
+.replay-bar__status {
+  margin-bottom: 6px;
+  text-align: center;
+}
+
+.replay-bar__status.is-bad {
+  color: #ff5d5d;
+}
+
+.replay-bar__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.replay-bar__events {
+  max-width: 240px;
+  padding: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-panel-2);
+  color: inherit;
+  font: inherit;
+}
+
+.replay-bar .btn[aria-pressed='true'] {
+  outline: 2px solid #3ddc97;
+}
+
+/* W powtórce akcja ratownicza nie przykrywa mapy, więc pulpit zostaje widoczny. */
+body.is-replay.is-minigame #topbar,
+body.is-replay.is-minigame #left,
+body.is-replay.is-minigame #bottom,
+body.is-replay.is-minigame .right-column,
+body.is-replay.is-minigame .map-hud {
+  opacity: 1;
+  pointer-events: auto;
+}

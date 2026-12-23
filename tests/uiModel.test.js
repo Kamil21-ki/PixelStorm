@@ -22,6 +22,8 @@ const inc = (id, severity, extra = {}) => ({
   ...extra,
 });
 
+import { applyCommand } from '../src/systems/ReplayCommands.js';
+
 describe('lista zgłoszeń', () => {
   it('sortuje po powadze malejąco, zamknięte na końcu, starsze wyżej', () => {
     const list = [
@@ -110,15 +112,18 @@ describe('UiBridge', () => {
     const bus = new EventEmitter();
     const calls = [];
     const clock = { timeScale: 1, setTimeScale: (s) => calls.push(s) };
+    const dispatch = {
+      getOptions: async () => [{ unitId: 'u1' }],
+      dispatch: async () => ({ ok: true, etaSec: 30 }),
+    };
+    const driver = { submit: async (cmd) => applyCommand({ clock, dispatch }, cmd) };
     const bridge = new UiBridge({
+      driver,
       bus,
       clock,
       incidents: { incidents: [], timeSec: 12 },
       fleet: { vehicles: [], get: () => null },
-      dispatch: {
-        getOptions: async () => [{ unitId: 'u1' }],
-        dispatch: async () => ({ ok: true, etaSec: 30 }),
-      },
+      dispatch,
       greenWave: {},
       map: { districts: [] },
       minigames: { isActive: minigameActive },

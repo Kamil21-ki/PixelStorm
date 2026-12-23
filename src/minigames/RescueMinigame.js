@@ -150,17 +150,22 @@ export class RescueMinigame extends MinigameBase {
       id,
       btn: this.button(P.RECON, x + 4, y + 130 + i * 50, v.name, v.color, () => {
         this.session.setGuess(id);
+        this.logInput('guess', id);
         this.refreshSidePanel();
       }),
     }));
     this.reconInfo = this.text(P.RECON, x + 4, y + 300, '', { wrap });
-    this.button(P.RECON, x + 4, y + 490, 'Dalej', ACCENT_COLOR, () => this.session.finishRecon());
+    this.button(P.RECON, x + 4, y + 490, 'Dalej', ACCENT_COLOR, () => {
+      this.logInput('finishRecon');
+      this.session.finishRecon();
+    });
 
     // krok 2
     this.safetyInfo = this.text(P.SAFETY, x + 4, y + 44, '', { wrap, size: '18px' });
-    this.button(P.SAFETY, x + 4, y + 490, 'Dalej (pomiń zabezpieczenie)', ACCENT_COLOR, () =>
-      this.session.finishSafety(),
-    );
+    this.button(P.SAFETY, x + 4, y + 490, 'Dalej (pomiń zabezpieczenie)', ACCENT_COLOR, () => {
+      this.logInput('finishSafety');
+      this.session.finishSafety();
+    });
 
     // krok 3
     this.cutInfo = this.text(P.CUT, x + 4, y + 44, '', { wrap, size: '18px' });
@@ -177,6 +182,7 @@ export class RescueMinigame extends MinigameBase {
   }
 
   onViewClick(point) {
+    this.logInput(`click:${this.session.phase}`, { x: point.x, y: point.y });
     const s = this.session;
     if (s.phase === P.RECON) {
       const near = this.nearest(this.vehicle.seats, point);

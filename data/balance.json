@@ -1456,6 +1456,15 @@
       }
     }
   },
+  "replay": {
+    "tickHz": 60,
+    "speeds": [1, 2, 4],
+    "previewRevealSec": 0.2,
+    "maxTicksPerFrame": 24,
+    "seekTicksPerFrame": 600,
+    "jumpLeadSec": 3,
+    "maxFileBytes": 8000000
+  },
   "saves": {
     "autosaveIntervalSec": 30,
     "settleAttempts": 5

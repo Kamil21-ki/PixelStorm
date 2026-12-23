@@ -19,9 +19,14 @@ export class MinigameManager {
     this.launcher = launcher;
     this.active = null; // { type, incidentId, unitId, run }
     this.queue = []; // oczekujące przyjazdy: { unitId, incidentId }
+    // Ustawiany przez ReplayDriver: wejście gracza trafia do kolejki rozkazów zamiast działać od razu.
+    this.sink = null;
 
     this.onArrived = ({ unitId, incidentId }) => this.handleArrival(unitId, incidentId);
-    this.onRequest = ({ type, incidentId }) => this.handleRequest(type, incidentId);
+    this.onRequest = ({ type, incidentId }) => {
+      if (this.sink) this.sink({ type: 'minigameRequest', minigame: type, incidentId });
+      else this.handleRequest(type, incidentId);
+    };
     bus.on('unit:arrived', this.onArrived);
     bus.on('minigame:request', this.onRequest);
     // Do końca minigry zgłoszenie nie może się zamknąć "po czasie na miejscu".
@@ -154,24 +159,32 @@ export class MinigameManager {
   tick(rawDeltaMs) {
     if (!this.active) return null;
     const outcome = this.active.run.tick(rawDeltaMs);
-    return outcome ? this.finalize(outcome) : null;
+    return outcome ? this.settle(outcome) : null;
   }
 
   // result: { success, score?, effects? }. -> pełny wynik albo null (brak aktywnej minigry).
   complete(result) {
     if (!this.active) return null;
     const outcome = this.active.run.complete(result);
-    return outcome ? this.finalize(outcome) : null;
+    return outcome ? this.settle(outcome) : null;
   }
 
   // Esc: porażka z karą.
   abort() {
     if (!this.active) return null;
     const outcome = this.active.run.abort();
-    return outcome ? this.finalize(outcome) : null;
+    return outcome ? this.settle(outcome) : null;
+  }
+
+  // Z kolejką rozkazów skutki zapisuje i nakłada dopiero następny krok symulacji.
+  settle(outcome) {
+    if (!this.sink) return this.finalize(outcome);
+    this.sink({ type: 'minigameResult', outcome });
+    return outcome;
   }
 
   finalize(rawOutcome) {
+    if (!this.active) return null;
     const { type, unitId } = this.active;
     // Zmęczona załoga pogarsza wynik i skutki akcji (mnożnik z balance.resources).
     const unit = unitId ? this.fleet.get(unitId) : null;

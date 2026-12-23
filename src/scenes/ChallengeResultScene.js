@@ -5,7 +5,8 @@ import { el } from '../ui/dom.js';
 import { compareWithBest } from './challengeResultModel.js';
 import { bindingLabel, onBinding } from './keys.js';
 import { formatClock } from './mainMenuModel.js';
-import { MENU_COLORS, addButton, addText } from './menuWidgets.js';
+import { MENU_COLORS, addButton, addReplayButtons, addText } from './menuWidgets.js';
+import { exportReplay } from '../ui/replayFiles.js';
 
 const TABLE_X = 340;
 const TABLE_W = 600;
@@ -57,6 +58,14 @@ export class ChallengeResultScene extends Phaser.Scene {
     if (record) {
       const place = record.rank ? `Miejsce w tabeli: ${record.rank}` : 'Poza pierwszą dziesiątką';
       addText(this, cx, 172, place, 18).setOrigin(0.5);
+    }
+
+    const { replay } = result;
+    if (replay) {
+      addReplayButtons(this, {
+        onWatch: () => this.scene.start(SCENE_KEYS.CITY, { replay }),
+        onSave: () => exportReplay(replay),
+      });
     }
 
     this.rows = [];

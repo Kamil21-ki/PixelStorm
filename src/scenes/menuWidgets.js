@@ -37,6 +37,24 @@ export function addButton(
   return { bg, text };
 }
 
+// Przyciski w prawym górnym rogu ekranu wyniku: obejrzyj i zapisz powtórkę dyżuru.
+export function addReplayButtons(scene, { onWatch, onSave }) {
+  const width = 190;
+  [
+    { label: 'Obejrzyj powtórkę', onClick: onWatch },
+    { label: 'Zapisz powtórkę', onClick: onSave },
+  ].forEach((b, i) =>
+    addButton(scene, {
+      ...b,
+      x: GAME_WIDTH - width / 2 - 16,
+      y: 30 + i * 42,
+      width,
+      height: 36,
+      size: 16,
+    }),
+  );
+}
+
 const MODAL_DEPTH = 100;
 const MODAL_DIM = 0.75;
 const MODAL_WIDTH = 640;

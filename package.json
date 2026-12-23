@@ -26,6 +26,7 @@
     "e2e:settings": "node scripts/run-e2e.js settings",
     "e2e:resume": "node scripts/run-e2e.js resume",
     "e2e:lesson": "node scripts/run-e2e.js lesson",
+    "e2e:replay": "node scripts/run-e2e.js replay",
     "make:icon": "node scripts/make-icon.js"
   },
   "build": {
